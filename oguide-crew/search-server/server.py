@@ -8,6 +8,10 @@ operator's bridge connects it to the gateway.
 Configuration comes from the environment:
   OREILLY_GATEWAY_URL        the crew's MCP gateway, which holds the O'Reilly key and forwards the search
   OREILLY_DEFAULT_TIMEZONE   IANA time zone whose date is "today" when a request carries none (default UTC)
+  OREILLY_GATEWAY_SERVER     the name of the gateway's O'Reilly MCPServer these calls are for. Every call names it, so
+                             the gateway sends the call to that server and no other, even when a second server
+                             offers the same tool name (default: no server named; the gateway then routes a tool
+                             only when one server offers it)
   OREILLY_PER_PERSON         "true" when each person's own O'Reilly access is on: every tool description gets
                              OREILLY_ACCESS_NOTE appended, and the asker's conversationId and principalId, which
                              the gateway relays in params._meta, are passed back on each gateway call so the
@@ -350,11 +354,12 @@ def merge_unique(first, second):
 class GatewayCatalog:
     """The O'Reilly tools, called through the crew's MCP gateway (which holds the key)."""
 
-    def __init__(self, gateway_url, opener=None, relay=False, context=None):
+    def __init__(self, gateway_url, opener=None, relay=False, context=None, server=""):
         self._base = gateway_url.rstrip("/")
         self._open = opener or urllib.request.urlopen
         self._relay = relay
         self._context = context or {}
+        self._server = server
 
     def scoped(self, meta):
         """A catalog whose gateway calls carry the asker's conversationId and principalId from meta.
@@ -366,11 +371,13 @@ class GatewayCatalog:
             return self
         context = {k: meta[k] for k in RELAYED_META_KEYS
                    if isinstance(meta.get(k), str) and 0 < len(meta[k]) <= MAX_RELAYED_CHARS}
-        return GatewayCatalog(self._base, self._open, True, context)
+        return GatewayCatalog(self._base, self._open, True, context, self._server)
 
     def call(self, tool, arguments):
         """Run one upstream tool and return the text of its reply."""
         payload = {"arguments": arguments}
+        if self._server:
+            payload["server"] = self._server
         if self._context:
             payload["_meta"] = self._context
         body = json.dumps(payload).encode()
@@ -814,7 +821,7 @@ def main():
         sys.stderr.write("OREILLY_GATEWAY_URL must be set\n")
         return 2
     per_person = os.environ.get("OREILLY_PER_PERSON", "").lower() == "true"
-    serve(GatewayCatalog(gateway, relay=per_person), default_zone=os.environ.get("OREILLY_DEFAULT_TIMEZONE", "UTC"),
+    serve(GatewayCatalog(gateway, relay=per_person, server=os.environ.get("OREILLY_GATEWAY_SERVER", "")), default_zone=os.environ.get("OREILLY_DEFAULT_TIMEZONE", "UTC"),
           expert=os.environ.get("OREILLY_EXPERT", "").lower() == "true",
           note=os.environ.get("OREILLY_ACCESS_NOTE", "") if per_person else "")
     return 0

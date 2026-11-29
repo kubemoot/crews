@@ -81,6 +81,9 @@ type GatewayCatalog struct {
 	client  *http.Client
 	relay   bool
 	context map[string]string
+	// server is the gateway's MCPServer these calls are for; every call names it so the gateway
+	// routes to that server only. Empty names none.
+	server string
 }
 
 // NewGatewayCatalog is a catalog that calls the gateway at gatewayURL. With relay on, the asker's
@@ -98,6 +101,14 @@ func NewGatewayCatalog(gatewayURL string, relay bool) *GatewayCatalog {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
+}
+
+// OnServer is the catalog with every call naming the gateway MCPServer that holds the O'Reilly
+// tools, so a second server offering the same tool name never receives a call meant for this one.
+func (g *GatewayCatalog) OnServer(name string) *GatewayCatalog {
+	named := *g
+	named.server = name
+	return &named
 }
 
 // Scoped is a catalog whose gateway calls carry the asker's conversationId and principalId from
@@ -123,9 +134,10 @@ func (g *GatewayCatalog) Scoped(meta any) Catalog {
 // Call runs one upstream tool and returns the text of its reply.
 func (g *GatewayCatalog) Call(tool string, arguments map[string]any) (string, error) {
 	body := struct {
+		Server    string            `json:"server,omitempty"`
 		Arguments map[string]any    `json:"arguments"`
 		Meta      map[string]string `json:"_meta,omitempty"`
-	}{arguments, g.context}
+	}{g.server, arguments, g.context}
 	payload, err := json.Marshal(body)
 	if err != nil {
 		return "", catalogErr("the search could not be written (%v)", err)

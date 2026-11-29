@@ -123,7 +123,7 @@ check "the Go search server mounts nothing" null "$(search '.spec.secretVolumes'
 check "the Go search server renders no code Secret" "" "$(yq -N 'select(.kind == "Secret") | .metadata.name' <<<"$goout")"
 check "the Go search server holds no key and no secret reference in its environment" 0 \
   "$(search '.spec.env[] | select(.valueFrom != null or (.name | test("KEY|TOKEN|SECRET|PASSWORD|AUTH"))) | .name' <<<"$goout" | grep -c . || true)"
-check "the Go search server env is the gateway and the time zone" "OREILLY_GATEWAY_URL,OREILLY_DEFAULT_TIMEZONE" \
+check "the Go search server env is the gateway, its server and the time zone" "OREILLY_GATEWAY_URL,OREILLY_GATEWAY_SERVER,OREILLY_DEFAULT_TIMEZONE" \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.env[].name' <<<"$goout" | paste -sd,)"
 check "the Go search server sets no Python variable" 0 \
   "$(search '.spec.env[] | select(.name | test("PYTHON|SEARCH_SERVER_SHA256")) | .name' <<<"$goout" | grep -c . || true)"
@@ -142,7 +142,7 @@ check "the Go engine fails the render on a tag" 1 \
   "$(render_err --set mcpServers.search.engine=go --set mcpServers.search.go.image=oguide-search:1.2.3 | grep -c 'pinned by digest' || true)"
 check "the Go engine fails the render on an empty image" 1 \
   "$(render_err --set mcpServers.search.engine=go --set mcpServers.search.go.image= | grep -c 'mcpServers.search.go.image is required' || true)"
-check "the Go engine passes the per-person switches the same way" "OREILLY_GATEWAY_URL,OREILLY_DEFAULT_TIMEZONE,OREILLY_EXPERT,OREILLY_PER_PERSON,OREILLY_ACCESS_NOTE" \
+check "the Go engine passes the per-person switches the same way" "OREILLY_GATEWAY_URL,OREILLY_GATEWAY_SERVER,OREILLY_DEFAULT_TIMEZONE,OREILLY_EXPERT,OREILLY_PER_PERSON,OREILLY_ACCESS_NOTE" \
   "$(go_render --set perPerson.enabled=true --set perPerson.hashKeySecret.name=h | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.env[].name' | paste -sd,)"
 check "the Go engine keeps the relayed context with per-person access on" '{"callerCredential":{"mode":"Off","relayContext":true}}' \
   "$(go_render --set perPerson.enabled=true --set perPerson.hashKeySecret.name=h | search '.spec.registry')"
@@ -665,6 +665,10 @@ check "perPerson on: the search server relays context and holds no credential" '
   "$(search '.spec.registry.callerCredential | .mode + "|" + (.relayContext | tostring)' <<<"$person")"
 check "perPerson on: the search server is told to relay and to describe whose access" "true|1" \
   "$(search '.spec.env[] | select(.name == "OREILLY_PER_PERSON") | .value' <<<"$person" | tr -d '"')|$(search '.spec.env[] | select(.name == "OREILLY_ACCESS_NOTE") | .value' <<<"$person" | grep -c 'own O')"
+check "the search server names the shared-key server on every gateway call when perPerson is off" '"oreilly-mcp"' \
+  "$(search '.spec.env[] | select(.name == "OREILLY_GATEWAY_SERVER") | .value' <<<"$out")"
+check "perPerson on: the search server names the per-person server, whether or not the shared one is kept" '"oreilly-person-mcp"|"oreilly-person-mcp"' \
+  "$(search '.spec.env[] | select(.name == "OREILLY_GATEWAY_SERVER") | .value' <<<"$person")|$(render --set perPerson.enabled=true --set perPerson.keepShared=true | search '.spec.env[] | select(.name == "OREILLY_GATEWAY_SERVER") | .value')"
 check "perPerson on: the Expert tools are offered to library-search" "ask_experts,find_by_author,find_released,find_title,get_citation" "$(lib_tools "$person")"
 check "perPerson on: no agent names a raw O'Reilly tool" 0 \
   "$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$person" | grep -cE '^(search_oreilly_content|ask_oreilly_experts|get_oreilly_citation)$' || true)"
