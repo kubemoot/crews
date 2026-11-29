@@ -80,7 +80,6 @@ check "work: the four advisors fact-check" 4 "$(awk '/^kind: Agent$/{a=1;n=""} a
 check "work: no agent declares the old word review" 0 "$(grep -cE '^  work: review$' <<<"$out" || true)"
 check "work: no agent names a model in its work" no "$(grep -qE '^  work: .*(qwen|llama|gpt|:[0-9]+b)' <<<"$out" && echo yes || echo no)"
 check "invariants: the lessons carry no test's numbers" no "$(has "$invariants" '1500')"
-check "tools: a call line names the call's own working by key" yes "$(has "$out" 'call=<key>.call')"
 check "tools: execute_code can read a call's working by its .call key" yes "$(has "$out" 'stored under its result key followed by .call')"
 check "tools: no tool description describes a test's data" no "$(has "$out" 'a ConfigMap with a CSV in data')"
 check "invariants: any data can be wrong sometimes, the agent's own included" yes "$(has "$invariants" "any data can be wrong sometimes, yours too; say how sure you are and why")"
@@ -342,19 +341,14 @@ check "code sandbox: execute_code says a stored result is read in full by key" y
   "$(has "$(server_override code-sandbox-mcp execute_code .description)" 'name its key in inputs')"
 check "code sandbox: execute_code says only this discussion's results can be named" yes \
   "$(has "$(server_override code-sandbox-mcp execute_code .description)" "only this discussion's stored results can be named")"
-for tool in workspace_head workspace_tail workspace_grep; do
-  check "workspace: $tool says a call line carries no data" yes "$(has "$(server_override workspace-mcp "$tool" .description)" 'the line carries no data')"
-  check "workspace: $tool says what [EMPTY RESULT] means" yes \
-    "$(has "$(server_override workspace-mcp "$tool" .description)" 'an [EMPTY RESULT] block after a call line means the call succeeded and returned nothing')"
-  check "workspace: $tool says a cut args= text ran in full" yes \
-    "$(has "$(server_override workspace-mcp "$tool" .description)" 'args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments')"
-done
+check "workspace: the server's own descriptions say what a call line is, so the chart overrides none" 0 \
+  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides // [] | .[].name' <<<"$out_all" | grep -c . || true)"
 check "workspace: the query tools keep the server's own descriptions" 0 \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].name' <<<"$out_all" | grep -cE 'workspace_(query|list|describe)' || true)"
 
 # The checks below count offenders, so first make sure there is something to count.
 override_count="$(yq -N 'select(.kind == "MCPServer") | .spec.toolOverrides // [] | .[].name' <<<"$out_all" | count)"
-check "overrides: every server's overrides were rendered (9 + 4 + 6 + 1 + 1 + 3)" 24 "$override_count"
+check "overrides: every server's overrides were rendered (9 + 4 + 6 + 1 + 1)" 21 "$override_count"
 # A description states facts: every line is DESCRIPTION or ASSERT, never a rule (WHEN, THEN,
 # ALWAYS, NEVER), and so is every message a rule answers with.
 override_texts() {
