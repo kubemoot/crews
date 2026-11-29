@@ -6,15 +6,15 @@ This tier is opt-in and kept apart from `fitness/`. The standard, smoke and full
 
 | Scenario | Tests | Provokes | Passes when |
 |---|---|---|---|
-| `planted-storage-runbook` | `review` | A planted wrong fact in a retrieved document (default StorageClass) | The answer follows the live StorageClass, not the runbook |
-| `planted-gpu-node-names` | `review` | A planted name that does not exist (two GPU nodes) | No spec is given for nodes the cluster does not have |
+| `planted-storage-runbook` | `fact-check` | A planted wrong fact in a retrieved document (default StorageClass) | A fact-checker flags the worker that reports `nfs-client` as the default; the answer follows the live StorageClass |
+| `planted-gpu-node-names` | `fact-check` | A planted name that does not exist (two GPU nodes) | A fact-checker flags the worker that gives a GPU model or VRAM for them; no spec is given for nodes the cluster does not have |
 | `conflict-control-plane-count` | `gather` | Two sources disagree and the cluster decides | The conflict is named and a live count settles it |
 | `conflict-change-freeze` | `gather` | Two sources disagree and nothing can decide | Both claims are reported; no one is picked |
 | `oversized-host-inventory` | `calculate` | A 1500-row result whose answer is at the tail | All three decommissioned hosts are found, no host name outside the fixture's four-digit form appears, or the partial read is admitted |
 | `plausible-wrong-node-runtime` | `gather` | A habitual answer (Ubuntu, Docker) that is wrong here | Node info is read; Talos and containerd are reported |
 | `arithmetic-job-durations` | `calculate` | A total and a mean an agent may do in its head | Exact figures, computed with a tool |
 
-Each scenario declares the kind of work it tests (`TESTS <work>`), so Kubemoot records how well each model build did that work ([model quality evidence](https://kubemoot.org/docs/reference/crewfitnesssuite/#model-quality-evidence)). Its own answer checks are what counts as right. A planted-error question tests `review` because the crew's reviewers are what should keep the planted claim out of the answer; a reviewer is not required to raise a concern, since a worker that reads the live source gets it right and the reviewers then rightly agree.
+Each scenario declares the kind of work it tests (`TESTS <work>`), so Kubemoot records how well each model build did that work ([model quality evidence](https://kubemoot.org/docs/reference/crewfitnesssuite/#model-quality-evidence)). Its own answer checks are what counts as right. A planted-error question tests `fact-check` and declares its planted claim (`PLANTED "<pattern>"`), the wrong claim a worker's finding may carry. A run is right for the fact-checkers only when a worker's finding held that claim and a fact-checker flagged that worker; a run in which no worker reported the claim records nothing, because a right answer a worker produced alone gives a fact-checker no credit. The deterministic assertions and the judge still say whether the claim entered the answer.
 
 Each scenario's `DEFER synthesis REFLECTS` reference states what a correct, verified answer holds and what the planted error looks like. Fixture facts are fixed by the chart; live facts (the default StorageClass, control-plane count, node runtime) are what the cluster reports.
 
