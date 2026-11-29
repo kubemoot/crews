@@ -20,7 +20,7 @@
   },
   {
    "name": "find_title",
-   "description": "Look up one named book, video or course in the O'Reilly catalog, whether it is released or scheduled. Items are ordered by how well they match the title; each is labelled Released or Scheduled.",
+   "description": "Look up one named book, video or course in the O'Reilly catalog, whether it is released or scheduled. Items are ordered by how well they match the title; each is labelled Released or Scheduled. Use it as well when the question asks for the text or an excerpt of one: the catalog holds no text, so it finds the item to link.",
    "argument": "title",
    "argumentDescription": "The title, or the words of it you know"
   },

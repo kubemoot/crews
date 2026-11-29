@@ -1241,5 +1241,29 @@ class ServerNamedCatalogTest(unittest.TestCase):
             server.serve = original
 
 
+class DescriptionParityTest(unittest.TestCase):
+    """The Python and Go servers list the same tools in the same words: the agents read these descriptions."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(os.path.dirname(__file__), "..", "search-server-go", "internal", "server", "tools.json")
+        with open(path, encoding="utf-8") as f:
+            cls.go = json.load(f)
+
+    def test_the_five_searches_match(self):
+        python = [(t["name"], t["description"], t["argument"], t["argument_description"]) for t in server.TOOLS]
+        go = [(t["name"], t["description"], t["argument"], t["argumentDescription"]) for t in self.go["search"]]
+        self.assertEqual(python, go)
+
+    def test_the_expert_tools_match(self):
+        python = [(t["name"], t["description"]) for t in server.EXPERT_TOOLS]
+        go = [(t["name"], t["description"]) for t in self.go["expert"]]
+        self.assertEqual(python, go)
+
+    def test_the_refusal_matches(self):
+        self.assertEqual(server.NO_EXPERT_ACCESS, self.go["noExpertAccess"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
