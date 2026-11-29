@@ -94,6 +94,8 @@ check "invariants with write access: changes only on request, with a write tool"
 check "invariants with write access: no read-only claim" no "$(has "$(module_of crew-invariants "$write_on")" 'never changes them')"
 check "answer with write access: no decline on principle" no "$(has "$(module_of coordinator-answer "$write_on")" 'decline on principle')"
 check "answer: the coordinator judges disputes for the answer" yes "$(has "$(module coordinator-answer)" 'you judge the disputes among the agents for the answer')"
+check "answer: says what it rests on and whether a review checked it" yes "$(has "$(module coordinator-answer)" 'the answer says what it rests on')"
+check "answer: the rests-on line is plain words, no WHEN/THEN" 0 "$(grep -E 'says what it rests on' <<<"$(module coordinator-answer)" | grep -cE '(WHEN|THEN) ' || true)"
 check "answer: the dispute line is plain words, no WHEN/THEN" 0 "$(grep -E 'judge the disputes' <<<"$(module coordinator-answer)" | grep -cE '(WHEN|THEN) ' || true)"
 check "answer read-only: declines a change to a system the crew reads" yes "$(has "$(module coordinator-answer)" 'change a system the crew reads THEN decline on principle')"
 check "answer with the scheduler: a cancelled reminder is not a change to decline" yes \

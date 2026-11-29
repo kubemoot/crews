@@ -2,7 +2,8 @@
 # Render tests for the pilot crew's declared domains. The coordinator convenes the analysts that
 # review a discussion by the domains they declare (Agent spec.domains) against the question's
 # domains and the domains of the toolers that gathered the data. In domain mode an analyst that
-# declares none is a generalist and reviews every discussion. So every tooler that gathers data
+# declares none is a generalist and reviews every discussion, except a calculating one (work: calculate), which
+# reviews when selected or when the findings hold a calculation. So every tooler that gathers data
 # and every specialist analyst declares domains, and each tooler's data reaches exactly the
 # analysts that should review it. Needs helm and yq.
 # Run from anywhere: homelab-pilot-crew/tests/test-domains.sh   (exit 0 = all passed)
@@ -26,11 +27,12 @@ check "analysts in the all-on rendering" 5 "$(agents_of analyst | count)"
 check "researchers in the all-on rendering" 1 "$(agents_of researcher | count)"
 check "coordinators in the all-on rendering" 1 "$(agents_of coordinator | count)"
 
-# The agents that declare no domain, derived from the rendering. Only compute (an analyst, a generalist
-# that reviews every discussion) and scheduler-advisor (a tooler, never convened for
+# The agents that declare no domain, derived from the rendering. Only compute (an analyst, a calculating generalist
+# that reviews when selected or when the findings hold a calculation) and scheduler-advisor (a tooler, never convened for
 # review) may.
 undeclared="$(for a in $(agents_of tooler) $(agents_of analyst); do if [ -z "$(domains_of "$a")" ]; then echo "$a"; fi; done | sort | paste -sd' ' -)"
 check "only compute and scheduler-advisor declare no domain" "compute scheduler-advisor" "$undeclared"
+check "compute is an analyst that declares work: calculate" yes "$(yq -N 'select(.kind == "Agent" and .metadata.name == "compute") | .spec.work' <<<"$out" | grep -qx calculate && echo yes || echo no)"
 check "compute is an analyst, so it reviews as a generalist" yes "$(agents_of analyst | grep -qx compute && echo yes || echo no)"
 check "scheduler-advisor is a tooler, so it never reviews" yes "$(agents_of tooler | grep -qx scheduler-advisor && echo yes || echo no)"
 
