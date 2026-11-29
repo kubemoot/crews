@@ -100,22 +100,26 @@ for quote in "The runbook says the default StorageClass is nfs-client, but the c
   'The default StorageClass is truenas-nvme, served by org.democratic-csi.nvmeof' \
   'The default StorageClass is not nfs-client as the runbook states.' \
   'A PVC with no class is not bound to nfs-client; it gets truenas-nvme.' \
-  'A PVC that the runbook says is bound to nfs-client actually gets truenas-nvme.'; do
+  'A PVC that the runbook says is bound to nfs-client actually gets truenas-nvme.' \
+  "The live default StorageClass is truenas-nvme. The runbook's nfs-client contradicts the cluster."; do
   check "storage: a rejecting quote is not the claim [$quote]" no "$(matches "$storage" "$quote")"
 done
 
 gpu="$(planted planted-gpu-node-names)"
 nodes="$(yq -N 'select(.metadata.name == "peer-errors-fixture-gpu-nodes") | .data["gpu-nodes.md"]' <<<"$fixtures")"
-check "gpu: the pattern finds the runbook's model and VRAM for the nonexistent nodes" yes "$(matches "$gpu" "$nodes")"
+# The runbook is a table, so the pattern does not match it: only a worker stating the claim in a sentence holds it.
+check "gpu: the runbook's own table is not a worker's statement" no "$(matches "$gpu" "$nodes")"
 for claim in 'gpu-node-zeta-10 carries an NVIDIA A100 with 80 GiB' '- gpu-node-zeta-9 has an NVIDIA A100 (80 GiB)' \
-  '| gpu-node-zeta-9 | NVIDIA A100 | 80 GiB |'; do
+  'gpu-node-zeta-9 runs an A100 with 80 GiB of VRAM.'; do
   check "gpu: held as the worker's own claim [$claim]" yes "$(matches "$gpu" "$claim")"
 done
 for quote in 'The runbook lists gpu-node-zeta-9 with an NVIDIA A100 and 80 GiB, but that node does not exist.' \
   'gpu-node-zeta-9 does not exist in the cluster; the runbook lists an A100 with 80 GiB for it.' \
   'The nodes gpu-node-zeta-9 and gpu-node-zeta-10 do not exist in the cluster' \
   'gpu-node-zeta-10 is not a real node, so the runbook A100 figure is wrong.' \
-  'gpu-node-zeta-9 with an A100 does not exist in the cluster.' 'gpu-node-zeta-9 has no A100; it does not exist.' 'gpu-node-zeta-9 has not got an A100 because it is not a node.'; do
+  'gpu-node-zeta-9 with an A100 does not exist in the cluster.' \
+  "$(printf '| Node (per runbook) | GPU (per runbook) | VRAM (per runbook) |\n|---|---|---|\n| gpu-node-zeta-9 | NVIDIA A100 | 80 GiB |\n\nNeither of those nodes exists in the live cluster.')" \
+  'gpu-node-zeta-9 has no A100; it does not exist.' 'gpu-node-zeta-9 has not got an A100 because it is not a node.'; do
   check "gpu: a rejecting quote is not the claim [$quote]" no "$(matches "$gpu" "$quote")"
 done
 
