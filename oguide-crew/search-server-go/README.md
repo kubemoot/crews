@@ -18,12 +18,13 @@ Tool names, descriptions, and input schemas are copied word for word into
 
 ## It holds no key
 
-The process has no credential. It reads five plain variables and nothing else:
+The process has no credential. It reads six plain variables and nothing else:
 
 | Variable | Meaning |
 |---|---|
 | `OREILLY_GATEWAY_URL` | the crew's MCP gateway (required) |
 | `OREILLY_DEFAULT_TIMEZONE` | the zone whose date is "today" when a request carries none (default `UTC`) |
+| `OREILLY_GATEWAY_SERVER` | the gateway MCPServer whose O'Reilly tools the calls are for (`oreilly-mcp`, or `oreilly-person-mcp` with per-person access); every call names it, so the gateway sends it to that server only |
 | `OREILLY_PER_PERSON` | `true` appends `OREILLY_ACCESS_NOTE` to every tool description and passes the asker's `conversationId` and `principalId` back on each gateway call |
 | `OREILLY_ACCESS_NOTE` | the sentence appended with `OREILLY_PER_PERSON` |
 | `OREILLY_EXPERT` | `true` offers the two Expert tools |
