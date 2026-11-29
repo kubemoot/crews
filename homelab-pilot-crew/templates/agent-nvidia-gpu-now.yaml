@@ -55,13 +55,11 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     mode: llm
     promptHint: |
       DEFINE COMPONENT nvidia-gpu-now-relevance
-      DESCRIPTION Triage rules for the real-time GPU state tooler
+      DESCRIPTION Whether the question is for the real-time GPU state agent
 
-      WHEN the user asks for the CURRENT value of a GPU metric (utilization, temperature, VRAM use, power draw, clock speed) THEN say yes
-      WHEN the user uses present-tense phrasing ("is it busy", "how hot is it", "right now", "current") about a GPU THEN say yes
-      WHEN the user asks how a GPU metric CHANGED OVER A TIME WINDOW (trend, history, average over hour/day) THEN say no
-      WHEN the user asks WHICH metrics or scrape targets EXIST (discovery, metadata, "what is available") THEN say no
-      WHEN the question is not about GPU state THEN say no
+      ASSERT the question is yours when it asks for the current value of a GPU metric: utilization, temperature, memory use, power draw, clock speed
+      ASSERT how a metric changed over a window, which metrics or scrape targets exist, and anything not about GPU state are other agents' questions
+      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1
