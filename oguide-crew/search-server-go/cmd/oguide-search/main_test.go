@@ -91,7 +91,7 @@ func TestMainReadsNoCredentialFromTheEnvironment(t *testing.T) {
 	}
 }
 
-func TestMainReadsOnlyTheFiveNamedVariables(t *testing.T) {
+func TestMainReadsOnlyTheSixNamedVariables(t *testing.T) {
 	source, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestMainReadsOnlyTheFiveNamedVariables(t *testing.T) {
 		found[match[1]] = true
 	}
 	want := []string{"OREILLY_GATEWAY_URL", "OREILLY_DEFAULT_TIMEZONE", "OREILLY_PER_PERSON", "OREILLY_ACCESS_NOTE",
-		"OREILLY_EXPERT"}
+		"OREILLY_EXPERT", "OREILLY_GATEWAY_SERVER"}
 	if len(found) != len(want) {
 		t.Errorf("want exactly %v, found %v", want, found)
 	}

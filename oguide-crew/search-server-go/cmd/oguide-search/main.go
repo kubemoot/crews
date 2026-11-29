@@ -6,6 +6,8 @@
 //
 //	OREILLY_GATEWAY_URL       the crew's MCP gateway, which adds the O'Reilly credential to each call
 //	OREILLY_DEFAULT_TIMEZONE  IANA time zone whose date is "today" when a request carries none (UTC)
+//	OREILLY_GATEWAY_SERVER    the gateway MCPServer whose O'Reilly tools these calls are for; every call
+//	                          names it, so a second server offering the same tool name gets none
 //	OREILLY_PER_PERSON        "true" when each person's own O'Reilly access is on: the note is appended to
 //	                          every tool description and the asker's conversationId and principalId are
 //	                          passed back on each gateway call
@@ -43,7 +45,8 @@ func run(env func(string) string, stdin io.Reader, stdout, stderr io.Writer) int
 	if perPerson {
 		config.Note, config.PerPerson = env("OREILLY_ACCESS_NOTE"), true
 	}
-	if err := server.New(server.NewGatewayCatalog(gateway, perPerson), config).Serve(stdin, stdout); err != nil {
+	catalog := server.NewGatewayCatalog(gateway, perPerson).OnServer(env("OREILLY_GATEWAY_SERVER"))
+	if err := server.New(catalog, config).Serve(stdin, stdout); err != nil {
 		_, _ = fmt.Fprintln(stderr, "oguide-search:", err)
 		return 1
 	}

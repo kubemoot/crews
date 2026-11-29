@@ -1202,5 +1202,41 @@ class PerPersonTest(unittest.TestCase):
             server.serve = original
 
 
+class ServerNamedCatalogTest(unittest.TestCase):
+    """Every gateway call names the O'Reilly MCPServer it is for, so a second server offering the same tool gets none."""
+
+    def search(self, catalog):
+        catalog.search({"query": "x"})
+
+    def test_a_named_server_rides_on_every_call(self):
+        opener = RecordingOpener()
+        self.search(server.GatewayCatalog("http://gw", opener=opener, server="oreilly-person-mcp"))
+        self.assertEqual("oreilly-person-mcp", opener.bodies[0]["server"])
+
+    def test_the_name_survives_a_scoped_catalog(self):
+        opener = RecordingOpener()
+        catalog = server.GatewayCatalog("http://gw", opener=opener, relay=True, server="oreilly-person-mcp")
+        self.search(catalog.scoped({"conversationId": "c", "principalId": "p"}))
+        self.assertEqual("oreilly-person-mcp", opener.bodies[0]["server"])
+        self.assertEqual({"conversationId": "c", "principalId": "p"}, opener.bodies[0]["_meta"])
+
+    def test_no_name_sends_no_server_field(self):
+        opener = RecordingOpener()
+        self.search(server.GatewayCatalog("http://gw", opener=opener))
+        self.assertNotIn("server", opener.bodies[0])
+
+    def test_main_names_the_server_from_the_environment(self):
+        seen = {}
+        original = server.serve
+        server.serve = lambda catalog, **kwargs: seen.update(catalog=catalog)
+        try:
+            env = {"OREILLY_GATEWAY_URL": "http://gw", "OREILLY_GATEWAY_SERVER": "oreilly-mcp"}
+            with unittest.mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(0, server.main())
+            self.assertEqual("oreilly-mcp", seen["catalog"]._server)
+        finally:
+            server.serve = original
+
+
 if __name__ == "__main__":
     unittest.main()

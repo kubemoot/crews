@@ -29,7 +29,7 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   {{- if eq $engine "go" }}
   # engine go: the static Go binary of search-server-go in its own image, pinned by digest (see
   # values.yaml). The bridge runs it in exec mode, so the start command is explicit. No code
-  # Secret, no secret volume, and no credential of any kind: it reads five plain variables.
+  # Secret, no secret volume, and no credential of any kind: it reads six plain variables.
   image: {{ $goImage | quote }}
   transport: stdio
   command:
@@ -57,6 +57,10 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   env:
     - name: OREILLY_GATEWAY_URL
       value: {{ printf "http://%s.%s.svc:%v" .Values.mcpGateway.name .Release.Namespace .Values.mcpGateway.port | quote }}
+    # Every call names the O'Reilly MCPServer it is for, so the gateway sends it to that server only,
+    # even when the shared-key server is registered beside the per-person one.
+    - name: OREILLY_GATEWAY_SERVER
+      value: {{ if .Values.perPerson.enabled }}"oreilly-person-mcp"{{ else }}"oreilly-mcp"{{ end }}
     - name: OREILLY_DEFAULT_TIMEZONE
       value: {{ .Values.oreilly.defaultTimeZone | quote }}
     {{- if include "oguide-crew.expertOn" $ }}
