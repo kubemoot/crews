@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reads whether monitoring works and what it alerts on: the monitoring stack's pods and logs, monitors, alerting rules and firing alerts."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, observability]
   discussChannels:

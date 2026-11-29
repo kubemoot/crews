@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reads autoscalers, quotas and limit ranges: current and desired replicas, quota limits and use, container defaults.{{ if (include "homelab-pilot-crew.writeOn" $) }} Scales a Deployment's or StatefulSet's replicas.{{ end }}"
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes]
   discussChannels:

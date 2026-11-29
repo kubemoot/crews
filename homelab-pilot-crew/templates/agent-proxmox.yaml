@@ -16,6 +16,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Fetches live Proxmox VE host data through the Proxmox API: each hypervisor node's status, CPU, memory, and uptime, storage pools and their use, network bridges, LXC containers, cluster-wide totals, and task history."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   capabilities: [tool-calling]
   discussChannels:
     - proxmox

@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reviews and fact-checks the GPU findings against the stored results, the live GPU metrics and the NVIDIA GPU documentation, and asks the agent behind a doubtful finding to recheck it."
   discussRole: analyst{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "read") }}
+  work: review
   capabilities: [reasoning, tool-calling]
   think: true
   discussChannels:

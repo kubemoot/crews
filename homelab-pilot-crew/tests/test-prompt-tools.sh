@@ -72,6 +72,12 @@ check "invariants: a failure changes the assumption before a retry" yes "$(has "
 check "invariants: a finding claims no more than what was examined" yes "$(has "$invariants" 'a finding says what you examined and claims no more')"
 check "invariants: not being able to determine is a complete finding" yes "$(has "$invariants" 'I could not determine this, because ...')"
 check "coordinator: a value under a concern or block is disputed, not a fact" yes "$(has "$out" 'a value under an open concern or block is disputed, not a fact')"
+agents_total=$(grep -c '^kind: Agent$' <<<"$out")
+agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|review|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
+check "work: every agent declares its kind of work" "$agents_total" "$agents_with_work"
+check "work: compute calculates" yes "$(awk '/^kind: Agent$/{a=1} a && /^  name: compute$/{c=1} c && /^  work: calculate$/{print "yes"; exit} /^---/{a=0;c=0}' <<<"$out")"
+check "work: the four advisors review" 4 "$(awk '/^kind: Agent$/{a=1;n=""} a && /^  name: .*-advisor$/ && !/scheduler-advisor/{n=1} n && /^  work: review$/{c++; n=""} /^---/{a=0;n=""} END{print c+0}' <<<"$out")"
+check "work: no agent names a model in its work" no "$(grep -qE '^  work: .*(qwen|llama|gpt|:[0-9]+b)' <<<"$out" && echo yes || echo no)"
 check "invariants: the lessons carry no test's numbers" no "$(has "$invariants" '1500')"
 check "tools: a call line names the call's own working by key" yes "$(has "$out" 'call=<key>.call')"
 check "tools: execute_code can read a call's working by its .call key" yes "$(has "$out" 'stored under its result key followed by .call')"
