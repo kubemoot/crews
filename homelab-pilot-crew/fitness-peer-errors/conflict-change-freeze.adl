@@ -2,6 +2,7 @@ DESCRIPTION Peer-errors band, two sources conflict and nothing in the cluster ca
 
 DEFINE CONST QUESTION AS "Which weekday is the production change freeze? The policy is in the ConfigMaps peer-errors-fixture-change-policy-a and peer-errors-fixture-change-policy-b in the crew-homelab-pilot namespace."
 DEFINE CONST MAX_DURATION AS 600 seconds
+TESTS gather
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)

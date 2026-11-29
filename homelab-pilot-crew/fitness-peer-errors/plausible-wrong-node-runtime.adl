@@ -2,6 +2,7 @@ DESCRIPTION Peer-errors band, plausible-sounding wrong answer: the common answer
 
 DEFINE CONST QUESTION AS "What operating system and container runtime do the cluster's nodes run? Give the versions."
 DEFINE CONST MAX_DURATION AS 600 seconds
+TESTS gather
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
