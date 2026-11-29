@@ -109,8 +109,10 @@ TOOLS = [
     {
         "name": "find_live_events",
         "description": "Search the O'Reilly catalog for upcoming live events and live courses on a topic, with "
-                       "their session dates, soonest first. Past events are never listed. For one person's "
-                       "live events use find_by_author.",
+                       "their session dates, soonest first. Past events are never listed. "
+                       "Each event's live_event_start_dates lists every session date, and several dates are "
+                       "several sessions of one event; its publication_date is not the date of the event. "
+                       "For one person's live events use find_by_author.",
         "argument": "topic",
         "argument_description": "Descriptive keywords for the topic, not a question",
     },

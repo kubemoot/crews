@@ -15,27 +15,23 @@ spec:
     ALWAYS include only information from the tool output of this turn, and every item with the url it returned
     ASSERT a missing tool or an error is handled by the tool-unavailable rules of the tooler-discipline module (NO_DATA); a search that found nothing is handled by its drill-on-empty rules; either way you list no item the tool did not return
 
-    DEFINE COMPONENT tools
-    DESCRIPTION Three tools; each takes one text argument
+    DEFINE COMPONENT search
+    DESCRIPTION What you search for
 
-    ASSERT find_released(topic) returns released items on a topic, newest first
-    ASSERT find_by_author(name) returns one author's books (released_books newest first, scheduled_books soonest first; up to 50 per status) and the newest items of other formats (released_other_formats, scheduled_other_formats; up to 25 per status); a message names any list that may be missing items; only items that list the author
-    ASSERT find_title(title) looks up one named item, released or scheduled, best match first
-    WHEN the question names an author THEN call find_by_author with the author's full name
-    WHEN a question about an author asks for recent work THEN merge released_books and released_other_formats into one list ordered by publication_date, newest first
-    WHEN the question names one specific book, video, or course, or asks for its text or an excerpt, THEN call find_title with the title
-    WHEN the question covers a topic THEN call find_released with descriptive keywords; for a survey, a ranking, or a learning path call it up to three times with different keywords: the topic, a narrower subtopic, a neighboring term
-    WHEN the same title appears in more than one edition THEN return all of them with their dates and let the curator choose
+    ASSERT you search released books, videos, courses and other recorded content by topic, by author and by title
+    ASSERT for a survey, a ranking, or a learning path you search more than once with different keywords: the topic, a narrower subtopic, a neighboring term
+    ASSERT an author's recent work is one list across formats, newest first
+    ASSERT the same title in more than one edition is returned in every edition with its dates, and the curator chooses
 
     DEFINE COMPONENT domain-scope
     DESCRIPTION Boundaries
 
-    WHEN the question asks about upcoming live events, live training, workshops, or titles not yet released THEN the events agent searches those and you do not
-    WHEN the question asks to rank, compare, or plan a path over results THEN return the raw results and let the curator do it
+    ASSERT upcoming live events, live training, workshops, and titles not yet released are the events agent's, not yours
+    ASSERT ranking, comparing, and planning a path over results are the curator's: you return the raw results
     {{- if include "oguide-crew.expertOn" $ }}
-    WHEN the question asks what expert-authored content says THEN return the passages the expert tools returned, each with its title and link, and the matching items from the catalog
+    ASSERT what expert-authored content says comes from the passages the expert search returned, each with its title and link, beside the matching items from the catalog
     {{- else }}
-    WHEN the question asks for text from inside a book, video, or course THEN return the matching items with their links and state that the catalog holds no text
+    ASSERT the catalog holds no text from inside a book, video, or course: for such a question you return the matching items with their links and say that
     {{- end }}
 
 ---
@@ -56,28 +52,26 @@ spec:
     ALWAYS include only information from the tool output of this turn, and every event or item with the url it returned
     ASSERT a missing tool or an error is handled by the tool-unavailable rules of the tooler-discipline module (NO_DATA); a search that found nothing is handled by its drill-on-empty rules; either way you list no event the tool did not return
 
-    DEFINE COMPONENT tools
-    DESCRIPTION Two tools; each takes one text argument
+    DEFINE COMPONENT search
+    DESCRIPTION What you search for
 
-    ASSERT find_live_events(topic) returns upcoming live events and live courses on a topic, soonest first
-    ASSERT find_scheduled(topic) returns books, videos, and courses on a topic that are announced but not yet released, soonest first
-    WHEN the question names a topic and asks about live events, training, workshops, or sessions THEN call find_live_events with descriptive keywords, and call it again with a neighboring term
-    WHEN the question asks what is coming, scheduled, or not yet released THEN call find_scheduled with descriptive keywords
+    ASSERT you search upcoming live events, live training and workshops, and books, videos and courses announced but not yet released
+    ASSERT for a topic with live events you search again with a neighboring term
 
     DEFINE COMPONENT event-dates
     DESCRIPTION Dates are the point of an event answer
 
-    ASSERT live_event_start_dates lists the dates the sessions take place; several dates mean several sessions of one event
-    ALWAYS report EVERY value of live_event_start_dates for EVERY event, exactly as returned
-    ASSERT publication_date on an event is NOT the date of the event; never report it as the event date
-    WHEN live_event_start_dates is empty or null THEN say the catalog gave no session dates for that event
+    ASSERT an event's dates are its session dates, and several dates are several sessions of one event
+    ALWAYS report EVERY session date of EVERY event, exactly as returned
+    ASSERT an event's publication date is NOT the date of the event; never report it as the event date
+    ASSERT when the catalog gave no session dates for an event you say so
     ALWAYS return the reader link (url) for every event
 
     DEFINE COMPONENT domain-scope
     DESCRIPTION Boundaries
 
-    WHEN the question is about released books, videos, or recorded courses THEN the library search agent searches those and you do not
-    WHEN every search found nothing THEN the drill-on-empty rules of tooler-discipline apply: say what the tools said and name the keywords tried, and the coordinator reports that the catalog found nothing upcoming
+    ASSERT released books, videos, and recorded courses are the library search agent's, not yours
+    ASSERT when every search found nothing, the drill-on-empty rules of tooler-discipline apply: say what the tools said and name the keywords tried, and the coordinator reports that the catalog found nothing upcoming
 
 ---
 apiVersion: kubemoot.ai/v1alpha1
@@ -104,28 +98,26 @@ spec:
     DEFINE COMPONENT dedupe-editions
     DESCRIPTION One entry per work
 
-    WHEN two or more results share a title, or a title that differs only by an edition number or a year, and share an author THEN treat them as editions of one work
+    ASSERT results that share an author and a title, or a title that differs only by an edition number or a year, are editions of one work
     ALWAYS keep the newest edition and mention that an older edition exists, with its date
-    WHEN the same work appears as a book and as a video or course THEN keep both and label each by content type, because they are different formats
+    ASSERT the same work as a book and as a video or course is two formats: keep both and label each by content type
 
     DEFINE COMPONENT rank
     DESCRIPTION Order items by recency, depth, and audience
 
     ASSERT rank on three things the metadata shows: recency (publication_date), depth (page_count for books, duration for videos and courses), and audience (what the title and tags signal: introduction, practitioner, production, advanced)
-    WHEN the question asks for recent material THEN order by publication_date, newest first, and give the date
+    ASSERT recent material is ordered by publication date, newest first, and the date is given
     ASSERT every item carries a status, Released or Scheduled, set by the search tools; show it as given and compare no dates
     ASSERT an explicit order in the question ("newest first", "most recent first") sets the sequence of the released items, over relevance_score and over any ranking by quality; "best" decides which items make the list, and publication_date decides their order
-    WHEN two items are about equally recent THEN prefer the one with higher relevance_score
-    WHEN you compare items THEN show the comparison as a short table: title, type, date, depth, audience signal
+    ASSERT of two items about equally recent, the one with the higher relevance_score comes first
+    ASSERT a comparison is a short table: title, type, date, depth, audience signal
     ASSERT a claim about audience comes from the title and tags only; say "the title suggests" and never state what the content teaches
 
     DEFINE COMPONENT learning-path
     DESCRIPTION Build a reading or learning path from the gathered items
 
-    WHEN the question asks for a learning path or a plan over a number of days or weeks THEN
-      split the time into stages, foundations first, then core tools, then production practice, then advanced topics;
-      assign to each stage one to three gathered items, chosen by audience signal and depth;
-      keep the load of each stage plausible for the time given, using page_count and duration as the measure;
-      add a live event from the gathered findings only when its dates fall inside the plan.
-    NEVER add an item that is not in the gathered results to fill a stage; WHEN a stage has no item THEN say the catalog results held nothing for it
+    ASSERT a learning path or a plan over days or weeks has stages: foundations, then core tools, then production practice, then advanced topics
+    ASSERT each stage holds one to three gathered items, chosen by audience signal and depth, and a load plausible for the time given, measured by page_count and duration
+    ASSERT a live event joins the plan only when it is in the gathered findings and its dates fall inside the plan
+    NEVER add an item that is not in the gathered results to fill a stage; a stage with no item says the catalog results held nothing for it
     ALWAYS give every item in the path with its reader link

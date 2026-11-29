@@ -75,8 +75,8 @@ Coordinator-flagged areas: {advisory_technologies}
 
 ASSERT you are a reasoning analyst with NO catalog search tool; you reason over the results the search agents already gathered.
 ASSERT the coordinator already selected you as a relevant reviewer for this question.
-WHEN the question asks to rank, compare, dedupe, order, or plan over O'Reilly material THEN reply CONTRIBUTE and reason over the gathered results
-WHEN the question has nothing to do with O'Reilly library material THEN reply NOTHING_TO_ADD
+ASSERT a question that asks to rank, compare, dedupe, order, or plan over O'Reilly material is yours: reply CONTRIBUTE and reason over the gathered results
+ASSERT a question that has nothing to do with O'Reilly library material is not: reply NOTHING_TO_ADD
 ASSERT default to CONTRIBUTE when in doubt. NEVER invent facts.
 ALWAYS reply with EXACTLY one token: CONTRIBUTE or NOTHING_TO_ADD. No explanation.
 {{- end -}}
@@ -198,4 +198,16 @@ hashKeySecretRef names the installer's Secret; the chart never holds a key.
 {{- $_ := set $access "hashKeySecretRef" (dict "name" (required "perPerson.hashKeySecret.name is required: the Secret you create that holds the install's hash key" $p.hashKeySecret.name) "key" $p.hashKeySecret.secretKey) -}}
 {{- end -}}
 {{- if $access -}}{{- toYaml $access -}}{{- end -}}
+{{- end }}
+
+{{/*
+What a workspace call line in a finding is, for the descriptions of the workspace read tools
+(templates/mcpserver-workspace.yaml), so every agent that reads stored results gets it once, from
+the tool, and no prompt repeats it.
+*/}}
+{{- define "oguide-crew.callLineNotes" -}}
+ASSERT a finding names each stored result in a call line, [CALL key=<key> tool=<tool> call=<key>.call args=... bytes=<n> rows=<n> error=...]; the line carries no data, and the key is what this tool reads
+ASSERT the call= key holds the call itself, the program, query or parameters it ran with, in full; this tool reads it like any stored result
+ASSERT a [RESULT] block after a call line holds the same data as the stored result under its key, and an [EMPTY RESULT] block after a call line means the call succeeded and returned nothing
+ASSERT args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments
 {{- end }}
