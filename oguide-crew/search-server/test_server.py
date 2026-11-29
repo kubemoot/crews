@@ -1203,7 +1203,10 @@ class PerPersonTest(unittest.TestCase):
 
 
 class ServerNamedCatalogTest(unittest.TestCase):
-    """Every gateway call names the O'Reilly MCPServer it is for, so a second server offering the same tool gets none."""
+    """Every gateway call names the O'Reilly MCPServer it is for.
+
+    A second server offering the same tool gets none of them.
+    """
 
     def search(self, catalog):
         catalog.search({"query": "x"})
