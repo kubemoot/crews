@@ -281,7 +281,7 @@ check "an explicit order sets the sequence in the curator" 1 "$(has curator-syst
 check "an explicit order sets the sequence in the coordinator" 1 "$(has synthesis-prompt 'the released items follow that order by publication_date')"
 check "a search is never sent twice" 1 "$(has tooler-discipline 'NEVER send a search call identical to one you already sent in this turn')"
 check "the workspace read tools say what an [EMPTY RESULT] block means, so no prompt does" 3 \
-  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].description' <<<"$out" | grep -cF 'an [EMPTY RESULT] block after a call line means the call succeeded and returned nothing')"
+  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].description' <<<"$out" | grep -cF 'an [EMPTY RESULT] block means the call succeeded and returned nothing')"
 check "the workspace read tools say the cut args text still ran in full" 3 \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].description' <<<"$out" | grep -cF 'args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments')"
 check "the curator reads the workspace when no result block follows" 1 "$(has analyst-review-protocol 'a call line with no result after it is data you have not read')"

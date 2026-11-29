@@ -59,7 +59,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
 
       ASSERT the question is yours when it asks for the current value of a GPU metric: utilization, temperature, memory use, power draw, clock speed
       ASSERT how a metric changed over a window, which metrics or scrape targets exist, and anything not about GPU state are other agents' questions
-      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1

@@ -57,7 +57,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
 
       ASSERT the question is yours when it asks how a GPU metric changed over a time window: a trend, an average, a spike or peak, a decline, a comparison between windows
       ASSERT the current value of a metric, which metrics or scrape targets exist, and anything not about a GPU metric over time are other agents' questions
-      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1
