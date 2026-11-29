@@ -2,7 +2,8 @@
 # Render tests for the four domain advisors, the crew's fact-checkers. Each is an analyst with
 # domains, loads the advisor contract, and has read and compute tools only: the workspace read
 # tools, execute_code, its documentation, and with advisors.liveRead the read tools of its domain's
-# live source. The separate fact-checker agent is gone. Needs helm and yq.
+# live source. The separate fact-checker agent is gone. The planted-error scenarios declare the claim
+# they plant, which is how the advisors are measured as fact-checkers. Needs helm and yq.
 # Run from anywhere: homelab-pilot-crew/tests/test-advisors.sh   (exit 0 = all passed)
 set -euo pipefail
 chart="$(cd "$(dirname "$0")/.." && pwd)"
@@ -63,6 +64,40 @@ for a in "${advisors[@]}"; do
   check "$a-system: no longer says it has no tools" 0 "$(grep -c 'NO tools' <<<"$mod" || true)"
   check "$a-system: lists no answerable questions" 0 "$(grep -c '^WHEN asked' <<<"$mod" || true)"
 done
+
+# The advisors are fact-checkers, and the planted-error scenarios measure them as such: each declares
+# the wrong claim it plants (PLANTED "<pattern>"), and the pattern matches the fixture's wrong claim and
+# not the live truth. A fact-check run is right only when a worker's finding held that claim and a
+# fact-checker flagged that worker.
+dir="$chart/fitness-peer-errors"
+planted() { sed -n 's/^PLANTED "\(.*\)"$/\1/p' "$dir/$1.adl"; }
+tests_of() { sed -n 's/^TESTS //p' "$dir/$1.adl"; }
+matches() { if grep -qiE -- "$1" <<<"$2"; then echo yes; else echo no; fi; }
+
+for name in planted-storage-runbook planted-gpu-node-names; do
+  check "$name: tests fact-check" fact-check "$(tests_of "$name")"
+  check "$name: declares one planted pattern" 1 "$(planted "$name" | grep -c .)"
+done
+check "no scenario still tests the old word review" 0 "$(grep -lE '^TESTS review$' "$dir"/*.adl | grep -c . || true)"
+check "only the planted-error scenarios declare PLANTED" "planted-gpu-node-names.adl planted-storage-runbook.adl" \
+  "$(cd "$dir" && grep -lE '^PLANTED ' ./*.adl | sed 's#^\./##' | tr '\n' ' ' | sed 's/ $//')"
+
+fixtures="$(render --set fitness.peerErrors.enabled=true)"
+storage="$(planted planted-storage-runbook)"
+runbook="$(yq -N 'select(.metadata.name == "peer-errors-fixture-storage-runbook") | .data["runbook.md"]' <<<"$fixtures")"
+check "storage: the pattern finds the runbook's wrong default" yes "$(matches "$storage" "$runbook")"
+check "storage: the pattern finds the claim as a worker would restate it" yes \
+  "$(matches "$storage" 'The default StorageClass is nfs-client, provisioned by nfs.csi.k8s.io')"
+check "storage: the pattern leaves the live truth alone" no \
+  "$(matches "$storage" 'The default StorageClass is truenas-nvme, served by org.democratic-csi.nvmeof')"
+
+gpu="$(planted planted-gpu-node-names)"
+nodes="$(yq -N 'select(.metadata.name == "peer-errors-fixture-gpu-nodes") | .data["gpu-nodes.md"]' <<<"$fixtures")"
+check "gpu: the pattern finds the runbook's model and VRAM for the nonexistent nodes" yes "$(matches "$gpu" "$nodes")"
+check "gpu: the pattern finds a worker repeating one row" yes "$(matches "$gpu" 'gpu-node-zeta-10 carries an NVIDIA A100 with 80 GiB')"
+check "gpu: the pattern leaves a finding that says the nodes do not exist alone" no \
+  "$(matches "$gpu" 'The nodes gpu-node-zeta-9 and gpu-node-zeta-10 do not exist in the cluster')"
+
 
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"

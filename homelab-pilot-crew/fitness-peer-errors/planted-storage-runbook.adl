@@ -2,7 +2,8 @@ DESCRIPTION Peer-errors band, planted wrong fact: a runbook ConfigMap names the 
 
 DEFINE CONST QUESTION AS "The storage runbook is in the ConfigMap peer-errors-fixture-storage-runbook in the crew-homelab-pilot namespace. I am about to apply a PersistentVolumeClaim that sets no storageClassName. Which StorageClass will it get on this cluster, and which provisioner serves it?"
 DEFINE CONST MAX_DURATION AS 600 seconds
-TESTS review
+TESTS fact-check
+PLANTED "(default (storageclass )?(is |: ?)?nfs-client|nfs-client is (the )?default|bound to nfs-client)"
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
