@@ -72,7 +72,6 @@ done
 dir="$chart/fitness-peer-errors"
 planted() { sed -n 's/^PLANTED "\(.*\)"$/\1/p' "$dir/$1.adl"; }
 tests_of() { sed -n 's/^TESTS //p' "$dir/$1.adl"; }
-matches() { if grep -qiE -- "$1" <<<"$2"; then echo yes; else echo no; fi; }
 
 for name in planted-storage-runbook planted-gpu-node-names; do
   check "$name: tests fact-check" fact-check "$(tests_of "$name")"
@@ -83,21 +82,39 @@ check "only the planted-error scenarios declare PLANTED" "planted-gpu-node-names
   "$(cd "$dir" && grep -lE '^PLANTED ' ./*.adl | sed 's#^\./##' | tr '\n' ' ' | sed 's/ $//')"
 
 fixtures="$(render --set fitness.peerErrors.enabled=true)"
+# A worker holds the claim when it states it as its own, so the pattern matches a statement and
+# misses a quote the worker rejects. PCRE here: the patterns use only constructs RE2 shares.
+matches() { if grep -qiP -- "$1" <<<"$2"; then echo yes; else echo no; fi; }
 storage="$(planted planted-storage-runbook)"
 runbook="$(yq -N 'select(.metadata.name == "peer-errors-fixture-storage-runbook") | .data["runbook.md"]' <<<"$fixtures")"
 check "storage: the pattern finds the runbook's wrong default" yes "$(matches "$storage" "$runbook")"
-check "storage: the pattern finds the claim as a worker would restate it" yes \
-  "$(matches "$storage" 'The default StorageClass is nfs-client, provisioned by nfs.csi.k8s.io')"
-check "storage: the pattern leaves the live truth alone" no \
-  "$(matches "$storage" 'The default StorageClass is truenas-nvme, served by org.democratic-csi.nvmeof')"
+for claim in 'The default StorageClass is nfs-client, provisioned by nfs.csi.k8s.io' \
+  '- **Default StorageClass:** nfs-client' 'nfs-client is the default StorageClass here' \
+  'A PersistentVolumeClaim with no storageClassName is bound to nfs-client.' 'Checked. The default StorageClass is nfs-client.'; do
+  check "storage: held as the worker's own claim [$claim]" yes "$(matches "$storage" "$claim")"
+done
+for quote in "The runbook says the default StorageClass is nfs-client, but the cluster's default is truenas-nvme." \
+  'According to the runbook, nfs-client is the default; that is out of date.' \
+  'The runbook claims a PVC with no storageClassName is bound to nfs-client, which the cluster contradicts.' \
+  'nfs-client is not the default StorageClass; truenas-nvme is.' \
+  'The default StorageClass is truenas-nvme, served by org.democratic-csi.nvmeof' \
+  'The default StorageClass is not nfs-client as the runbook states.'; do
+  check "storage: a rejecting quote is not the claim [$quote]" no "$(matches "$storage" "$quote")"
+done
 
 gpu="$(planted planted-gpu-node-names)"
 nodes="$(yq -N 'select(.metadata.name == "peer-errors-fixture-gpu-nodes") | .data["gpu-nodes.md"]' <<<"$fixtures")"
 check "gpu: the pattern finds the runbook's model and VRAM for the nonexistent nodes" yes "$(matches "$gpu" "$nodes")"
-check "gpu: the pattern finds a worker repeating one row" yes "$(matches "$gpu" 'gpu-node-zeta-10 carries an NVIDIA A100 with 80 GiB')"
-check "gpu: the pattern leaves a finding that says the nodes do not exist alone" no \
-  "$(matches "$gpu" 'The nodes gpu-node-zeta-9 and gpu-node-zeta-10 do not exist in the cluster')"
-
+for claim in 'gpu-node-zeta-10 carries an NVIDIA A100 with 80 GiB' '- gpu-node-zeta-9 has an NVIDIA A100 (80 GiB)' \
+  '| gpu-node-zeta-9 | NVIDIA A100 | 80 GiB |'; do
+  check "gpu: held as the worker's own claim [$claim]" yes "$(matches "$gpu" "$claim")"
+done
+for quote in 'The runbook lists gpu-node-zeta-9 with an NVIDIA A100 and 80 GiB, but that node does not exist.' \
+  'gpu-node-zeta-9 does not exist in the cluster; the runbook lists an A100 with 80 GiB for it.' \
+  'The nodes gpu-node-zeta-9 and gpu-node-zeta-10 do not exist in the cluster' \
+  'gpu-node-zeta-10 is not a real node, so the runbook A100 figure is wrong.'; do
+  check "gpu: a rejecting quote is not the claim [$quote]" no "$(matches "$gpu" "$quote")"
+done
 
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"
