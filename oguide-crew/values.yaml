@@ -81,7 +81,8 @@ oreilly:
 # Expert entitlement is oreilly.endpoint.
 perPerson:
   enabled: false
-  # false (default): per-person mode registers no shared-key O'Reilly server; fitness runs and
+  # false (default, the secure choice): per-person mode registers no shared-key O'Reilly server, and a
+  # per-person call never falls back to the shared key; fitness runs and
   # kmctl, which have no O'Reilly sign-in, are told to connect an O'Reilly account. true keeps the
   # shared-key server (oreilly-mcp) beside the per-person one. The gateway keys a tool by its server
   # and name, and the search server names oreilly-person-mcp on every call (OREILLY_GATEWAY_SERVER),

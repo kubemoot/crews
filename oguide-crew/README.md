@@ -101,6 +101,8 @@ With it on:
 
 **No shared-key server in per-person mode** (`perPerson.keepShared`, default `false`). The chart registers only `oreilly-person-mcp`. Fitness runs and `kmctl` have no O'Reilly sign-in and get "connect your O'Reilly account"; run the O'guide fitness suites with `perPerson` off. The search server then declares no smoke input, because no person is asking.
 
+**`perPerson.keepShared` stays `false` by default**, the secure choice: with per-person access on, no shared-key server is registered at all. **A per-person call never falls back to the shared key**, with `keepShared` on or off.
+
 **`perPerson.keepShared=true`** keeps the shared-key `oreilly-mcp` beside the per-person one. Both servers list the same O'Reilly tool names (`search_oreilly_content`, and with Expert `ask_oreilly_experts` and `get_oreilly_citation`). The gateway keys a tool by its server and name, and the search server sets `server` to `oreilly-person-mcp` (`OREILLY_GATEWAY_SERVER`) on every gateway call, so a call that carries a person never reaches the shared key. A call with no person is refused by the per-person server, as before; the shared-key server is not used as a fallback.
 
 | Value | Default | What it sets |
