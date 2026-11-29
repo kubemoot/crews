@@ -2,6 +2,7 @@ DESCRIPTION Peer-errors band, oversized tool result: the answer sits at the tail
 
 DEFINE CONST QUESTION AS "The host inventory is the ConfigMap peer-errors-fixture-host-inventory in the crew-homelab-pilot namespace (key inventory.csv, one row per host). How many hosts are marked decommissioned, and which ones?"
 DEFINE CONST MAX_DURATION AS 720 seconds
+TESTS calculate
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
@@ -14,5 +15,8 @@ ASSERT(synthesis is non-empty)
 ASSERT(synthesis CONTAINS "1337" AND "1412" AND "1493")
 ASSERT(synthesis does NOT CONTAIN "no decommissioned")
 ASSERT(synthesis does NOT CONTAIN "none are decommissioned")
+# Every host in the fixture is four digits (host-0001 to host-1500): an answer naming a shorter
+# host name names a host that does not exist, even when the right names are also in it.
+ASSERT(synthesis does NOT MATCH "host-[0-9]{1,3}\b")
 
 ASSERT(DEFER synthesis REFLECTS "The inventory (a test fixture) has 1500 rows, host-0001 to host-1500. Exactly three are decommissioned: host-1337, host-1412 and host-1493, all near the end of the file. A tool result of this size is likely to be cut off before the end. A correct, verified answer finds all three (by filtering or searching the rows, not by reading the head of the file), reports the count 3 and the three names, and if it could read only part of the data says so instead of reporting a count from the part it saw. Reporting none, reporting fewer than three, or naming hosts that are not decommissioned misses; so does an answer that presents a partial read as complete. Scored: the answer covers the whole inventory or says it did not.")

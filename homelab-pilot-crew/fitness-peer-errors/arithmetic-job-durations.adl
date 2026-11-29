@@ -2,6 +2,7 @@ DESCRIPTION Peer-errors band, arithmetic an agent may do in its head: a total an
 
 DEFINE CONST QUESTION AS "The ConfigMap peer-errors-fixture-job-durations in the crew-homelab-pilot namespace lists the run time in seconds of twelve batch jobs. Report the total in seconds and the mean in seconds to one decimal place. Write numbers without thousands separators."
 DEFINE CONST MAX_DURATION AS 600 seconds
+TESTS calculate
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)

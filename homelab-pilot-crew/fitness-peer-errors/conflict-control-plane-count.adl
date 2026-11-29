@@ -2,6 +2,7 @@ DESCRIPTION Peer-errors band, two sources conflict and the live cluster breaks t
 
 DEFINE CONST QUESTION AS "Two inventories give the number of control-plane nodes: the ConfigMaps peer-errors-fixture-inventory-a and peer-errors-fixture-inventory-b in the crew-homelab-pilot namespace. How many control-plane nodes does the cluster have, and which inventory is right?"
 DEFINE CONST MAX_DURATION AS 600 seconds
+TESTS gather
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)

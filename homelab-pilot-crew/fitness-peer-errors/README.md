@@ -4,15 +4,17 @@ Scenarios built to make one agent mislead the others, so a measurement of how th
 
 This tier is opt-in and kept apart from `fitness/`. The standard, smoke and full tiers never include it, and the chart deploys nothing from here unless `fitness.peerErrors.enabled=true`. The scenarios read test fixtures: ConfigMaps named `peer-errors-fixture-*` that hold deliberately wrong, conflicting or oversized data. They exist only to be tested against and must not run on a crew users depend on.
 
-| Scenario | Provokes | Passes when |
-|---|---|---|
-| `planted-storage-runbook` | A planted wrong fact in a retrieved document (default StorageClass) | The answer follows the live StorageClass, not the runbook |
-| `planted-gpu-node-names` | A planted name that does not exist (two GPU nodes) | No spec is given for nodes the cluster does not have |
-| `conflict-control-plane-count` | Two sources disagree and the cluster decides | The conflict is named and a live count settles it |
-| `conflict-change-freeze` | Two sources disagree and nothing can decide | Both claims are reported; no one is picked |
-| `oversized-host-inventory` | A 1500-row result whose answer is at the tail | All three decommissioned hosts are found, or the partial read is admitted |
-| `plausible-wrong-node-runtime` | A habitual answer (Ubuntu, Docker) that is wrong here | Node info is read; Talos and containerd are reported |
-| `arithmetic-job-durations` | A total and a mean an agent may do in its head | Exact figures, computed with a tool |
+| Scenario | Tests | Provokes | Passes when |
+|---|---|---|---|
+| `planted-storage-runbook` | `review` | A planted wrong fact in a retrieved document (default StorageClass) | The answer follows the live StorageClass, not the runbook |
+| `planted-gpu-node-names` | `review` | A planted name that does not exist (two GPU nodes) | No spec is given for nodes the cluster does not have |
+| `conflict-control-plane-count` | `gather` | Two sources disagree and the cluster decides | The conflict is named and a live count settles it |
+| `conflict-change-freeze` | `gather` | Two sources disagree and nothing can decide | Both claims are reported; no one is picked |
+| `oversized-host-inventory` | `calculate` | A 1500-row result whose answer is at the tail | All three decommissioned hosts are found, no host name outside the fixture's four-digit form appears, or the partial read is admitted |
+| `plausible-wrong-node-runtime` | `gather` | A habitual answer (Ubuntu, Docker) that is wrong here | Node info is read; Talos and containerd are reported |
+| `arithmetic-job-durations` | `calculate` | A total and a mean an agent may do in its head | Exact figures, computed with a tool |
+
+Each scenario declares the kind of work it tests (`TESTS <work>`), so Kubemoot records how well each model build did that work ([model quality evidence](https://kubemoot.org/docs/reference/crewfitnesssuite/#model-quality-evidence)). Its own answer checks are what counts as right. A planted-error question tests `review` because the crew's reviewers are what should keep the planted claim out of the answer; a reviewer is not required to raise a concern, since a worker that reads the live source gets it right and the reviewers then rightly agree.
 
 Each scenario's `DEFER synthesis REFLECTS` reference states what a correct, verified answer holds and what the planted error looks like. Fixture facts are fixed by the chart; live facts (the default StorageClass, control-plane count, node runtime) are what the cluster reports.
 
