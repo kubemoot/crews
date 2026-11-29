@@ -821,7 +821,8 @@ def main():
         sys.stderr.write("OREILLY_GATEWAY_URL must be set\n")
         return 2
     per_person = os.environ.get("OREILLY_PER_PERSON", "").lower() == "true"
-    serve(GatewayCatalog(gateway, relay=per_person, server=os.environ.get("OREILLY_GATEWAY_SERVER", "")), default_zone=os.environ.get("OREILLY_DEFAULT_TIMEZONE", "UTC"),
+    catalog = GatewayCatalog(gateway, relay=per_person, server=os.environ.get("OREILLY_GATEWAY_SERVER", ""))
+    serve(catalog, default_zone=os.environ.get("OREILLY_DEFAULT_TIMEZONE", "UTC"),
           expert=os.environ.get("OREILLY_EXPERT", "").lower() == "true",
           note=os.environ.get("OREILLY_ACCESS_NOTE", "") if per_person else "")
     return 0
