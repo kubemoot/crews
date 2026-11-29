@@ -53,13 +53,11 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     mode: llm
     promptHint: |
       DEFINE COMPONENT nvidia-gpu-history-relevance
-      DESCRIPTION Triage rules for the time-series GPU tooler
+      DESCRIPTION Whether the question is for the GPU time-series agent
 
-      WHEN the user asks how a GPU metric CHANGED OVER A TIME WINDOW (trend, history, last hour/day/week, average, spike, peak, decline, comparison, regression) THEN say yes
-      WHEN the user uses time-spanning phrasing ("over the last", "during", "trend", "did it get worse") about a GPU metric THEN say yes
-      WHEN the user asks for the CURRENT instant value of a GPU metric ("right now", "current") THEN say no
-      WHEN the user asks WHICH metrics or scrape targets EXIST (discovery, metadata) THEN say no
-      WHEN the question is not about a time-spanning GPU metric THEN say no
+      ASSERT the question is yours when it asks how a GPU metric changed over a time window: a trend, an average, a spike or peak, a decline, a comparison between windows
+      ASSERT the current value of a metric, which metrics or scrape targets exist, and anything not about a GPU metric over time are other agents' questions
+      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1

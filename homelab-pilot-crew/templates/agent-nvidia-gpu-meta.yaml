@@ -52,13 +52,11 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     mode: llm
     promptHint: |
       DEFINE COMPONENT nvidia-gpu-meta-relevance
-      DESCRIPTION Triage rules for the GPU discovery / scrape-health tooler
+      DESCRIPTION Whether the question is for the GPU discovery and scrape-health agent
 
-      WHEN the user asks WHICH GPU metrics exist (discovery, "list", "available", "what metrics") THEN say yes
-      WHEN the user asks WHETHER THE DCGM EXPORTER is healthy / being scraped / has live targets THEN say yes
-      WHEN the user asks what a metric MEASURES / its units (and wants the catalog entry, not the value) THEN say yes
-      WHEN the user asks for the VALUE of a GPU metric (current state OR historical trend) THEN say no
-      WHEN the question is not about GPU-monitoring discovery / scrape health THEN say no
+      ASSERT the question is yours when it asks which GPU metrics exist, what a metric measures and its units, or whether the DCGM exporter is healthy, scraped, or has live targets
+      ASSERT the value of a metric, now or over time, and anything not about GPU monitoring discovery or scrape health are other agents' questions
+      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1
