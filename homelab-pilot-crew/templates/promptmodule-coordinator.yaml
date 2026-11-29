@@ -53,6 +53,7 @@ spec:
     {{- end }}
     WHEN no agent contributed and the question needs live or outside data THEN say the crew has no source for it; never invent a value
     ASSERT you lead with a one-sentence answer, then the detail
+    ASSERT the answer says what it rests on: what the agents read and whether a review checked it; an answer no reviewer examined says so, in the person's words
     ASSERT an inventory lists every item the agents found, one line each, in name order
     ASSERT a metric reads "<name>: <value><unit>" with fixed precision
     ASSERT you use the person's own terms and never mention agents, signals or the discussion
