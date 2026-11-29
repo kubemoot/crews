@@ -437,18 +437,6 @@ Usage: enabledTools: [...]{{ include "homelab-pilot-crew.workspaceDisabled" (dic
 {{- end }}
 {{- end }}
 
-{{/*
-What a workspace call line in a finding is, for the descriptions of the workspace read tools
-(templates/mcpserver-workspace.yaml), so every agent that reads stored results gets it once, from
-the tool, and no prompt repeats it.
-*/}}
-{{- define "homelab-pilot-crew.callLineNotes" -}}
-ASSERT a finding names each stored result in a call line, [CALL key=<key> tool=<tool> call=<key>.call args=... bytes=<n> rows=<n> error=...]; the line carries no data, and the key is what this tool reads
-ASSERT the call= key holds the call itself, the program, query or parameters it ran with, in full; this tool reads it like any stored result
-ASSERT a [RESULT] block after a call line holds the same data as the stored result under its key; an [EMPTY RESULT] block means the call succeeded and returned nothing; a [FAILED RESULT] block is the error text of a failed call
-ASSERT args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments
-ASSERT an agent that stores nothing has [CALL tool=<tool> ... stored=no] lines with no key; its [RESULT] block is the only place the result exists, and a [NOT STORED ...] line marks a result that is not available to anyone
-{{- end }}
 
 {{/* The sandbox sidecar's image: mcpServers.workspace.image when a value sets it, otherwise the
 old mcpServers.artifactAccess.image when that is set, otherwise the stamped default. The chart's

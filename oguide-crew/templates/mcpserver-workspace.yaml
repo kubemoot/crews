@@ -37,22 +37,6 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   capabilities:
     - data-access
     - data-analysis
-  # The text tools every reader of stored results has: what a call line in a finding is, said
-  # once here instead of in each reader's prompt. workspace_query keeps the server's own
-  # description, which names the query engine in use.
-  toolOverrides:
-    - name: workspace_head
-      description: |-
-        DESCRIPTION First N lines of a stored result, by its key, ending with a position line that gives its total line count
-        {{- include "oguide-crew.callLineNotes" . | nindent 8 }}
-    - name: workspace_tail
-      description: |-
-        DESCRIPTION Last N lines of a stored result, by its key
-        {{- include "oguide-crew.callLineNotes" . | nindent 8 }}
-    - name: workspace_grep
-      description: |-
-        DESCRIPTION Lines of a stored result, by its key, that match an RE2 regular expression; the reply is capped
-        {{- include "oguide-crew.callLineNotes" . | nindent 8 }}
   securityContext:
     # The image is FROM scratch and runs as uid 0; read-only root filesystem, all
     # capabilities dropped, and no privilege escalation contain it.
