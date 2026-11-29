@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reads Helm releases only: name, namespace, chart, chart and app version, revision and status.{{ if (include "homelab-pilot-crew.writeOn" $) }} Installs and uninstalls releases.{{ end }}"
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes]
   discussChannels:

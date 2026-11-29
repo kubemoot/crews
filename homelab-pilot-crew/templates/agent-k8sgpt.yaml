@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Finds what is misconfigured or failing with the K8sGPT analyzers, and reads Events from any object."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes]
   discussChannels:

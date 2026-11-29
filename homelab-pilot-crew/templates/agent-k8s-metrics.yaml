@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Measures CPU, memory, disk and network use of pods, namespaces and nodes, now and over a window, against their requests."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes, observability]
   discussChannels:

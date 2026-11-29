@@ -12,6 +12,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Brings each question to the agents whose described capability it needs and writes the answer from what they found."
   discussRole: coordinator
+  work: answer
   capabilities:
     - tool-calling
     - reasoning

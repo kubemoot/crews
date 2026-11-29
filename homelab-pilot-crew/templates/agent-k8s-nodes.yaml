@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reads node capacity and allocatable, conditions, roles, labels, taints and versions, and which CRDs and API kinds the cluster serves."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes]
   discussChannels:

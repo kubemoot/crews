@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reads namespaces and configuration objects: ConfigMap contents (keys and values, such as a setting, a schedule or a policy), ServiceAccounts, Roles and bindings{{ if include "homelab-pilot-crew.secretReadOn" $ }}, and Secret names and counts, never their values{{ end }}."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   think: false
   capabilities: [tool-calling, kubernetes]
   discussChannels:

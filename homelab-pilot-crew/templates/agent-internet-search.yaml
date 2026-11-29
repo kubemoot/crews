@@ -15,6 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Searches the web for outside documentation, releases and tools the crew's own systems cannot tell."
   discussRole: researcher{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   capabilities: [tool-calling]
   discussChannels:
     - kubernetes
