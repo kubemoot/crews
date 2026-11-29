@@ -56,7 +56,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
 
       ASSERT the question is yours when it asks which GPU metrics exist, what a metric measures and its units, or whether the DCGM exporter is healthy, scraped, or has live targets
       ASSERT the value of a metric, now or over time, and anything not about GPU monitoring discovery or scrape health are other agents' questions
-      ASSERT you say yes to a question that is yours and no to one that is not
   maxTokens: 2048
   deployment:
     replicas: 1
