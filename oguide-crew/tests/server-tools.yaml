@@ -1,0 +1,10 @@
+# The tools of the crew's MCP servers, for scripts/check-prompt-rules.sh: no prompt line names one.
+# What a tool does belongs in its description (the search server's own, the workspace server's
+# toolOverrides), never in a prompt rule.
+servers:
+  search-mcp:
+    tools: [find_released, find_scheduled, find_by_author, find_title, find_live_events, ask_experts, get_citation]
+  workspace-mcp:
+    tools: [workspace_head, workspace_tail, workspace_grep, workspace_query, workspace_list, workspace_describe]
+  code-sandbox-mcp:
+    tools: [execute_code]

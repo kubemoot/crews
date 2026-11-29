@@ -210,7 +210,7 @@ module() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$1\")
 has() { grep -cF -- "$2" <<<"$(module "$1")" || true; }
 
 
-check "library search leaves scheduled releases to the events agent" 1 "$(has library-search-system 'the events agent searches those and you do not')"
+check "library search leaves scheduled releases to the events agent" 1 "$(has library-search-system 'are the events agent'"'"'s, not yours')"
 check "the search agents get the fixed tools only, and events-scout also the sandbox's execute_code" "events-scout=execute_code,find_live_events,find_scheduled library-search=find_by_author,find_released,find_title" \
   "$(yq -N 'select(.kind == "Agent" and (.metadata.name == "library-search" or .metadata.name == "events-scout")) | .metadata.name + "=" + (.spec.enabledTools | sort | join(","))' <<<"$out" | sort | paste -sd' ')"
 check "the curator reads the workspace only" 0 \
@@ -260,21 +260,32 @@ check "no agent lists the raw search tool" 0 \
   "$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$out" | grep -c '^search_oreilly_content$' || true)"
 check "no prompt names the raw search tool or builds search arguments" 0 \
   "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out" | grep -cE 'search_oreilly_content|date_range|content_types|n_items|order_by|author_filter|get_current_time' || true)"
-check "the tools take one text argument and build the search" 1 "$(has tooler-discipline 'ASSERT each search tool takes one text argument and builds the search itself')"
+# The prompt lint: no prompt line names a tool of the crew's servers (tests/server-tools.yaml) or
+# defers to another agent. What a tool does is in its description, never in a prompt rule.
+lint="$chart/../scripts/check-prompt-rules.sh"
+lint_rc() { local rc=0; bash "$lint" "$chart" "$chart/tests/server-tools.yaml" "$@" >/dev/null 2>&1 || rc=$?; echo "$rc"; }
+check "no prompt names a tool or defers: default values" 0 "$(lint_rc)"
+check "no prompt names a tool or defers: expert and sandbox on" 0 "$(lint_rc --set oreilly.expert.enabled=true --set mcpServers.codeSandbox.enabled=true)"
+probe="$(mktemp -d)"
+cp -r "$chart/." "$probe/"
+printf '%s\n' 'apiVersion: kubemoot.ai/v1alpha1' 'kind: PromptModule' 'metadata:' '  name: planted' 'spec:' '  order: 99' '  content: |' '    WHEN the question names an author THEN call find_by_author' >"$probe/templates/planted.yaml"
+planted_rc=0
+bash "$lint" "$probe" "$chart/tests/server-tools.yaml" >/dev/null 2>&1 || planted_rc=$?
+rm -rf "$probe"
+check "the lint catches a planted tool rule" 1 "$planted_rc"
 check "the tooler passes the status label on" 1 "$(has tooler-discipline 'pass it on exactly as returned')"
-check "library search has the two released tools" 1 "$(has library-search-system 'ASSERT find_by_author(name) returns one author')"
-check "the events agent has the scheduled and live tools" 1 "$(has events-scout-system 'ASSERT find_scheduled(topic) returns books, videos, and courses')"
-check "an author is searched by name" 1 "$(has library-search-system 'THEN call find_by_author with the author'"'"'s full name')"
 check "the status label is used as given" 1 "$(has response-style 'ASSERT every item carries a status, Released or Scheduled')"
 check "the curator opens with Released and Scheduled groups" 1 "$(has analyst-review-protocol 'ALWAYS open your contribution with two groups, Released and Scheduled')"
 check "the coordinator compares no dates" 1 "$(has synthesis-prompt 'you have no clock and compare no dates')"
 check "an explicit order sets the sequence in the curator" 1 "$(has curator-system 'sets the sequence of the released items, over relevance_score')"
 check "an explicit order sets the sequence in the coordinator" 1 "$(has synthesis-prompt 'the released items follow that order by publication_date')"
 check "a search is never sent twice" 1 "$(has tooler-discipline 'NEVER send a search call identical to one you already sent in this turn')"
-check "the curator is told what an [EMPTY RESULT] block means" 1 "$(has analyst-review-protocol 'an [EMPTY RESULT] block after a call line means the call succeeded and returned nothing')"
-check "the curator is told the cut args text still ran in full" 1 "$(has analyst-review-protocol 'args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments')"
-check "the curator reads the workspace when no result block follows" 1 "$(has analyst-review-protocol 'with no [RESULT] or [EMPTY RESULT] block after it THEN read the workspace')"
-check "the curator never concludes from the head of a stored result" 1 "$(has analyst-review-protocol 'workspace_head shows only the start of a stored result')"
+check "the workspace read tools say what an [EMPTY RESULT] block means, so no prompt does" 3 \
+  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].description' <<<"$out" | grep -cF 'an [EMPTY RESULT] block after a call line means the call succeeded and returned nothing')"
+check "the workspace read tools say the cut args text still ran in full" 3 \
+  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides[].description' <<<"$out" | grep -cF 'args= may end with "(args cut at <n> of <m> chars)": the call ran with the full arguments')"
+check "the curator reads the workspace when no result block follows" 1 "$(has analyst-review-protocol 'a call line with no result after it is data you have not read')"
+check "the curator never concludes from the head of a stored result" 1 "$(has analyst-review-protocol 'the start of a stored result is not the result')"
 all_modules="$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out")"
 check "no prompt text says advisory (the word the coordinator repeated to users)" 0 \
   "$(grep -ci 'advisory' <<<"$all_modules" || true)"
@@ -309,7 +320,6 @@ check "a search that found nothing is not a failure" 1 \
   "$(has tooler-discipline 'ASSERT a search that ran and found nothing is not a failure')"
 check "no rule makes an empty search NO_DATA" 0 \
   "$(grep -cE 'every search returned nothing THEN respond NO_DATA|NO_DATA: the O.Reilly catalog returned nothing' <<<"$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out")" || true)"
-check "library search looks a named item up by title" 1 "$(has library-search-system 'THEN call find_title with the title')"
 check "a failing search tool is NO_DATA" 1 \
   "$(has tooler-discipline 'WHEN a search tool answers with an error THEN respond NO_DATA')"
 check "both search agents defer to those rules" 2 \

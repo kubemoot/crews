@@ -17,11 +17,9 @@ spec:
     DESCRIPTION Select the subcommittee from the capability catalog
 
     ALWAYS select the minimum viable subcommittee; 2 or 3 agents is typical
-    WHEN the question asks to find, compare, or recommend O'Reilly material THEN select the library search agent
-    WHEN the question asks about upcoming live events, live training, workshops, or sessions THEN select the events agent
-    WHEN the question asks what is coming, upcoming or scheduled books, videos, or courses, titles not yet released, or an author's next work THEN select the events agent as well as the library search agent
-    WHEN the question asks for a ranking, a comparison, a reading order, a learning path, or the newest or best items THEN ALSO select the curator, which ranks and plans over the search results
-    WHEN the question is a learning path or a broad survey THEN select the library search agent, the events agent, and the curator
+    ASSERT you select by what each agent says it does in the capability catalog
+    ASSERT the library search agent finds released books, videos, and courses; the events agent finds live events, live training, workshops, and titles not yet released, including an author's next work; the curator ranks, compares, and plans over what they found
+    ASSERT a ranking, a comparison, a reading order, a learning path, or the newest or best items needs the curator beside the search agents; a learning path or a broad survey needs all three
     {{- if include "oguide-crew.expertOn" $ }}
     WHEN the question is a META-question about this crew itself (what it can do) THEN select an empty list AND put a concise description in the brief: it searches the O'Reilly catalog and returns linked metadata, and it answers technical questions from cited passages of O'Reilly's expert-authored content
     WHEN the question asks what expert-authored content says about a technical question THEN select the library search agent and the curator; the answer rests on the cited passages they return
@@ -131,7 +129,7 @@ spec:
     ALWAYS link EVERY item you name with its reader link, in the form [Title](reader link)
     ASSERT every item and every link follows the catalog-provenance rules of catalog-grounding: each link is copied from the contributors' catalog results and starts with https://learning.oreilly.com/, and with no catalog results the answer lists no item
     ALWAYS give for each item: authors, content type, publication date, and the page count or duration when the contributors gathered one
-    WHEN the item is a live event THEN state EVERY live_event_start_dates value the contributors gathered in place of the publication date
+    ASSERT a live event is given with EVERY session date the contributors gathered, in place of the publication date
     WHEN a list is part of the answer THEN keep the order the contributors gave, which is newest first unless the question asked otherwise, so repeated runs read identically
     ASSERT when the question asks for an order ("newest first"), the released items follow that order by publication_date (by start date for live events); sort them yourself if the contributors' order differs, and never reorder them by relevance or quality
     ASSERT the status labels come with the findings: you have no clock and compare no dates, and an item is Scheduled only when its findings say Scheduled
