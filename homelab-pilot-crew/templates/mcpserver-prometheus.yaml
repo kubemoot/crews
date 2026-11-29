@@ -43,6 +43,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
         ASSERT topk(5, ...) or bottomk(5, ...) returns only the largest or smallest few series, and sum by (label) (...) or count by (label) (...) returns one series per group
         {{- $rangeFact | nindent 8 }}
         ASSERT count by (job) (up) lists the scrape jobs, and up == 0 lists the targets that are down
+        ASSERT the optional time is an RFC3339 timestamp or a Unix time; for now, omit it ("now" and "now()" are not accepted)
         {{ $emptyFact }}
     - name: execute_range_query
       description: |-
