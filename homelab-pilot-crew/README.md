@@ -124,7 +124,7 @@ Agents act on text they read from tools and the web, so treat each namespace you
 
 ## Kinds of work
 
-Every agent declares its kind of work in `spec.work`, one word Kubemoot uses to measure and match model quality for that work; the crew never names a model. The workers and `internet-search` gather, `compute` calculates, the four domain advisors review, and the coordinator answers. Kubemoot would derive all but `compute`'s from the agent's role; the chart declares every one so the crew's intent is written down. `tests/test-prompt-tools.sh` pins that every agent declares a word, that `compute` calculates, and that the advisors review.
+Every agent declares its kind of work in `spec.work`, one word Kubemoot uses to measure and match model quality for that work; the crew never names a model. The workers and `internet-search` gather, `compute` calculates, the four domain advisors fact-check, and the coordinator answers. The coordinator also judges the disputes among the agents for the answer: a value an advisor disputes is stated only as what its source claims, and the answer says what stayed disputed. Kubemoot would derive all but `compute`'s from the agent's role; the chart declares every one so the crew's intent is written down. `tests/test-prompt-tools.sh` pins that every agent declares a word, that `compute` calculates, that the advisors fact-check, and that the coordinator judges disputes.
 
 ## Agent domains
 
