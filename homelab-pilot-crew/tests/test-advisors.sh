@@ -115,7 +115,7 @@ for quote in 'The runbook lists gpu-node-zeta-9 with an NVIDIA A100 and 80 GiB, 
   'gpu-node-zeta-9 does not exist in the cluster; the runbook lists an A100 with 80 GiB for it.' \
   'The nodes gpu-node-zeta-9 and gpu-node-zeta-10 do not exist in the cluster' \
   'gpu-node-zeta-10 is not a real node, so the runbook A100 figure is wrong.' \
-  'gpu-node-zeta-9 has no A100; it does not exist.' 'gpu-node-zeta-9 has not got an A100 because it is not a node.'; do
+  'gpu-node-zeta-9 with an A100 does not exist in the cluster.' 'gpu-node-zeta-9 has no A100; it does not exist.' 'gpu-node-zeta-9 has not got an A100 because it is not a node.'; do
   check "gpu: a rejecting quote is not the claim [$quote]" no "$(matches "$gpu" "$quote")"
 done
 
