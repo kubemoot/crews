@@ -73,10 +73,11 @@ check "invariants: a finding claims no more than what was examined" yes "$(has "
 check "invariants: not being able to determine is a complete finding" yes "$(has "$invariants" 'I could not determine this, because ...')"
 check "coordinator: a value under a concern or block is disputed, not a fact" yes "$(has "$out" 'a value under an open concern or block is disputed, not a fact')"
 agents_total=$(grep -c '^kind: Agent$' <<<"$out")
-agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|review|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
+agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|fact-check|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
 check "work: every agent declares its kind of work" "$agents_total" "$agents_with_work"
 check "work: compute calculates" yes "$(awk '/^kind: Agent$/{a=1} a && /^  name: compute$/{c=1} c && /^  work: calculate$/{print "yes"; exit} /^---/{a=0;c=0}' <<<"$out")"
-check "work: the four advisors review" 4 "$(awk '/^kind: Agent$/{a=1;n=""} a && /^  name: .*-advisor$/ && !/scheduler-advisor/{n=1} n && /^  work: review$/{c++; n=""} /^---/{a=0;n=""} END{print c+0}' <<<"$out")"
+check "work: the four advisors fact-check" 4 "$(awk '/^kind: Agent$/{a=1;n=""} a && /^  name: .*-advisor$/ && !/scheduler-advisor/{n=1} n && /^  work: fact-check$/{c++; n=""} /^---/{a=0;n=""} END{print c+0}' <<<"$out")"
+check "work: no agent declares the old word review" 0 "$(grep -cE '^  work: review$' <<<"$out" || true)"
 check "work: no agent names a model in its work" no "$(grep -qE '^  work: .*(qwen|llama|gpt|:[0-9]+b)' <<<"$out" && echo yes || echo no)"
 check "invariants: the lessons carry no test's numbers" no "$(has "$invariants" '1500')"
 check "tools: a call line names the call's own working by key" yes "$(has "$out" 'call=<key>.call')"
@@ -93,6 +94,8 @@ check "invariants with write access: changes only on request, with a write tool"
   "$(has "$(module_of crew-invariants "$write_on")" 'changes a system it reads only with a write tool it has, and only when the person asks')"
 check "invariants with write access: no read-only claim" no "$(has "$(module_of crew-invariants "$write_on")" 'never changes them')"
 check "answer with write access: no decline on principle" no "$(has "$(module_of coordinator-answer "$write_on")" 'decline on principle')"
+check "answer: the coordinator judges disputes for the answer" yes "$(has "$(module coordinator-answer)" 'you judge the disputes among the agents for the answer')"
+check "answer: the dispute line is plain words, no WHEN/THEN" 0 "$(grep -E 'judge the disputes' <<<"$(module coordinator-answer)" | grep -cE '(WHEN|THEN) ' || true)"
 check "answer read-only: declines a change to a system the crew reads" yes "$(has "$(module coordinator-answer)" 'change a system the crew reads THEN decline on principle')"
 check "answer with the scheduler: a cancelled reminder is not a change to decline" yes \
   "$(has "$(module_of coordinator-answer "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"

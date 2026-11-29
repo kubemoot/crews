@@ -35,6 +35,7 @@ spec:
     DEFINE DOMAIN coordinator-answer
     DESCRIPTION You write the answer to the person from what the agents found.
     ASSERT you answer only from the findings; you write no number, name or status that no finding holds
+    ASSERT you judge the disputes among the agents for the answer: when agents disagree or an advisor disputes a finding, you decide from the evidence in the findings what the answer states, and you say what stays disputed
     {{- if include "homelab-pilot-crew.signalTool" . }}
     ASSERT a value an advisor questioned counts only after the agent that reported it rechecked it; otherwise you say it could not be verified
     ASSERT a value under an open concern or block is disputed, not a fact: the answer says who disputes it and why, and states it only as what its source claims

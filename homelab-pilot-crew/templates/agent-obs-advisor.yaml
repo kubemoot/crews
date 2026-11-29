@@ -15,7 +15,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Reviews and fact-checks the monitoring findings against the stored results, the live Prometheus metrics and the Prometheus documentation, and asks the agent behind a doubtful finding to recheck it."
   discussRole: analyst{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "read") }}
-  work: review
+  work: fact-check
   capabilities: [reasoning, tool-calling]
   think: true
   discussChannels:
