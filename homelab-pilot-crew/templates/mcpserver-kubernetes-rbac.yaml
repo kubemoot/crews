@@ -7,7 +7,8 @@ whoever can create a RoleBinding in a namespace is the one who consents for it:
   <release>-kubernetes-mcp-read     namespaced reads (no Secrets), bound by kubernetesAccess:
                                     a RoleBinding in each of kubernetesAccess.namespaces, or one
                                     ClusterRoleBinding when kubernetesAccess.clusterWide is true
-  <release>-kubernetes-mcp-secrets  Secret reads, bound in each kubernetesAccess.secretRead.namespaces
+  <release>-kubernetes-mcp-secrets  Secret reads, bound in each kubernetesAccess.secretRead.namespaces,
+                                    or cluster-wide when kubernetesAccess.secretRead.clusterWide
   <release>-kubernetes-mcp-write    pod exec, workload patch and scale, bound in each
                                     kubernetesAccess.write.namespaces
 
@@ -120,7 +121,7 @@ rules:
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["get", "list", "watch"]
-{{- include "homelab-pilot-crew.tierBindings" (dict "root" . "role" (printf "%s-kubernetes-mcp-secrets" $name) "account" (printf "%s-kubernetes-mcp" $name) "path" "kubernetesAccess.secretRead.namespaces" "namespaces" .Values.kubernetesAccess.secretRead.namespaces) }}
+{{- include "homelab-pilot-crew.tierBindings" (dict "root" . "role" (printf "%s-kubernetes-mcp-secrets" $name) "account" (printf "%s-kubernetes-mcp" $name) "path" "kubernetesAccess.secretRead.namespaces" "namespaces" .Values.kubernetesAccess.secretRead.namespaces "clusterWide" .Values.kubernetesAccess.secretRead.clusterWide) }}
 {{- end }}
 {{- if (include "homelab-pilot-crew.writeOn" .) }}
 ---
