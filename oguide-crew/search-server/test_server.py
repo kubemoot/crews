@@ -859,6 +859,16 @@ class GatewayHttpTest(unittest.TestCase):
             self.assertIn("your O'Reilly account needs reconnecting", str(raised.exception))
             self.assertNotIsInstance(raised.exception, server.EntitlementError)
 
+    def test_a_sign_in_without_the_tool_says_so_with_where_it_was_rejected(self):
+        Gateway.reply = {"isError": True, "content": "Your O'Reilly sign-in does not include the tool "
+                         "ask_oreilly_experts (HTTP 401 at api.example/api/expert/v1/mcp)."}
+        with self.assertRaises(server.EntitlementError) as raised:
+            self.catalog.search({"query": "x"})
+        self.assertIn("Your O'Reilly sign-in does not include the Expert tools "
+                      "(HTTP 401 at api.example/api/expert/v1/mcp).", str(raised.exception))
+        self.assertNotIn("reconnecting", str(raised.exception))
+        self.assertNotIn("not an existing tool", str(raised.exception))
+
     def test_another_gateway_error_is_not_called_a_reconnect(self):
         Gateway.reply = {"isError": True, "content": "Server not reachable: timeout"}
         with self.assertRaises(server.CatalogError) as raised:
@@ -1295,6 +1305,10 @@ class DescriptionParityTest(unittest.TestCase):
     def test_the_reconnect_message_and_its_trigger_match(self):
         self.assertEqual(server.RECONNECT_ACCOUNT, self.go["reconnectAccount"])
         self.assertEqual(server.SIGN_IN_PATTERN, self.go["signInPattern"])
+
+    def test_the_sign_in_without_the_tool_message_and_its_trigger_match(self):
+        self.assertEqual(server.NO_EXPERT_SIGN_IN, self.go["noExpertSignIn"])
+        self.assertEqual(server.SIGN_IN_LACKS_TOOL_PATTERN, self.go["signInLacksToolPattern"])
 
 
 

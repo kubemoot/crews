@@ -68,6 +68,10 @@ NO_EXPERT_ACCESS = ("This O'Reilly account does not include Expert Intelligence 
                     "so the Expert tools are refused. Nothing was retrieved; say so and do not answer from memory.")
 RECONNECT_ACCOUNT = "your O'Reilly account needs reconnecting (sign in to O'Reilly again, then ask again)"
 SIGN_IN_PATTERN = "sign-in|connect your|connection no longer works|none is connected"
+SIGN_IN_LACKS_TOOL_PATTERN = "sign-in does not include"
+NO_EXPERT_SIGN_IN = ("Your O'Reilly sign-in does not include the Expert tools{where}. "
+                     "Nothing was retrieved; say so and do not answer from memory.")
+REJECTION_WHERE_PATTERN = r"\(HTTP \d+ at [^)]*\)"
 
 TOOLS = [
     {
@@ -422,6 +426,9 @@ def content_of(text):
         raise CatalogError("the gateway answered in a shape this server does not know") from None
     if failed and is_forbidden(content):
         raise EntitlementError(NO_EXPERT_ACCESS)
+    if failed and re.search(SIGN_IN_LACKS_TOOL_PATTERN, str(content), re.IGNORECASE):
+        found = re.search(REJECTION_WHERE_PATTERN, str(content))
+        raise EntitlementError(NO_EXPERT_SIGN_IN.replace("{where}", f" {found.group(0)}" if found else ""))
     if failed and re.search(SIGN_IN_PATTERN, str(content), re.IGNORECASE):
         raise CatalogError(f"{RECONNECT_ACCOUNT}: the gateway said: {short(content)}")
     if failed:

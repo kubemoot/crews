@@ -32,6 +32,9 @@ type toolDefinitions struct {
 	NoExpertAccess string       `json:"noExpertAccess"`
 	Reconnect      string       `json:"reconnectAccount"`
 	SignInPattern  string       `json:"signInPattern"`
+
+	SignInLacksToolPattern string `json:"signInLacksToolPattern"`
+	NoExpertSignIn         string `json:"noExpertSignIn"`
 }
 
 var definitions = loadDefinitions()
@@ -47,6 +50,16 @@ var noExpertAccess = definitions.NoExpertAccess
 var (
 	reconnectMsg  = definitions.Reconnect
 	signInPattern = regexp.MustCompile("(?i)" + definitions.SignInPattern)
+)
+
+// The gateway says the person's sign-in lacks a tool (the Expert endpoint rejected the token and the
+// fallback endpoint does not have the tool). signInLacksToolPattern matches that text and
+// noExpertSignInMsg is what the model reads, with {where} replaced by the rejection's "(HTTP <status>
+// at <endpoint>)"; both are shared with the Python server.
+var (
+	signInLacksToolPattern = regexp.MustCompile("(?i)" + definitions.SignInLacksToolPattern)
+	noExpertSignInMsg      = definitions.NoExpertSignIn
+	rejectionWherePattern  = regexp.MustCompile(`\(HTTP \d+ at [^)]*\)`)
 )
 
 func loadDefinitions() toolDefinitions {
