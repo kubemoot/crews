@@ -63,6 +63,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   type: chat
   description: "Fetches live Proxmox QEMU/KVM virtual machine data: the VM list with status and host node, each VM's configured CPU, memory, disks, and PCIe passthrough, its performance over time, and snapshots."
   discussRole: tooler{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
   capabilities: [tool-calling]
   # MUST be set or DiscussionSubscriber logs "No discussion channels configured
   # → subscriber inactive" and proxmox-qm never receives any thread message.
