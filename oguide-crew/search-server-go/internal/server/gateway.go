@@ -54,6 +54,16 @@ func entitlementErr() error {
 	return &CatalogError{Msg: noExpertAccess, Entitlement: true}
 }
 
+// signInLacksToolErr is the refusal for a person whose sign-in the Expert endpoint rejected: reconnecting
+// does not help, so the model is told the sign-in lacks the Expert tools and where it was rejected.
+func signInLacksToolErr(gatewayText string) error {
+	where := ""
+	if found := rejectionWherePattern.FindString(gatewayText); found != "" {
+		where = " " + found
+	}
+	return &CatalogError{Msg: strings.Replace(noExpertSignInMsg, "{where}", where, 1), Entitlement: true}
+}
+
 // asCatalogError is the catalog error in err's chain, when there is one.
 func asCatalogError(err error) (*CatalogError, bool) {
 	var found *CatalogError
@@ -230,6 +240,9 @@ func contentOf(raw []byte) (string, error) {
 	if truthy(reply["isError"]) {
 		if forbiddenPattern.MatchString(pyStr(content)) {
 			return "", entitlementErr()
+		}
+		if signInLacksToolPattern.MatchString(pyStr(content)) {
+			return "", signInLacksToolErr(pyStr(content))
 		}
 		if signInPattern.MatchString(pyStr(content)) {
 			return "", catalogErr("%s: the gateway said: %s", reconnectMsg, short(content))

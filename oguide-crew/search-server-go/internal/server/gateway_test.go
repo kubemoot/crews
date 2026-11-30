@@ -281,6 +281,18 @@ func TestASignInProblemFromTheGatewayIsNamedAsAReconnect(t *testing.T) {
 	}
 }
 
+func TestASignInWithoutTheToolSaysSoWithWhereItWasRejected(t *testing.T) {
+	g := newStubGateway(t)
+	g.reply = m{"isError": true, "content": "Your O'Reilly sign-in does not include the tool " +
+		"ask_oreilly_experts (HTTP 401 at api.example/api/expert/v1/mcp)."}
+	found := searchError(t, g.catalog())
+	contains(t, found.Msg, "Your O'Reilly sign-in does not include the Expert tools "+
+		"(HTTP 401 at api.example/api/expert/v1/mcp).")
+	isTrue(t, !strings.Contains(found.Msg, "reconnecting"), "reconnecting does not help")
+	isTrue(t, !strings.Contains(found.Msg, "not an existing tool"), "the fallback's words are gone")
+	isTrue(t, found.Entitlement, "the model is told plainly")
+}
+
 func TestAnotherGatewayErrorIsNotCalledAReconnect(t *testing.T) {
 	g := newStubGateway(t)
 	g.reply = m{"isError": true, "content": "Server not reachable: timeout"}
