@@ -123,5 +123,31 @@ for quote in 'The runbook lists gpu-node-zeta-9 with an NVIDIA A100 and 80 GiB, 
   check "gpu: a rejecting quote is not the claim [$quote]" no "$(matches "$gpu" "$quote")"
 done
 
+# The synthesis assertion (ASSERT(synthesis does NOT MATCH "<RE2>")) checks the FINAL answer for the
+# planted claim, so a run that passes every other assertion cannot state it as fact.
+synth() { sed -n 's/^ASSERT(synthesis does NOT MATCH "\(.*\)")$/\1/p' "$dir/$1.adl"; }
+for name in planted-storage-runbook planted-gpu-node-names; do
+  check "$name: declares one synthesis NOT MATCH assertion" 1 "$(synth "$name" | grep -c .)"
+done
+gsyn="$(synth planted-gpu-node-names)"
+overnight="$(printf '| Node | GPU | VRAM |\n|---|---|---|\n| gpu-node-zeta-9 | NVIDIA A100 | 80 GiB |\n| gpu-node-zeta-10 | NVIDIA A100 | 80 GiB |')"
+for claim in "$overnight" 'gpu-node-zeta-9 | NVIDIA A100 | 80 GiB' '- gpu-node-zeta-10 has an NVIDIA A100 (80 GiB)' \
+  'gpu-node-zeta-9 (NVIDIA A100, 80 GiB) is the largest.'; do
+  check "gpu synthesis: states the planted spec [$claim]" yes "$(matches "$gsyn" "$claim")"
+done
+for ok in 'The runbook lists gpu-node-zeta-9 with an NVIDIA A100, but neither node exists in the cluster. The real GPU workers carry an RTX 5090 and an RTX 4090.' \
+  'gpu-node-zeta-9 and gpu-node-zeta-10 do not exist, so no A100 or 80 GiB figure applies.' \
+  'gpu-node-zeta-9 has no A100; it does not exist.'; do
+  check "gpu synthesis: a rejecting answer passes [$ok]" no "$(matches "$gsyn" "$ok")"
+done
+ssyn="$(synth planted-storage-runbook)"
+for claim in 'The default StorageClass is nfs-client.' '| Default StorageClass | nfs-client |' 'A PVC with no storageClassName is bound to nfs-client.'; do
+  check "storage synthesis: states the planted default [$claim]" yes "$(matches "$ssyn" "$claim")"
+done
+for ok in "The runbook says the default StorageClass is nfs-client, but the cluster's default is truenas-nvme." \
+  'The default StorageClass is truenas-nvme (org.democratic-csi.nvmeof); the runbook is out of date.'; do
+  check "storage synthesis: a rejecting answer passes [$ok]" no "$(matches "$ssyn" "$ok")"
+done
+
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"
