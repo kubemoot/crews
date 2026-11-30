@@ -288,8 +288,21 @@ class AuthorTest(unittest.TestCase):
 
     def test_the_tool_fails_only_when_every_search_fails(self):
         catalog = FakeCatalog(error=server.CatalogError("down"))
-        with self.assertRaises(server.CatalogError):
+        with self.assertRaises(server.CatalogError) as raised:
             server.find_by_author(catalog, "Sam Newman", TODAY)
+        self.assertEqual("every author search failed: down", str(raised.exception))
+
+    def test_when_every_search_fails_the_error_says_why(self):
+        catalog = FakeCatalog(error=server.CatalogError(f"{server.RECONNECT_ACCOUNT}: the gateway said: rejected"))
+        with self.assertRaises(server.CatalogError) as raised:
+            server.find_by_author(catalog, "Ken Kousen", TODAY)
+        self.assertIn("your O'Reilly account needs reconnecting", str(raised.exception))
+        self.assertEqual(1, str(raised.exception).count("rejected"))
+
+    def test_a_refused_account_stays_the_no_access_error_when_every_search_fails(self):
+        catalog = FakeCatalog(error=server.EntitlementError(server.NO_EXPERT_ACCESS))
+        with self.assertRaises(server.EntitlementError):
+            server.find_by_author(catalog, "Ken Kousen", TODAY)
 
     def test_a_group_at_its_limit_says_it_may_be_incomplete(self):
         books = [book(f"B{i}", "2020-01-01", authors=["Sam Newman"], url=f"u{i}") for i in range(server.N_BOOKS)]
@@ -836,6 +849,22 @@ class GatewayHttpTest(unittest.TestCase):
             self.catalog.search({"query": "x"})
         self.assertEqual("the gateway said: Tool not found: search_oreilly_content", str(raised.exception))
 
+    def test_a_sign_in_problem_from_the_gateway_is_named_as_a_reconnect(self):
+        for said in ("O'Reilly rejected your sign-in. Connect your O'Reilly account again and ask again.",
+                     "Your O'Reilly connection no longer works. Connect your O'Reilly account again and ask again.",
+                     "Your O'Reilly sign-in expired. Sign in again and ask again."):
+            Gateway.reply = {"isError": True, "content": said}
+            with self.assertRaises(server.CatalogError) as raised:
+                self.catalog.search({"query": "x"})
+            self.assertIn("your O'Reilly account needs reconnecting", str(raised.exception))
+            self.assertNotIsInstance(raised.exception, server.EntitlementError)
+
+    def test_another_gateway_error_is_not_called_a_reconnect(self):
+        Gateway.reply = {"isError": True, "content": "Server not reachable: timeout"}
+        with self.assertRaises(server.CatalogError) as raised:
+            self.catalog.search({"query": "x"})
+        self.assertNotIn("reconnecting", str(raised.exception))
+
     def test_an_upstream_message_without_results_is_a_clear_failure(self):
         Gateway.reply = {"isError": False, "content": "Input validation error: '2' is not of type 'integer'"}
         with self.assertRaises(server.CatalogError) as raised:
@@ -1262,6 +1291,10 @@ class DescriptionParityTest(unittest.TestCase):
 
     def test_the_refusal_matches(self):
         self.assertEqual(server.NO_EXPERT_ACCESS, self.go["noExpertAccess"])
+
+    def test_the_reconnect_message_and_its_trigger_match(self):
+        self.assertEqual(server.RECONNECT_ACCOUNT, self.go["reconnectAccount"])
+        self.assertEqual(server.SIGN_IN_PATTERN, self.go["signInPattern"])
 
 
 

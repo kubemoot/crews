@@ -99,5 +99,7 @@
    }
   }
  ],
- "noExpertAccess": "This O'Reilly account does not include Expert Intelligence (the Expert MCP entitlement), so the Expert tools are refused. Nothing was retrieved; say so and do not answer from memory."
+ "noExpertAccess": "This O'Reilly account does not include Expert Intelligence (the Expert MCP entitlement), so the Expert tools are refused. Nothing was retrieved; say so and do not answer from memory.",
+  "reconnectAccount": "your O'Reilly account needs reconnecting (sign in to O'Reilly again, then ask again)",
+  "signInPattern": "sign-in|connect your|connection no longer works|none is connected"
 }
