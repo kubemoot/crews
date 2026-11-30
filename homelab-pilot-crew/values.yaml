@@ -314,18 +314,24 @@ kubernetesAccess:
   # RoleBindings; never Secrets).
   namespaces: []
   # true binds the read role cluster-wide with one ClusterRoleBinding instead, and ignores
-  # namespaces for reads. Secret reads and write access are never cluster-wide.
+  # namespaces for reads. Write access is never cluster-wide; Secret reads are cluster-wide
+  # only with secretRead.clusterWide.
   clusterWide: false
-  # Secret reads: get/list/watch for the Kubernetes servers, get for k8sgpt, in the listed
-  # namespaces only. helm_list needs it (Helm stores release state in Secrets; without it the
-  # k8s-helm agent's calls fail as forbidden), and so does any question that counts Secrets.
-  # Also list the namespace under namespaces, or the servers cannot read anything else there.
-  # With a namespace listed, the Kubernetes server's own Secret denial (denied_resources) is
-  # dropped for the whole server, not only in these namespaces: the RBAC grant and the crew's
-  # invariant (never read or report the contents of a Secret) are then what keep Secret data out
-  # of an answer.
+  # Access is the ServiceAccount's RBAC and nothing else: the servers have no second,
+  # server-side gate on kinds. Secret read is off by default (no Secret RBAC is rendered).
+  # secretRead turns it on: get/list/watch for the Kubernetes servers and get for k8sgpt, in
+  # the listed namespaces, or everywhere with clusterWide. helm_list needs it (Helm stores
+  # release state in Secrets; without it the k8s-helm agent's calls fail as forbidden), and so
+  # does any question that counts Secrets. With namespaces, also list the namespace under
+  # kubernetesAccess.namespaces, or the servers cannot read anything else there. The crew's
+  # invariant stays either way: it never reads out or reports a Secret's values (names, counts,
+  # types and labels are fine).
   secretRead:
     namespaces: []
+    # true binds the Secret read role cluster-wide with one ClusterRoleBinding per role
+    # (ignores namespaces). Off by default; set it only on a cluster where the crew may list
+    # every Secret.
+    clusterWide: false
   # pods/exec, workload patch and scale in the listed namespaces only, and the matching agent
   # tools (pods_exec, resources_scale, helm_install, helm_uninstall). While the list is empty
   # the MCP servers run in their read-only modes. exec and patch reach the namespace's Secrets

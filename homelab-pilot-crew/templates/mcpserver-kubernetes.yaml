@@ -23,16 +23,13 @@
 {{- /* The server takes its settings from a TOML file only (no runtime flags). Without
      port it speaks MCP over stdio, which the operator's bridge sidecar carries. */}}
 {{- /* enabled_tools registers only the tools the agents use; read_only still filters it, so the
-     write tools register only with kubernetesAccess.write.namespaces. denied_resources makes
-     the server's own Kubernetes client refuse Secrets, beside the RBAC that grants none, unless
-     kubernetesAccess.secretRead.namespaces asks for Secret reads (helm_list reads releases from
+     write tools register only with kubernetesAccess.write.namespaces. The server has no
+     second gate on kinds: what it can read is what its ServiceAccount's RBAC grants, and Secret
+     read is granted only by kubernetesAccess.secretRead (helm_list reads releases from
      Secrets, and a count of Secrets lists them). */}}
 {{- $tools := list "resources_list" "resources_get" "pods_list" "pods_list_in_namespace" "pods_get" "pods_log" "pods_top" "events_list" "helm_list" "api_resources_list" }}
 {{- if include "homelab-pilot-crew.writeOn" . }}{{ $tools = concat $tools (list "pods_exec" "resources_scale" "helm_install" "helm_uninstall") }}{{ end }}
 {{- $config := printf "toolsets = [\"core\", \"helm\"]\nread_only = %t\nenabled_tools = [%s]\n" (not (include "homelab-pilot-crew.writeOn" .)) (include "homelab-pilot-crew.quotedList" $tools) }}
-{{- if not (include "homelab-pilot-crew.secretReadOn" .) }}
-{{- $config = printf "%s\n[[denied_resources]]\ngroup = \"\"\nversion = \"v1\"\nkind = \"Secret\"\n" $config }}
-{{- end }}
 apiVersion: v1
 kind: Secret
 metadata:

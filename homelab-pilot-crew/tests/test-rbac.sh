@@ -112,6 +112,23 @@ check "secretRead: the read roles still name no Secret" "0" \
 secrets_wide="$(render --set kubernetesAccess.clusterWide=true --set 'kubernetesAccess.secretRead.namespaces={kube-system}')"
 check "secretRead with clusterWide: Secrets stay in the listed namespace" "RoleBinding kube-system" "$(bound "$secrets_wide" t-kubernetes-mcp-secrets)"
 
+# Secret tier clusterWide: one ClusterRoleBinding per role, whatever namespaces are listed.
+secrets_all="$(render --set kubernetesAccess.secretRead.clusterWide=true)"
+check "secretRead clusterWide: the Kubernetes Secret role is bound cluster-wide" "ClusterRoleBinding -" "$(bound "$secrets_all" t-kubernetes-mcp-secrets)"
+check "secretRead clusterWide: the Secret role is get, list, watch" "secrets get,list,watch" \
+  "$(doc "$secrets_all" ClusterRole t-kubernetes-mcp-secrets '.rules[0].resources[0] + " " + (.rules[0].verbs | join(","))')"
+check "secretRead clusterWide: the Secret role is bound to the Kubernetes servers' account" "default/t-kubernetes-mcp" "$(subjects "$secrets_all" t-kubernetes-mcp-secrets)"
+check "secretRead clusterWide: k8sgpt gets Secrets cluster-wide, get only" "ClusterRoleBinding -|secrets get" \
+  "$(bound "$secrets_all" t-k8sgpt-mcp-secret-get)|$(doc "$secrets_all" ClusterRole t-k8sgpt-mcp-secret-get '.rules[0].resources[0] + " " + (.rules[0].verbs | join(","))')"
+check "secretRead clusterWide: no read binding is added" "" "$(bound "$secrets_all" t-kubernetes-mcp-read)"
+check "secretRead clusterWide: no write role is rendered" "0" "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$secrets_all" | grep -c -e -write || true)"
+secrets_both="$(render --set kubernetesAccess.secretRead.clusterWide=true --set 'kubernetesAccess.secretRead.namespaces={kube-system}')"
+check "secretRead clusterWide with namespaces: one ClusterRoleBinding, no RoleBinding" "ClusterRoleBinding -" "$(bound "$secrets_both" t-kubernetes-mcp-secrets)"
+check "a clusterWide secretRead set to false renders no Secret role" "0" \
+  "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$(render --set kubernetesAccess.secretRead.clusterWide=false)" | grep -c -e -secrets -e -secret-get || true)"
+check "default values: no role names Secrets and no server denial is rendered" "0" \
+  "$(for r in t-kubernetes-mcp t-kubernetes-mcp-read t-k8sgpt-mcp t-k8sgpt-mcp-read; do doc "$out" ClusterRole "$r" '.rules[].resources[]'; done | grep -c -x secrets || true)"
+
 # Write tier: per namespace, the Kubernetes servers only, and the servers leave read-only mode.
 write="$(render --set 'kubernetesAccess.namespaces={apps}' --set 'kubernetesAccess.write.namespaces={apps}')"
 check "write: the write role is bound only in the listed namespace" "RoleBinding apps" "$(bound "$write" t-kubernetes-mcp-write)"

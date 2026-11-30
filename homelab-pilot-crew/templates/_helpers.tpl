@@ -293,10 +293,10 @@ off, so values written for the old shape still render. A tier set to null is off
 {{- end -}}
 {{- if kindIs "bool" $tier }}{{ $tier = dict }}{{ end -}}
 {{- include "homelab-pilot-crew.namespaceList" (dict "path" (printf "kubernetesAccess.%s.namespaces" .name) "value" ($tier.namespaces | default list)) -}}
-{{- if $tier.namespaces }}true{{ end -}}
+{{- if or $tier.namespaces (and (eq .name "secretRead") $tier.clusterWide) }}true{{ end -}}
 {{- end }}
 
-{{/* "true" when the Secret read tier names at least one namespace. */}}
+{{/* "true" when the Secret read tier names at least one namespace or is clusterWide. */}}
 {{- define "homelab-pilot-crew.secretReadOn" -}}
 {{- include "homelab-pilot-crew.accessTier" (dict "root" . "name" "secretRead") -}}
 {{- end }}

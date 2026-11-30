@@ -75,9 +75,11 @@ used_k8s() { comm -12 <(agent_tools "$1") <(printf '%s\n' "$k8s_all" | sort -u) 
 check "kubernetes: enabled_tools is the tools the agents use" "$(used_k8s "$out")" "$(enabled_list "$out")"
 write_render="$(render --set 'kubernetesAccess.write.namespaces={apps}')"
 check "kubernetes: enabled_tools with write namespaces is the tools the agents use" "$(used_k8s "$write_render")" "$(enabled_list "$write_render")"
-check "kubernetes: the config denies Secrets by default" 1 "$(grep -cxF 'kind = "Secret"' <<<"$(config "$out")" || true)"
-check "kubernetes: no Secret denial with secret namespaces" 0 \
-  "$(grep -cxF 'kind = "Secret"' <<<"$(config "$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')")" || true)"
+check "kubernetes: the config has no denied_resources by default" 0 "$(grep -c 'denied_resources' <<<"$(config "$out")" || true)"
+check "kubernetes: no denied_resources with secret namespaces" 0 \
+  "$(grep -c 'denied_resources' <<<"$(config "$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')")" || true)"
+check "kubernetes: no denied_resources with secret clusterWide" 0 \
+  "$(grep -c 'denied_resources' <<<"$(config "$(render --set kubernetesAccess.secretRead.clusterWide=true)")" || true)"
 check "kubernetes: one Kubernetes MCP server" "t-kubernetes-mcp" \
   "$(yq -N 'select(.kind == "MCPServer" and (.metadata.name | test("kubernetes"))) | .metadata.name' <<<"$out_all" | tr '\n' ' ' | sed 's/ $//')"
 check "kubernetes: k8s-nodes looks kinds up with api_resources_list" "api_resources_list resources_list resources_get events_list" \
@@ -92,6 +94,7 @@ check "kubernetes: the image is pinned by digest" 1 "$(k8s '.spec.image' "$out" 
 helm_tools() { yq -N 'select(.kind == "Agent" and .metadata.name == "k8s-helm") | .spec.enabledTools | join(" ")' <<<"$1"; }
 check "k8s-helm: helm_list and resources_list by default" "helm_list resources_list" "$(helm_tools "$out")"
 check "k8s-helm: the same with secret namespaces" "helm_list resources_list" "$(helm_tools "$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')")"
+check "k8s-helm: the same with secret clusterWide" "helm_list resources_list" "$(helm_tools "$(render --set kubernetesAccess.secretRead.clusterWide=true)")"
 check "k8s-helm: install and uninstall with write namespaces" "helm_list resources_list helm_install helm_uninstall" \
   "$(helm_tools "$(render --set 'kubernetesAccess.write.namespaces={apps}')")"
 helm_text="$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[] | select(.name == "helm_list") | .description' <<<"$out")"

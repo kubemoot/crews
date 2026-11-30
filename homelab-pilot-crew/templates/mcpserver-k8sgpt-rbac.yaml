@@ -111,7 +111,7 @@ rules:
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["get"]
-{{- include "homelab-pilot-crew.tierBindings" (dict "root" . "role" (printf "%s-k8sgpt-mcp-secret-get" $name) "account" (printf "%s-k8sgpt-mcp" $name) "path" "kubernetesAccess.secretRead.namespaces" "namespaces" .Values.kubernetesAccess.secretRead.namespaces) }}
+{{- include "homelab-pilot-crew.tierBindings" (dict "root" . "role" (printf "%s-k8sgpt-mcp-secret-get" $name) "account" (printf "%s-k8sgpt-mcp" $name) "path" "kubernetesAccess.secretRead.namespaces" "namespaces" .Values.kubernetesAccess.secretRead.namespaces "clusterWide" .Values.kubernetesAccess.secretRead.clusterWide) }}
 {{- end }}
 {{- end }}
 {{- end }}
