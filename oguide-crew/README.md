@@ -243,7 +243,7 @@ Also: 11 ADL PromptModules (12 with the goose seat), the Crew, its CrewSchedulin
 
 ## The search tools
 
-The model never builds a catalog search. The search server (`search-server/server.py`, plain Python, no dependencies) offers five tools, each with one text argument, and builds every filter, the item counts (25, and 50 for an author's books), and the order itself. It calls the raw `search_oreilly_content` tool through the crew's gateway (the gateway's tool endpoint, as agents do), so the key, the argument coercion, and the call log stay in the gateway. The agents' tool lists name only the five tools below (and, with Expert on, the two Expert tools after them); the gateway has no per-caller allow-list today, so keeping the raw tool out of the agents' `enabledTools` is what keeps them from calling it.
+The model never builds a catalog search. The search server (a compiled Go server by default; see [Two engines: Python or Go](#two-engines-python-or-go)) offers five tools, each with one text argument, and builds every filter, the item counts (25, and 50 for an author's books), and the order itself. It calls the raw `search_oreilly_content` tool through the crew's gateway (the gateway's tool endpoint, as agents do), so the key, the argument coercion, and the call log stay in the gateway. The agents' tool lists name only the five tools below (and, with Expert on, the two Expert tools after them); the gateway has no per-caller allow-list today, so keeping the raw tool out of the agents' `enabledTools` is what keeps them from calling it.
 
 | Tool | Argument | Returns |
 |---|---|---|
