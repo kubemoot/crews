@@ -355,6 +355,11 @@ nothing for an empty list that is not clusterWide. */}}
 
 {{/* The install notes about Kubernetes access. NOTES.txt prints it. */}}
 {{- define "homelab-pilot-crew.accessNotes" -}}
+ADMINISTRATORS ONLY: this crew is for cluster administrators. Everyone who can ask it a question acts
+on the cluster with its ServiceAccounts and the RBAC granted under kubernetesAccess. Do not expose
+its discussion gateway to a general audience or the internet, and set crew.discussion.access so
+only your administrators may ask. See the chart README, "Who may ask this crew".
+
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}
 WARNING: kubernetesAccess lists no namespaces and clusterWide is false, so this release binds no
