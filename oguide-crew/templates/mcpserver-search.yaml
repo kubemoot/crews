@@ -1,4 +1,4 @@
-{{- $engine := .Values.mcpServers.search.engine | default "python" }}
+{{- $engine := .Values.mcpServers.search.engine | default "go" }}
 {{- if not (has $engine (list "python" "go")) }}
 {{- fail (printf "mcpServers.search.engine must be python or go, got %q" $engine) }}
 {{- end }}
