@@ -31,13 +31,6 @@ const (
 
 var forbiddenPattern = regexp.MustCompile(forbiddenPatternRaw)
 
-// signInPattern matches what the gateway says when the asking person's own account is the problem:
-// no account connected, a connection that no longer works, an expired or rejected sign-in.
-var signInPattern = regexp.MustCompile(`(?i)sign-in|connect your|connection no longer works|none is connected`)
-
-// reconnectMsg names the cause in plain words for the model and the person.
-const reconnectMsg = "your O'Reilly account needs reconnecting (sign in to O'Reilly again, then ask again)"
-
 // CatalogError means the O'Reilly catalog could not be searched. The message is written for the
 // model to read. Entitlement marks the one the model must be told plainly: O'Reilly refused the
 // account (HTTP 403), which has no Expert MCP entitlement.

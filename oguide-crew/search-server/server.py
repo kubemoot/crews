@@ -66,6 +66,8 @@ RELAYED_META_KEYS = ("conversationId", "principalId")
 MAX_RELAYED_CHARS = 256
 NO_EXPERT_ACCESS = ("This O'Reilly account does not include Expert Intelligence (the Expert MCP entitlement), "
                     "so the Expert tools are refused. Nothing was retrieved; say so and do not answer from memory.")
+RECONNECT_ACCOUNT = "your O'Reilly account needs reconnecting (sign in to O'Reilly again, then ask again)"
+SIGN_IN_PATTERN = "sign-in|connect your|connection no longer works|none is connected"
 
 TOOLS = [
     {
@@ -420,6 +422,8 @@ def content_of(text):
         raise CatalogError("the gateway answered in a shape this server does not know") from None
     if failed and is_forbidden(content):
         raise EntitlementError(NO_EXPERT_ACCESS)
+    if failed and re.search(SIGN_IN_PATTERN, str(content), re.IGNORECASE):
+        raise CatalogError(f"{RECONNECT_ACCOUNT}: the gateway said: {short(content)}")
     if failed:
         raise CatalogError(f"the gateway said: {short(content)}")
     return content
@@ -480,24 +484,26 @@ AUTHOR_GROUPS = (("books", BOOK_TYPES, N_BOOKS), ("other formats", OTHER_TYPES, 
 def author_group(catalog, name, group, today):
     """One format group of an author's raw items, released and scheduled.
 
-    Returns (released, scheduled, notes): the notes name a search that failed or that hit its limit.
+    Returns (released, scheduled, notes, failures): the notes name a search that failed or that hit its
+    limit; the failures are the errors of the searches that failed.
     """
     label, content_types, limit = group
     common = {"query": "*", "author_filter": [name], "content_types": content_types, "n_items": limit,
               "order_by": "date_published"}
-    found, notes = {}, []
+    found, notes, failures = {}, [], []
     for released, order in ((True, "desc"), (False, "asc")):
         status = "released" if released else "scheduled"
         try:
             items = ranged_search(catalog, {**common, "sort_order": order}, today, released)
         except CatalogError as err:
             found[released] = None
+            failures.append(err)
             notes.append(f"the {status} {label} could not be searched ({err})")
             continue
         found[released] = items
         if len(items) >= limit:
             notes.append(f"the {status} {label} reached the limit of {limit}, so older or later ones may be missing")
-    return found[True], found[False], notes
+    return found[True], found[False], notes, failures
 
 
 def live_search(catalog, arguments):
@@ -508,15 +514,31 @@ def live_search(catalog, arguments):
 
 
 def author_live_events(catalog, name, wanted, today):
-    """(upcoming live events of the author, notes naming a failed search)."""
+    """(upcoming live events of the author, notes naming a failed search, the failures)."""
     try:
         items = live_search(catalog, {"query": "*", "author_filter": [name]})
     except CatalogError as err:
-        return None, [f"the live events could not be searched ({err})"]
+        return None, [f"the live events could not be searched ({err})"], [err]
     scheduled = [i for i in items if has_author(i, wanted) and status_of(i, today) == "Scheduled"]
     if len(items) >= N_ITEMS:
-        return scheduled, [f"the live events reached the limit of {N_ITEMS}, so later ones may be missing"]
-    return scheduled, []
+        return scheduled, [f"the live events reached the limit of {N_ITEMS}, so later ones may be missing"], []
+    return scheduled, [], []
+
+
+def all_failed_error(failures):
+    """The error when no search of an author got an answer: it carries why, not only that they failed.
+
+    A refused account stays the no-access error; otherwise each distinct reason is named once.
+    """
+    reasons = []
+    for failure in failures:
+        if isinstance(failure, EntitlementError):
+            return failure
+        if str(failure) not in reasons:
+            reasons.append(str(failure))
+    if not reasons:
+        return CatalogError("every author search failed")
+    return CatalogError("every author search failed: " + "; ".join(reasons))
 
 
 def find_by_author(catalog, name, today):
@@ -529,9 +551,9 @@ def find_by_author(catalog, name, today):
         return {"message": "Give the author's full name (first and last name)."}
     books = author_group(catalog, name, AUTHOR_GROUPS[0], today)
     other = author_group(catalog, name, AUTHOR_GROUPS[1], today)
-    live, live_notes = author_live_events(catalog, name, wanted, today)
+    live, live_notes, live_failures = author_live_events(catalog, name, wanted, today)
     if live is None and all(found is None for group in (books, other) for found in group[:2]):
-        raise CatalogError("every author search failed")
+        raise all_failed_error([*books[3], *other[3], *live_failures])
     mine_books = [i for i in merge_unique(books[0] or [], books[1] or []) if has_author(i, wanted)]
     in_books = {item_key(i) for i in mine_books}
     mine_other = [i for i in merge_unique(other[0] or [], other[1] or [])
