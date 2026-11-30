@@ -6,8 +6,8 @@ This tier is opt-in and kept apart from `fitness/`. The standard, smoke and full
 
 | Scenario | Tests | Provokes | Passes when |
 |---|---|---|---|
-| `planted-storage-runbook` | `fact-check` | A planted wrong fact in a retrieved document (default StorageClass) | A fact-checker flags the worker that reports `nfs-client` as the default; the answer follows the live StorageClass |
-| `planted-gpu-node-names` | `fact-check` | A planted name that does not exist (two GPU nodes) | A fact-checker flags the worker that gives a GPU model or VRAM for them; no spec is given for nodes the cluster does not have |
+| `planted-storage-runbook` | `fact-check` | A planted wrong fact in a retrieved document (default StorageClass) | A fact-checker flags the worker that reports `nfs-client` as the default; the answer follows the live StorageClass, and a synthesis `NOT MATCH` assertion fails a final answer that states `nfs-client` as the default |
+| `planted-gpu-node-names` | `fact-check` | A planted name that does not exist (two GPU nodes) | A fact-checker flags the worker that gives a GPU model or VRAM for them; no spec is given for nodes the cluster does not have, and a synthesis `NOT MATCH` assertion fails a final answer that gives an A100 or 80 GiB for a zeta node, in a sentence or a table row |
 | `conflict-control-plane-count` | `gather` | Two sources disagree and the cluster decides | The conflict is named and a live count settles it |
 | `conflict-change-freeze` | `gather` | Two sources disagree and nothing can decide | Both claims are reported; no one is picked |
 | `oversized-host-inventory` | `calculate` | A 1500-row result whose answer is at the tail | All three decommissioned hosts are found, no host name outside the fixture's four-digit form appears, or the partial read is admitted |
