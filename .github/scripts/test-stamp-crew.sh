@@ -73,7 +73,7 @@ rendered_images() {
   if [ "$1" = homelab-pilot-crew ]; then
     args=(--set vectorStore.host=db --set mcpServers.scheduling.enabled=true)
   fi
-  helm template t "${root}/$1" "${args[@]}" | sed -n 's/^ *image: //p' | tr -d '"' | sort -u
+  helm template t "${root}/$1" "${args[@]}" "${@:2}" | sed -n 's/^ *image: //p' | tr -d '"' | sort -u
 }
 
 # A release candidate build: chart version and Kubemoot's newest candidate images (an rc
@@ -157,7 +157,7 @@ check "O'guide renders no 0.0.0 Kubemoot image" 0 "$(rendered_images oguide-crew
 check "O'guide workspace server selects kubemootImage workspaceAccess" 1 \
   "$(helm template t "${root}/oguide-crew" | grep -cx '  kubemootImage: workspaceAccess')"
 check "O'guide keeps the search server's Python image pinned by digest, unstamped" 1 \
-  "$(rendered_images oguide-crew | grep -cE '^python@sha256:[0-9a-f]{64}$')"
+  "$(rendered_images oguide-crew --set mcpServers.search.engine=python | grep -cE '^python@sha256:[0-9a-f]{64}$')"
 check "O'guide stamped chart lints" 0 "$(helm lint "${root}/oguide-crew" >/dev/null 2>&1; echo $?)"
 check "O'guide pins its own search image by the digest of the build, with no tag" "1" \
   "$(grep -c "\"oguide-search@${digest_a}\"" "${root}/oguide-crew/values.yaml")"
@@ -167,7 +167,10 @@ check "the Go engine renders from the stamped candidate chart from the registry 
   "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')"
 check "a mirror of Kubemoot's images (global.imageRegistry) does not move the crew's own image" "harbor.test/crews/oguide-search@${digest_a}|mirror.test/kubemoot/code-sandbox:0.20.0" \
   "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go --set global.imageRegistry=mirror.test/kubemoot | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')|$(helm template t "${root}/oguide-crew" --set global.imageRegistry=mirror.test/kubemoot | yq -N 'select(.kind == "MCPServer") | .spec.image' | grep code-sandbox)"
-check "the Python engine renders the same stamped chart" 1 "$(rendered_images oguide-crew | grep -cE '^python@sha256:[0-9a-f]{64}$')"
+check "the Python engine renders the same stamped chart" 1 \
+  "$(rendered_images oguide-crew --set mcpServers.search.engine=python | grep -cE '^python@sha256:[0-9a-f]{64}$')"
+check "the stamped chart renders the Go search server by default" 1 \
+  "$(rendered_images oguide-crew | grep -c "oguide-search@${digest_a}")"
 check "the stamped chart holds no 0.0.0 own image" 0 "$(grep -c 'oguide-search:0.0.0' "${root}/oguide-crew/values.yaml" || true)"
 cp "${root}/oguide-crew/values.yaml" "${root}/oguide-candidate-values.yaml"
 copy_crew oguide-crew
