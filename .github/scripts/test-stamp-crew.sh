@@ -76,6 +76,22 @@ rendered_images() {
   helm template t "${root}/$1" "${args[@]}" "${@:2}" | sed -n 's/^ *image: //p' | tr -d '"' | sort -u
 }
 
+# mcp_images NAME [helm args...]: the image of each MCPServer the stamped O'guide chart renders,
+# only the one named NAME unless NAME is empty. awk, not yq: Publish Release runs this test on
+# the homelab runners, which carry no yq.
+mcp_images() {
+  local name="$1"; shift
+  helm template t "${root}/oguide-crew" "$@" | awk -v want="$name" '
+    function flush() { if (kind == "MCPServer" && (want == "" || nm == want) && img != "") print img; kind = ""; nm = ""; img = ""; meta = 0 }
+    /^---/ { flush(); next }
+    /^kind: / { kind = $2 }
+    /^metadata:/ { meta = 1; next }
+    /^[a-z]/ { meta = 0 }
+    meta && /^  name: / && nm == "" { nm = $2 }
+    /^  image: / { img = $2; gsub(/"/, "", img) }
+    END { flush() }'
+}
+
 # A release candidate build: chart version and Kubemoot's newest candidate images (an rc
 # newer than the last final; the final once it exists).
 copy_crew homelab-pilot-crew
@@ -164,9 +180,9 @@ check "O'guide pins its own search image by the digest of the build, with no tag
 check "O'guide has no placeholder left" "" \
   "$(rl_image_placeholders "${root}/oguide-crew/values.yaml" | tr '\n' ' ' | sed 's/ $//')"
 check "the Go engine renders from the stamped candidate chart from the registry that holds the build" "harbor.test/crews/oguide-search@${digest_a}" \
-  "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')"
+  "$(mcp_images search-mcp --set mcpServers.search.engine=go)"
 check "a mirror of Kubemoot's images (global.imageRegistry) does not move the crew's own image" "harbor.test/crews/oguide-search@${digest_a}|mirror.test/kubemoot/code-sandbox:0.20.0" \
-  "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go --set global.imageRegistry=mirror.test/kubemoot | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')|$(helm template t "${root}/oguide-crew" --set global.imageRegistry=mirror.test/kubemoot | yq -N 'select(.kind == "MCPServer") | .spec.image' | grep code-sandbox)"
+  "$(mcp_images search-mcp --set mcpServers.search.engine=go --set global.imageRegistry=mirror.test/kubemoot)|$(mcp_images '' --set global.imageRegistry=mirror.test/kubemoot | grep code-sandbox)"
 check "the Python engine renders the same stamped chart" 1 \
   "$(rendered_images oguide-crew --set mcpServers.search.engine=python | grep -cE '^python@sha256:[0-9a-f]{64}$')"
 check "the stamped chart renders the Go search server by default" 1 \
@@ -178,9 +194,9 @@ stamp "${root}/oguide-crew" 0.1.0 "${root}/oguide-candidate-values.yaml" && stat
 check "a final takes the digest the tested candidate pinned, not a rebuild" "0|1" \
   "${status}|$(grep -c "\"oguide-search@${digest_a}\"" "${root}/oguide-crew/values.yaml")"
 check "a final keeps the release registry for its own image, so the published chart resolves to what Publish Release copies" "ghcr.io/kubemoot/oguide-search@${digest_a}" \
-  "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')"
+  "$(mcp_images search-mcp --set mcpServers.search.engine=go)"
 check "a final renders its own image from global.crewImageRegistry" "mirror.test/kubemoot/oguide-search@${digest_a}" \
-  "$(helm template t "${root}/oguide-crew" --set mcpServers.search.engine=go --set global.crewImageRegistry=mirror.test/kubemoot | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.image')"
+  "$(mcp_images search-mcp --set mcpServers.search.engine=go --set global.crewImageRegistry=mirror.test/kubemoot)"
 copy_crew oguide-crew
 printf 'global:\n  imageRegistry: ghcr.io/kubemoot\n' > "${root}/oguide-nopin.yaml"
 stamp "${root}/oguide-crew" 0.1.0 "${root}/oguide-nopin.yaml" && status=0 || status=$?
