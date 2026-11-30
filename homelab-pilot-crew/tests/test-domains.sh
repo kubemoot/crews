@@ -56,5 +56,48 @@ for tooler in $(agents_of tooler); do
   done
 done
 
+# Two toolers own the same ground only for a stated reason. A subject word that two toolers declare
+# (a domain, or a discussKeywords entry the coordinator matches a question against) pulls a question
+# to both, so each shared word is listed here with why. A new shared word fails until it is decided.
+shared_words() {
+  yq -N 'select(.kind == "Agent" and .spec.discussRole == "tooler") | .metadata.name as $n | ((.spec.domains // []) + (.spec.discussKeywords // []))[] | $n + "\t" + .' <<<"$out" \
+    | sort -u | awk -F'\t' '{o[$2]=o[$2]" "$1} END{for(w in o) if (o[w] ~ /^ [^ ]+ [^ ]/) print w":"o[w]}' | sort
+}
+expected_shared="crashloop: k8s-workloads k8sgpt
+dcgm: nvidia-gpu-history nvidia-gpu-meta nvidia-gpu-now
+gpu: nvidia-gpu-history nvidia-gpu-meta nvidia-gpu-now
+hypervisor: proxmox-pve proxmox-qm
+k8s: k8s-config k8s-helm k8s-metrics k8s-nodes k8s-scaling k8s-services k8s-storage k8s-workloads k8sgpt
+kubernetes: k8s-config k8s-helm k8s-metrics k8s-nodes k8s-scaling k8s-services k8s-storage k8s-workloads k8sgpt
+metrics: k8s-metrics nvidia-gpu-meta
+nfs: k8s-storage proxmox-pve
+node: k8s-nodes proxmox-pve
+nvidia: nvidia-gpu-history nvidia-gpu-meta nvidia-gpu-now
+observability: k8s-metrics obs-metrics
+prometheus: k8s-metrics nvidia-gpu-meta obs-metrics
+proxmox: proxmox-pve proxmox-qm
+pve: proxmox-pve proxmox-qm
+scrape: nvidia-gpu-meta obs-metrics
+storage: k8s-storage proxmox-pve
+trend: k8s-metrics nvidia-gpu-history
+utilization: k8s-metrics nvidia-gpu-now
+vram: nvidia-gpu-history nvidia-gpu-now"
+# The reasons: the kubernetes and k8s words mark the family, and each family member keeps its own
+# narrower words; crashloop is both a pod state (workloads) and a finding to diagnose (k8sgpt); the
+# GPU trio and the two Proxmox agents split one subject by when or by object; nfs, node and storage name
+# the same thing in two systems (a cross-system question needs both); the metrics tooler and obs-metrics
+# both run Prometheus queries for different questions (usage versus the monitoring stack), and the
+# GPU metadata agent reads the same server for GPU metric names.
+check "toolers share a subject word only for a stated reason" "$expected_shared" "$(shared_words)"
+# role and roles mean RBAC Roles for k8s-config; a node's role is control-plane or worker.
+check "k8s-nodes does not claim the word role" 0 "$(yq -N 'select(.kind == "Agent" and .metadata.name == "k8s-nodes") | (.spec.discussKeywords // [])[]' <<<"$out" | grep -cx -E 'roles?' || true)"
+# Usage is k8s-metrics's work; a tooler that reads what pods ask for has no usage tool.
+pods_top_owners="$(yq -N 'select(.kind == "Agent") | select((.spec.enabledTools // []) | contains(["pods_top"])) | .metadata.name' <<<"$out" | paste -sd, -)"
+check "pods_top (usage) belongs to k8s-metrics alone" "k8s-metrics" "$pods_top_owners"
+# Every agent in the full rendering declares its kind of work, and a worker that gathers says so.
+check "every agent in the all-on rendering declares work" 0 "$(yq -N 'select(.kind == "Agent" and (.spec.work // "") == "") | .metadata.name' <<<"$out" | grep -c . || true)"
+# The scheduler acts for the person and no peer reviews its work, so it is not a gatherer.
+check "scheduler-advisor declares work: answer" answer "$(yq -N 'select(.kind == "Agent" and .metadata.name == "scheduler-advisor") | .spec.work' <<<"$out")"
+
 if [ "$failures" -ne 0 ]; then echo "$failures check(s) failed"; exit 1; fi
 echo "all domain checks passed"
