@@ -24,6 +24,8 @@ search() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name 
 
 check "the chart lints" 0 "$(helm lint "$chart" >/dev/null 2>&1; echo $?)"
 out="$(render)"
+# The Python engine's own checks render it explicitly; Go is the default.
+pyout="$(render --set mcpServers.search.engine=python)"
 
 # Portable crew: no Model, no latencyClass; the cluster's model catalog supplies the models.
 check "renders no Model" "" "$(yq -N 'select(.kind == "Model") | .metadata.name' <<<"$out")"
@@ -53,8 +55,8 @@ check "the placement policy value renders" shadow \
 # only through the gateway. The search server: stock Python image pinned by digest, code from a Secret.
 oreilly() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name == \"oreilly-mcp\") | $1"; }
 check "the search server image is pinned by digest" 1 \
-  "$(search '.spec.image' <<<"$out" | grep -cE '^"python@sha256:[0-9a-f]{64}"$' || true)"
-check "the search server runs the mounted code" '["python","/app/server.py"]' "$(search '.spec.command' <<<"$out")"
+  "$(search '.spec.image' <<<"$pyout" | grep -cE '^"python@sha256:[0-9a-f]{64}"$' || true)"
+check "the search server runs the mounted code" '["python","/app/server.py"]' "$(search '.spec.command' <<<"$pyout")"
 check "the search server is stdio" '"stdio"' "$(search '.spec.transport' <<<"$out")"
 check "the endpoint defaults to the Search MCP, not the unlisted content-discovery one" '"https://api.oreilly.com/api/search/v1/mcp"' \
   "$(oreilly '.spec.externalEndpoint' <<<"$out")"
@@ -80,10 +82,10 @@ check "the default time zone is UTC" '"UTC"' "$(search '.spec.env[] | select(.na
 check "the default time zone is a value" '"Europe/London"' \
   "$(render --set oreilly.defaultTimeZone=Europe/London | search '.spec.env[] | select(.name == "OREILLY_DEFAULT_TIMEZONE") | .value')"
 check "the code is mounted from its Secret" '[{"name":"oguide-search-server","mountPath":"/app/server.py","subPath":"server.py"}]' \
-  "$(search '.spec.secretVolumes' <<<"$out")"
-check "the only Secret is the search server code" "oguide-search-server" "$(yq -N 'select(.kind == "Secret") | .metadata.name' <<<"$out")"
+  "$(search '.spec.secretVolumes' <<<"$pyout")"
+check "the only Secret is the search server code" "oguide-search-server" "$(yq -N 'select(.kind == "Secret") | .metadata.name' <<<"$pyout")"
 check "the code Secret holds the server file" "$(sha256sum "${chart}/search-server/server.py" | cut -d' ' -f1)" \
-  "$(yq -N 'select(.kind == "Secret" and .metadata.name == "oguide-search-server") | .data."server.py"' <<<"$out" | base64 -d | sha256sum | cut -d' ' -f1)"
+  "$(yq -N 'select(.kind == "Secret" and .metadata.name == "oguide-search-server") | .data."server.py"' <<<"$pyout" | base64 -d | sha256sum | cut -d' ' -f1)"
 check "the search server is contained" '{"readOnlyRootFilesystem":true,"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}' \
   "$(search '.spec.securityContext' <<<"$out")"
 pkg="$(mktemp -d)"
@@ -99,12 +101,12 @@ check "a header with a bearer-token fails the render" 1 \
   "$(render_err --set oreilly.auth.header=X-Key | grep -c 'applies only with oreilly.auth.secretKey api-key' || true)"
 
 # The Go search server (mcpServers.search.engine go): its own image pinned by digest, no code Secret,
-# no secret volume, and the same environment as the Python server. Python stays the default.
+# no secret volume, and the same environment as the Python server. Go is the default.
 digest="sha256:$(printf 'ab%.0s' {1..32})"
 go_render() { render --set mcpServers.search.engine=go --set "mcpServers.search.go.image=oguide-search@${digest}" "$@"; }
 goout="$(go_render)"
-check "the search server is Python by default" '"python"' "$(search '.spec.command[0]' <<<"$out")"
-check "an empty engine is Python" '"python"' "$(render --set mcpServers.search.engine= | search '.spec.command[0]')"
+check "the search server is Go by default" '"/workspace/oguide-search"' "$(search '.spec.command[0]' <<<"$out")"
+check "an empty engine is Go" '"/workspace/oguide-search"' "$(render --set mcpServers.search.engine= | search '.spec.command[0]')"
 check "an unknown engine fails the render" 1 \
   "$(render_err --set mcpServers.search.engine=rust | grep -c 'mcpServers.search.engine must be python or go' || true)"
 check "the Go search server runs its own binary" '["/workspace/oguide-search"]' "$(search '.spec.command' <<<"$goout")"

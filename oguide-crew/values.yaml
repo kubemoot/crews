@@ -182,10 +182,10 @@ mcpServers:
       limits:
         memory: "512Mi"
   search:
-    # Which implementation of the search server runs: python (the default) or go. Both offer the
+    # Which implementation of the search server runs: go (the default) or python. Both offer the
     # same tools with the same arguments and results; the Go one is a small static image of its own.
     # Neither holds a key: the gateway adds the O'Reilly credential to each call it forwards.
-    engine: python
+    engine: go
     # engine python: the crew's search server runs in the official Python image, pinned by digest
     # (never a tag); its code is search-server/server.py, delivered through a Secret.
     image: "python@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f"

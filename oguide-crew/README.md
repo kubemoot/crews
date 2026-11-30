@@ -243,8 +243,8 @@ Each item has the title, authors, format, publication date, page count or durati
 
 The search server has two implementations with the same five tools (and the two Expert tools), the same arguments, and the same result shapes. `mcpServers.search.engine` picks one:
 
-- `python` (the default): `search-server/server.py`, plain Python, run in the official Python image pinned by digest, its code in a Secret.
-- `go`: `search-server-go/`, one static binary in an image of its own built with Paketo's Go buildpack and pinned by digest (`mcpServers.search.go.image`). No code Secret and no mounted file. It is about a third of the Python server's memory (peak 10 MiB against 29 MiB on the same recorded queries, measured locally).
+- `python`: `search-server/server.py`, plain Python, run in the official Python image pinned by digest, its code in a Secret.
+- `go` (the default): `search-server-go/`, one static binary in an image of its own built with Paketo's Go buildpack and pinned by digest (`mcpServers.search.go.image`). No code Secret and no mounted file. It is about a third of the Python server's memory (peak 10 MiB against 29 MiB on the same recorded queries, measured locally).
 
 Neither engine holds a key. The server process has no credential variable, Secret, or mount; the crew's MCP gateway adds the O'Reilly credential to each outbound request, the subscriber key from `oreilly.auth` or, with `perPerson`, the asking person's own token through `callerCredential`. The Go server's tests prove it: with a gateway that adds the credential the searches work, and with one that does not (or pointed straight at O'Reilly) they fail.
 
@@ -289,7 +289,7 @@ helm upgrade --install oguide \
 | `oreilly.auth.header` | empty | With `api-key` only: the header that carries it |
 | `imagePullSecrets` | `[]` | Pull secrets for the gateway, for a private mirror |
 | `oreilly.defaultTimeZone` | `UTC` | The time zone whose date is "today" when a request carries none |
-| `mcpServers.search.engine` | `python` | `python` or `go`: which search server runs |
+| `mcpServers.search.engine` | `go` | `go` or `python`: which search server runs |
 | `mcpServers.search.image` | `python@sha256:...` | The Python image the search server runs in, pinned by digest (engine `python`) |
 | `mcpServers.search.go.image` | `oguide-search:0.0.0` | The Go search server image (engine `go`). Packaging stamps it with the digest of the release build; set it only to test another build, and then by digest |
 | `mcpServers.search.go.resources` | 10m / 16Mi requests, 200m / 64Mi limits | Resources of the Go search server |
