@@ -213,7 +213,7 @@ has() { grep -cF -- "$2" <<<"$(module "$1")" || true; }
 
 
 check "library search leaves scheduled releases to the events agent" 1 "$(has library-search-system 'are the events agent'"'"'s, not yours')"
-check "the search agents get the fixed tools only, and events-scout also the sandbox's execute_code" "events-scout=execute_code,find_live_events,find_scheduled library-search=find_by_author,find_released,find_title" \
+check "the search agents get the fixed tools only, and events-scout also the sandbox's execute_code" "events-scout=execute_code,find_by_author,find_live_events,find_scheduled library-search=find_by_author,find_released,find_title" \
   "$(yq -N 'select(.kind == "Agent" and (.metadata.name == "library-search" or .metadata.name == "events-scout")) | .metadata.name + "=" + (.spec.enabledTools | sort | join(","))' <<<"$out" | sort | paste -sd' ')"
 check "the curator reads the workspace only" 0 \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.enabledTools[]' <<<"$out" | grep -vcE '^workspace_(head|tail|grep|query)$' || true)"
