@@ -99,6 +99,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
         ASSERT pods_list_in_namespace lists the pods of one namespace
         {{ $countRule }}
         ASSERT fieldSelector and labelSelector narrow the rows on the server, by node, phase or label
+        ASSERT a call with no selector returns every pod, and a cluster always runs pods, so an empty result there means the arguments matched none, not that the cluster has no pods
         ASSERT STATUS is the pod phase or the reason a container is waiting, and RESTARTS is a separate column; each container's restart count, image, requests and limits are in the pod object pods_get returns
         {{ $noWildcard }}
         ASSERT an empty result means no pod matched
