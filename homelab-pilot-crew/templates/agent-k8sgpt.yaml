@@ -46,7 +46,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - pending
     - failed
     - error
-    - warnings
     - cluster-health
     - scan
     - check

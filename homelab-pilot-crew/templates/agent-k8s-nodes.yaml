@@ -32,8 +32,8 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - capacity
     - allocatable
     - ram
-    - role
-    - roles
+    - control-plane
+    - worker
     - ready
     - condition
     - pressure
