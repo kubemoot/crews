@@ -30,7 +30,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - observability
     - prometheus
   discussKeywords:
-    - top
     - cpu
     - memory
     - usage
