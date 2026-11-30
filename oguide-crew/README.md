@@ -105,6 +105,18 @@ With it on:
 
 **`perPerson.keepShared=true`** keeps the shared-key `oreilly-mcp` beside the per-person one. Both servers list the same O'Reilly tool names (`search_oreilly_content`, and with Expert `ask_oreilly_experts` and `get_oreilly_citation`). The gateway keys a tool by its server and name, and the search server sets `server` to `oreilly-person-mcp` (`OREILLY_GATEWAY_SERVER`) on every gateway call, so a call that carries a person never reaches the shared key. A call with no person is refused by the per-person server, as before; the shared-key server is not used as a fallback.
 
+### Connected accounts
+
+`perPerson.connectedAccount.enabled=true` replaces the verifier with the install's door. The crew liaison signs the person in (their identity at the install's own sign-in), the person connects their O'Reilly account there once, and the door keeps the token sealed and leases it to this crew's tools for that person only. The chat app holds a token for the door and never an O'Reilly token. It is off by default; nothing above changes.
+
+With it on:
+
+- The Crew declares `spec.connectedAccounts` with one account (`perPerson.connectedAccount.name`, default `oreilly`): O'Reilly's authorization and token endpoints, `api.oreilly.com` as the only host the token may reach, and `usage: Required`. The install registers its own client under the same name (`liaison.connectedAccounts.accounts.oreilly`), so no client id is in this chart.
+- `access.trustedHops` lists the door (`perPerson.connectedAccount.trustedHop`: the name it signs as and its public signing keys, which the installer reads from the door; the render fails without them) and `access.askers.connectedAccount` admits every person the door signed in. O'Reilly decides entitlement on each call, so Kubemoot never lists subscribers. `access.hashKeySecretRef` stays; no `serviceTokens` verifier renders.
+- The O'Reilly server's `callerCredential` names `account` instead of `verifier` (the two cannot be set together). A person who has not connected the account is asked to connect it before the question starts; the shared key is never used. `keepShared` stays `false`.
+
+Only one crew per namespace may declare connected accounts.
+
 | Value | Default | What it sets |
 |---|---|---|
 | `perPerson.enabled` | `false` | Turns on each person's own O'Reilly access (the Crew access block, the `oreilly-person-mcp` server, the relay and the descriptions) |
@@ -117,6 +129,10 @@ With it on:
 | `perPerson.hashKeySecret.name`, `.secretKey` | `kubemoot-hash-key`, `hash-key` | The installer's Secret that holds the install's hash key |
 | `perPerson.accountName` | `O'Reilly` | How a refusal names the account to connect |
 | `perPerson.accessNote` | see `values.yaml` | The sentence added to each tool description |
+| `perPerson.connectedAccount.enabled` | `false` | Use the door's connected accounts instead of the verifier (needs `perPerson.enabled`) |
+| `perPerson.connectedAccount.name` | `oreilly` | The account name the Crew declares and the install registers |
+| `perPerson.connectedAccount.scopes`, `.authorizeURL`, `.tokenURL`, `.revocationURL`, `.tokenHosts` | O'Reilly Search sign-in, `api.oreilly.com` | Where the person connects and the only hosts the token may reach |
+| `perPerson.connectedAccount.trustedHop.name`, `.publicKeys` | `liaison`, none | The door the Crew trusts and its public signing keys (required when on) |
 
 ## Use O'guide from a chat app
 

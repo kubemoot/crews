@@ -101,6 +101,34 @@ perPerson:
   hashKeySecret:
     name: kubemoot-hash-key
     secretKey: hash-key
+  # Connected accounts, the alternative to the verifier above: the install's door (the crew
+  # liaison with its own sign-in) identifies the person, the person connects their O'Reilly
+  # account there once, and the door keeps the token and leases it to this crew's tools for that
+  # person only. The chat app never holds an O'Reilly token. Off by default, and then nothing
+  # changes. On, the Crew declares the account, trusts the door's signed assertion of the person,
+  # and takes no serviceTokens verifier; the O'Reilly server takes its token from the account
+  # (callerCredential.account) instead of verifier. Needs perPerson.enabled and a Kubemoot
+  # install whose liaison has signIn.identity and connectedAccounts on and registers the account
+  # named below with its own client at O'Reilly. One crew per namespace may declare accounts.
+  connectedAccount:
+    enabled: false
+    # The name the install registers its client under (liaison.connectedAccounts.accounts.<name>).
+    name: oreilly
+    displayName: "O'Reilly"
+    purpose: "Search the O'Reilly library with your own subscription, so answers reflect what your account includes."
+    scopes: [openid, offline_access]
+    authorizeURL: https://api.oreilly.com/api/search/v1/authorize
+    tokenURL: https://api.oreilly.com/api/search/v1/token
+    # O'Reilly's RFC 7009 revocation endpoint, when it has one; set, a disconnect revokes there.
+    revocationURL: ""
+    # The only hosts the token may be sent to (port 443).
+    tokenHosts: [api.oreilly.com]
+    # The door that signs people in for this crew: the issuer name it signs as ("liaison" for the
+    # crew liaison) and its public signing keys as PEM, which the installer reads from the door.
+    # Public keys, not secrets. List the old and the new key while a key rotates.
+    trustedHop:
+      name: liaison
+      publicKeys: []
   # How a refusal names the account to connect.
   accountName: "O'Reilly"
   # Added to each tool's description.

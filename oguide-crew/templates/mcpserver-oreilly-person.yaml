@@ -28,7 +28,11 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
     {{- end }}
     callerCredential:
       mode: Required
+      {{- if .Values.perPerson.connectedAccount.enabled }}
+      account: {{ .Values.perPerson.connectedAccount.name | quote }}
+      {{- else }}
       verifier: {{ .Values.perPerson.verifier.name | quote }}
+      {{- end }}
       onForbidden:
         - {{ required "oreilly.endpoint is required (the Search MCP, the fallback)" .Values.oreilly.endpoint | quote }}
       accountName: {{ .Values.perPerson.accountName | quote }}
