@@ -717,6 +717,31 @@ check "the README no longer names the unlisted content-discovery endpoint" 0 "$(
 check "the README says the three expert scenarios are in fitness/expert" "$(find "${chart}/fitness/expert" -name '*.adl' | wc -l | tr -d ' ')" \
   "$(grep -cF 'three more are in `fitness/expert/`' "${chart}/README.md" | awk '{print ($1 == 1) ? 3 : 0}')"
 
+# Connected accounts (perPerson.connectedAccount): the install's door identifies the person and holds
+# their O'Reilly token; off by default and then the verifier path above is unchanged.
+hopkeys='perPerson.connectedAccount.trustedHop.publicKeys=["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]'
+acct="$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys")"
+crewfield() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | $1"; }
+check "connectedAccount is off by default" false "$(yq '.perPerson.connectedAccount.enabled' "${chart}/values.yaml")"
+check "connectedAccount off: the verifier path renders as before, with no account" "oreilly||"   "$(crewspec <<<"$person" | yq '.serviceTokens[0].name')|$(crewfield '.spec.connectedAccounts' <<<"$person" | grep -v '^null$' || true)|$(personmcp '.spec.registry.callerCredential.account' <<<"$person" | grep -v '^null$' || true)"
+check "connectedAccount on: the Crew declares one O'Reilly account, required" '"oreilly|O'"'"'Reilly|Required"'   "$(crewfield '.spec.connectedAccounts[0] | .name + "|" + .displayName + "|" + .usage' <<<"$acct")"
+check "connectedAccount on: the account's endpoints and token hosts are O'Reilly's and https"   '"https://api.oreilly.com/api/search/v1/authorize|https://api.oreilly.com/api/search/v1/token|api.oreilly.com"'   "$(crewfield '.spec.connectedAccounts[0] | .authorizeURL + "|" + .tokenURL + "|" + (.tokenHosts | join(","))' <<<"$acct")"
+check "connectedAccount on: no revocation endpoint renders unless set" "null|\"https://r.example.test/revoke\""   "$(crewfield '.spec.connectedAccounts[0].revocationURL' <<<"$acct")|$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.revocationURL=https://r.example.test/revoke | crewfield '.spec.connectedAccounts[0].revocationURL')"
+check "connectedAccount on: the Crew trusts the door and admits the people who connected the account, with no verifier"   '{"askers":{"connectedAccount":"oreilly"},"hashKeySecretRef":{"key":"hash-key","name":"kubemoot-hash-key"},"trustedHops":[{"name":"liaison","publicKeys":["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]}]}'   "$(crewspec <<<"$acct")"
+check "connectedAccount on: the O'Reilly server takes its token from the account, not a verifier" '"Required|oreilly|none"'   "$(personmcp '.spec.registry.callerCredential | .mode + "|" + .account + "|" + (.verifier // "none")' <<<"$acct")"
+check "connectedAccount on: the shared key is still not registered and the 403 fallback stays" "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp|1"   "$(mcpnames "$acct")|$(personmcp '.spec.registry.callerCredential.onForbidden | length' <<<"$acct")"
+check "connectedAccount on: the account name is a value that the Crew and the server share" '"lib|lib|lib"'   "$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.name=lib \
+     | { t="$(cat)"; echo "\"$(crewfield '.spec.connectedAccounts[0].name' <<<"$t" | tr -d '"')|$(crewspec <<<"$t" | yq '.askers.connectedAccount')|$(personmcp '.spec.registry.callerCredential.account' <<<"$t" | tr -d '"')\""; })"
+check "connectedAccount on: no token or key is rendered" 0 "$(grep -cE 'PLANTED|client[_-]?secret' <<<"$acct" || true)"
+check "connectedAccount on without the door's public keys fails the render" 1 \
+  "$(render_err --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true | grep -c 'trustedHop.publicKeys is required' || true)"
+check "connectedAccount without perPerson fails the render" 1 \
+  "$(render_err --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" | grep -c 'needs perPerson.enabled' || true)"
+check "connectedAccount on: the chart lints" 0 \
+  "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" >/dev/null 2>&1; echo $?)"
+check "the README documents connected accounts and their values" "1|1" \
+  "$(grep -c '^### Connected accounts' "${chart}/README.md")|$(grep -cF '| `perPerson.connectedAccount.enabled` | `false` |' "${chart}/README.md")"
+
 ws_res() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace-mcp\") | .spec.resources | $1" <<<"$(render)"; }
 check "workspace-mcp has no CPU limit, so a query burst is not throttled" "null" "$(ws_res .limits.cpu)"
 check "workspace-mcp keeps its 512Mi memory limit" "512Mi" "$(ws_res .limits.memory)"
