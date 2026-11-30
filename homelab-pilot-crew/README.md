@@ -2,7 +2,7 @@
 
 The Kubemoot reference crew: a coordinator and up to 22 specialists that answer operational questions about the cluster they run in, across four layers, **Kubernetes**, **observability** (Prometheus and DCGM), **GPU/AI** (NVIDIA accelerators and their model servers), and optionally **physical/hypervisor** (Proxmox VE). Discussions run on the Kubemoot consensus protocol: the coordinator writes an advisory, selects a subcommittee of relevant specialists, and synthesizes their findings into one answer. Each selected specialist gets its own task from the advisory (`memberTasks`). Every prompt is written in ADL.
 
-- **Who it is for:** cluster operators who want to ask their cluster questions in plain language, and anyone learning how a Kubemoot crew is built, since this is the reference for the others.
+- **Who it is for:** the administrators of the cluster it runs in, who want to ask their cluster questions in plain language, and anyone learning how a Kubemoot crew is built, since this is the reference for the others. It is not for a general audience; see [Who may ask this crew](#who-may-ask-this-crew).
 - **What it answers:** what is running and whether it is healthy (pods, events, nodes, storage, Helm releases, network policies), resource use and capacity from Prometheus, GPU utilization and history from DCGM, counting and arithmetic over gathered data in a sandbox, and current facts from a web search. Four domain advisors check the findings against the stored results, the live source and their documentation (RAG), and ask the agent behind a doubtful finding to recheck it.
 - **What it needs from the cluster:**
   - a chat model with `tool-calling` in the cluster's model catalog (a larger model with `reasoning` for the coordinator helps; the chart ships no Model), and a ModelServer that has the embedding model (`nomic-embed-text`) in its catalog, or a Model that asks for it on one;
@@ -11,6 +11,17 @@ The Kubemoot reference crew: a coordinator and up to 22 specialists that answer 
   - NATS JetStream for the discussions;
   - optionally a Proxmox MCP image ([akmalovaa/proxmox-mcp](https://github.com/akmalovaa/proxmox-mcp) is the recommended one) and a `proxmox-secret` with a read-only Proxmox API token.
 - **What it does not do:** it does not change the cluster by default (its Kubernetes access is read-only until you list namespaces under `kubernetesAccess.write.namespaces`), it does not read Secrets unless you list namespaces under `kubernetesAccess.secretRead.namespaces` or set `kubernetesAccess.secretRead.clusterWide`, it ships no Proxmox image (it asks for yours), and its fitness reference answers describe the maintainer's homelab, not your cluster.
+
+## Who may ask this crew
+
+> [!WARNING]
+> **Install this crew for cluster administrators only, and never expose it to a general audience or the internet.**
+> The crew works on the cluster with its own ServiceAccounts (`<release>-kubernetes-mcp` and `<release>-k8sgpt-mcp`) and the RBAC you grant them under `kubernetesAccess`. Everyone who can ask the crew a question gets that access through it: the crew answers every person with the same permissions. Signing in tells the crew who is asking, which keeps each person's conversations, memory and tools apart; it does not narrow what the crew can read or change in the cluster.
+
+- **Keep it private.** Reach it from inside the cluster, through a port-forward, or behind a door that admits only your administrators. Do not publish its discussion gateway.
+- **Limit who may ask.** Set `crew.discussion.access` so only the people who may hold the crew's access can ask. The default (`access: {}`) accepts anonymous callers.
+- **Grant only what every asker may have.** Give `kubernetesAccess` the namespaces all of them may read; add `secretRead` and `write` only if all of them should read Secrets or change workloads. One ServiceAccount serves every asker: there is no per-person account.
+- **Text can steer it.** Agents act on what they read from tools and the web, so anything that can put text in front of the crew can try to use its access (see [Cluster permissions](#cluster-permissions)).
 
 ## Before you install
 

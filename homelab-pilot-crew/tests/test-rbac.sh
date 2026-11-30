@@ -45,6 +45,10 @@ notes_default="$(notes)"
 check "default values: the install notes say the servers read no namespace" yes "$(has "$notes_default" "binds no")"
 notes_wide="$(notes --set kubernetesAccess.clusterWide=true)"
 check "clusterWide: the install notes carry no warning" no "$(has "$notes_wide" "WARNING")"
+# Every release says the crew is for administrators: one ServiceAccount serves every asker.
+check "default values: the notes say the crew is for administrators" yes "$(has "$notes_default" "ADMINISTRATORS ONLY")"
+check "clusterWide: the notes say the crew is for administrators" yes "$(has "$notes_wide" "ADMINISTRATORS ONLY")"
+check "namespaced release: the notes say the crew is for administrators" yes "$(has "$(notes --set rbac.render=namespaced)" "ADMINISTRATORS ONLY")"
 
 # The Kubernetes servers' cluster-scoped kinds, each read by an agent (see the template header).
 check "the Kubernetes role names only the reviewed cluster-scoped kinds" \
