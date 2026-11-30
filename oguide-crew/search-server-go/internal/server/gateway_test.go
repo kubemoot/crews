@@ -267,3 +267,22 @@ func TestAGatewayAddressWithUserInfoSendsNoCredential(t *testing.T) {
 	}
 	equal(t, "", g.header.Get("Authorization"))
 }
+
+func TestASignInProblemFromTheGatewayIsNamedAsAReconnect(t *testing.T) {
+	for _, said := range []string{"O'Reilly rejected your sign-in. Connect your O'Reilly account again and ask again.",
+		"Your O'Reilly connection no longer works. Connect your O'Reilly account again and ask again.",
+		"Your O'Reilly sign-in expired. Sign in again and ask again."} {
+		g := newStubGateway(t)
+		g.reply = m{"isError": true, "content": said}
+		found := searchError(t, g.catalog())
+		contains(t, found.Msg, "your O'Reilly account needs reconnecting")
+		contains(t, found.Msg, said[:20])
+		isTrue(t, !found.Entitlement, "not an entitlement")
+	}
+}
+
+func TestAnotherGatewayErrorIsNotCalledAReconnect(t *testing.T) {
+	g := newStubGateway(t)
+	g.reply = m{"isError": true, "content": "Server not reachable: timeout"}
+	isTrue(t, !strings.Contains(searchError(t, g.catalog()).Msg, "reconnecting"), "no reconnect")
+}

@@ -107,6 +107,7 @@ type authorGroup struct {
 	failedReleased      bool
 	failedScheduled     bool
 	notes               []string
+	failures            []error
 }
 
 func (g authorGroup) allFailed() bool { return g.failedReleased && g.failedScheduled }
@@ -130,6 +131,7 @@ func searchAuthorGroup(c Catalog, name, label string, types []string, limit int,
 				return group, err
 			}
 			group.fail(released)
+			group.failures = append(group.failures, err)
 			group.notes = append(group.notes, "the "+status+" "+label+" could not be searched ("+err.Error()+")")
 			continue
 		}
@@ -171,32 +173,38 @@ func liveSearch(c Catalog, arguments map[string]any) ([]Item, error) {
 	return fetch(c, full)
 }
 
-// authorLiveEvents are the upcoming live events of the author and notes naming a failed search.
-// The list is nil when the search failed.
-func authorLiveEvents(c Catalog, name string, wanted tokenSet, today string) ([]Item, bool, []string, error) {
+// liveEvents are the upcoming live events of an author. A failed search leaves failure set and
+// the list nil; notes name a failed or capped search.
+type liveEvents struct {
+	items   []Item
+	ok      bool
+	notes   []string
+	failure error
+}
+
+func authorLiveEvents(c Catalog, name string, wanted tokenSet, today string) (liveEvents, error) {
 	items, err := liveSearch(c, map[string]any{keyQuery: "*", authorFilterKey: []string{name}})
 	if err != nil {
 		if _, isCatalog := asCatalogError(err); !isCatalog {
-			return nil, false, nil, err
+			return liveEvents{}, err
 		}
-		return nil, false, []string{"the live events could not be searched (" + err.Error() + ")"}, nil
+		return liveEvents{notes: []string{"the live events could not be searched (" + err.Error() + ")"},
+			failure: err}, nil
 	}
 	scheduled := filterItems(items, func(i Item) bool {
 		return hasAuthor(i, wanted) && i.status(today) == statusScheduled
 	})
 	if len(items) >= itemsPerSearch {
-		return scheduled, true, []string{"the live events reached the limit of " + strconv.Itoa(itemsPerSearch) +
-			", so later ones may be missing"}, nil
+		return liveEvents{items: scheduled, ok: true, notes: []string{"the live events reached the limit of " +
+			strconv.Itoa(itemsPerSearch) + ", so later ones may be missing"}}, nil
 	}
-	return scheduled, true, nil, nil
+	return liveEvents{items: scheduled, ok: true}, nil
 }
 
 // authorSearches are the searches behind one find_by_author.
 type authorSearches struct {
 	books, other authorGroup
-	live         []Item
-	liveOK       bool
-	liveNotes    []string
+	live         liveEvents
 }
 
 func runAuthorSearches(c Catalog, name string, wanted tokenSet, today string) (authorSearches, error) {
@@ -208,7 +216,7 @@ func runAuthorSearches(c Catalog, name string, wanted tokenSet, today string) (a
 	if out.other, err = searchAuthorGroup(c, name, "other formats", otherTypes, itemsPerSearch, today); err != nil {
 		return out, err
 	}
-	out.live, out.liveOK, out.liveNotes, err = authorLiveEvents(c, name, wanted, today)
+	out.live, err = authorLiveEvents(c, name, wanted, today)
 	return out, err
 }
 
@@ -224,8 +232,8 @@ func findByAuthor(c Catalog, name, today string) (*obj, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !found.liveOK && found.books.allFailed() && found.other.allFailed() {
-		return nil, catalogErr("every author search failed")
+	if !found.live.ok && found.books.allFailed() && found.other.allFailed() {
+		return nil, allFailedErr(found)
 	}
 	mine := func(i Item) bool { return hasAuthor(i, wanted) }
 	books := filterItems(mergeUnique(found.books.released, found.books.scheduled), mine)
@@ -235,11 +243,11 @@ func findByAuthor(c Catalog, name, today string) (*obj, error) {
 	}
 	other := filterItems(mergeUnique(found.other.released, found.other.scheduled),
 		func(i Item) bool { return mine(i) && !inBooks[i.key()] })
-	notes := append(append(append([]string{}, found.books.notes...), found.other.notes...), found.liveNotes...)
-	names := matchingNames(append(append(append([]Item{}, books...), other...), found.live...), wanted)
-	payload := authorLists(books, other, found.live, today)
+	notes := append(append(append([]string{}, found.books.notes...), found.other.notes...), found.live.notes...)
+	names := matchingNames(append(append(append([]Item{}, books...), other...), found.live.items...), wanted)
+	payload := authorLists(books, other, found.live.items, today)
 	if len(names) > 1 {
-		payload = splitByAuthor(names, books, other, found.live, today)
+		payload = splitByAuthor(names, books, other, found.live.items, today)
 	}
 	if len(notes) > 0 {
 		text, _ := payload.get(keyMessage).(string)
@@ -327,4 +335,31 @@ func findLiveEvents(c Catalog, topic, today string) (*obj, error) {
 	}
 	_, scheduled := ordered(items, today)
 	return newObj().set(keyScheduled, scheduled), nil
+}
+
+// allFailedErr is the error when no search of an author got an answer. It carries the reason the
+// searches failed, the one the model and the person need (the account needs reconnecting, the
+// account has no access, the gateway is unreachable), not only that they failed. Searches that
+// failed for different reasons are all named.
+func allFailedErr(found authorSearches) error {
+	failures := append(append(append([]error{}, found.books.failures...), found.other.failures...), found.live.failure)
+	var reasons []string
+	seen := map[string]bool{}
+	for _, failure := range failures {
+		catalog, isCatalog := asCatalogError(failure)
+		if !isCatalog {
+			continue
+		}
+		if catalog.Entitlement {
+			return catalog
+		}
+		if !seen[catalog.Msg] {
+			seen[catalog.Msg] = true
+			reasons = append(reasons, catalog.Msg)
+		}
+	}
+	if len(reasons) == 0 {
+		return catalogErr("every author search failed")
+	}
+	return catalogErr("every author search failed: %s", strings.Join(reasons, "; "))
 }

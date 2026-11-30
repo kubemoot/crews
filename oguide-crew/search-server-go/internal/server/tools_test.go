@@ -197,7 +197,30 @@ func TestTheToolFailsOnlyWhenEverySearchFails(t *testing.T) {
 	_, err := findByAuthor(failing(catalogErr("down")), "Sam Newman", today)
 	var found *CatalogError
 	isTrue(t, errors.As(err, &found), "a catalog error")
-	equal(t, "every author search failed", found.Msg)
+	equal(t, "every author search failed: down", found.Msg)
+}
+
+func TestWhenEverySearchFailsTheErrorSaysWhy(t *testing.T) {
+	_, err := findByAuthor(failing(catalogErr("%s: the gateway said: O'Reilly rejected your sign-in", reconnectMsg)),
+		"Ken Kousen", today)
+	var found *CatalogError
+	isTrue(t, errors.As(err, &found), "a catalog error")
+	contains(t, found.Msg, "your O'Reilly account needs reconnecting")
+	equal(t, 1, strings.Count(found.Msg, "rejected your sign-in"))
+}
+
+func TestAnEntitlementRefusalSurvivesAllSearchesFailing(t *testing.T) {
+	_, err := findByAuthor(failing(entitlementErr()), "Ken Kousen", today)
+	var found *CatalogError
+	isTrue(t, errors.As(err, &found), "a catalog error")
+	isTrue(t, found.Entitlement, "entitlement")
+}
+
+func TestTheSameFailureReasonIsNamedOnce(t *testing.T) {
+	_, err := findByAuthor(failingNth([]int{1, 2, 3, 4, 5}), "Ken Kousen", today)
+	var found *CatalogError
+	isTrue(t, errors.As(err, &found), "a catalog error")
+	equal(t, "every author search failed: boom", found.Msg)
 }
 
 func TestAGroupAtItsLimitSaysItMayBeIncomplete(t *testing.T) {
