@@ -183,3 +183,11 @@ echo "PASS: no retired artifact tool and no workspace access"
 
 helm lint "$chart" >/dev/null || fail "helm lint"
 echo "PASS: helm lint"
+
+# Who may ask: tokenReview by default (the operator's fitness runner presents a token); a set value
+# renders as given, and allowAnonymous true renders only when set.
+acc() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec.discussion.access'; }
+[ "$(acc)" = '{"tokenReview":true}' ] || fail "default access: $(acc)"
+[ "$(acc --set crew.discussion.access.tokenReview=false --set crew.discussion.access.allowAnonymous=true)" = '{"allowAnonymous":true,"tokenReview":false}' ] || fail "set access did not render as given"
+[ "$(acc --set crew.discussion.access.allowAnonymous=true)" = '{"allowAnonymous":true,"tokenReview":true}' ] || fail "allowAnonymous true did not render"
+echo "PASS: who may ask"

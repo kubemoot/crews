@@ -567,9 +567,11 @@ off="$(render --set mcpServers.codeSandbox.enabled=false)"
 check "with the sandbox off: no server, no policy, no execute_code" "0|0|0" \
   "$(yq -N 'select(.metadata.name == "code-sandbox-mcp" or .metadata.name == "code-sandbox-egress") | .metadata.name' <<<"$off" | grep -c . || true)|$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$off" | grep -cx execute_code || true)|$(yq -N 'select(.kind == "NetworkPolicy") | .metadata.name' <<<"$off" | grep -c . || true)"
 
-# Who may ask: nothing by default; the access block renders as given.
+# Who may ask: tokenReview by default; the access block renders as given.
 crewspec() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | .spec.discussion.access"; }
-check "the crew sets no access by default" null "$(crewspec <<<"$out")"
+check "the crew states tokenReview by default" '{"tokenReview":true}' "$(crewspec <<<"$out")"
+check "allowAnonymous true renders when set" '{"allowAnonymous":true,"tokenReview":true}' \
+  "$(render --set crew.discussion.access.allowAnonymous=true | crewspec)"
 check "the access value renders" '{"allowAnonymous":false,"tokenReview":true}' \
   "$(render --set crew.discussion.access.tokenReview=true --set crew.discussion.access.allowAnonymous=false | crewspec)"
 
@@ -727,7 +729,7 @@ check "connectedAccount off: the verifier path renders as before, with no accoun
 check "connectedAccount on: the Crew declares one O'Reilly account, required" '"oreilly|O'"'"'Reilly|Required"'   "$(crewfield '.spec.connectedAccounts[0] | .name + "|" + .displayName + "|" + .usage' <<<"$acct")"
 check "connectedAccount on: the account's endpoints and token hosts are O'Reilly's and https"   '"https://api.oreilly.com/api/search/v1/authorize|https://api.oreilly.com/api/search/v1/token|api.oreilly.com"'   "$(crewfield '.spec.connectedAccounts[0] | .authorizeURL + "|" + .tokenURL + "|" + (.tokenHosts | join(","))' <<<"$acct")"
 check "connectedAccount on: no revocation endpoint renders unless set" "null|\"https://r.example.test/revoke\""   "$(crewfield '.spec.connectedAccounts[0].revocationURL' <<<"$acct")|$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.revocationURL=https://r.example.test/revoke | crewfield '.spec.connectedAccounts[0].revocationURL')"
-check "connectedAccount on: the Crew trusts the door and admits the people who connected the account, with no verifier"   '{"askers":{"connectedAccount":"oreilly"},"hashKeySecretRef":{"key":"hash-key","name":"kubemoot-hash-key"},"trustedHops":[{"name":"liaison","publicKeys":["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]}]}'   "$(crewspec <<<"$acct")"
+check "connectedAccount on: the Crew trusts the door and admits the people who connected the account, with no verifier"   '{"askers":{"connectedAccount":"oreilly"},"hashKeySecretRef":{"key":"hash-key","name":"kubemoot-hash-key"},"tokenReview":true,"trustedHops":[{"name":"liaison","publicKeys":["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]}]}'   "$(crewspec <<<"$acct")"
 check "connectedAccount on: the O'Reilly server takes its token from the account, not a verifier" '"Required|oreilly|none"'   "$(personmcp '.spec.registry.callerCredential | .mode + "|" + .account + "|" + (.verifier // "none")' <<<"$acct")"
 check "connectedAccount on: the shared key is still not registered and the 403 fallback stays" "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp|1"   "$(mcpnames "$acct")|$(personmcp '.spec.registry.callerCredential.onForbidden | length' <<<"$acct")"
 check "connectedAccount on: the account name is a value that the Crew and the server share" '"lib|lib|lib"'   "$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.name=lib \
