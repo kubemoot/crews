@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render tests for who may ask the crew: crew.discussion.access becomes the Crew's
-# spec.discussion.access as given, and an empty value renders no access block (anonymous
-# callers accepted, as before). Needs helm and yq.
+# spec.discussion.access as given; the default is tokenReview true, and allowAnonymous true
+# renders only when set. Needs helm and yq.
 # Run from anywhere: homelab-pilot-crew/tests/test-access.sh
 set -euo pipefail
 chart="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,7 +10,9 @@ chart="$(cd "$(dirname "$0")/.." && pwd)"
 
 crew_access() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec.discussion.access'; }
 
-check "no access block by default" "null" "$(crew_access)"
+check "access is explicit by default" '{"tokenReview":true}' "$(crew_access)"
+check "allowAnonymous true renders when set" '{"allowAnonymous":true,"tokenReview":true}' \
+  "$(crew_access --set crew.discussion.access.allowAnonymous=true)"
 check "access renders as given" '{"allowAnonymous":false,"tokenReview":true}' \
   "$(crew_access --set crew.discussion.access.tokenReview=true --set crew.discussion.access.allowAnonymous=false)"
 check "discussion stays enabled with access set" "true" \

@@ -8,6 +8,11 @@ crew:
   adlKeyword: REFLECTS
   discussion:
     enabled: true
+    # Who may ask this crew (Crew spec.discussion.access). tokenReview: true makes the gateway
+    # check each caller's Kubernetes token; the operator's fitness runner presents one. RBAC (get
+    # on this Crew) decides who may ask. allowAnonymous: true opens the door to anyone who can reach it.
+    access:
+      tokenReview: true
 
 # Namespaces whose pods may reach this crew's discussion gateway when the operator
 # generates network policies (Crew spec.network.allowedIngress). Each entry is a

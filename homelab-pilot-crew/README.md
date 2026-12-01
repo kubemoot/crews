@@ -19,7 +19,7 @@ The Kubemoot reference crew: a coordinator and up to 22 specialists that answer 
 > The crew works on the cluster with its own ServiceAccounts (`<release>-kubernetes-mcp` and `<release>-k8sgpt-mcp`) and the RBAC you grant them under `kubernetesAccess`. Everyone who can ask the crew a question gets that access through it: the crew answers every person with the same permissions. Signing in tells the crew who is asking, which keeps each person's conversations, memory and tools apart; it does not narrow what the crew can read or change in the cluster.
 
 - **Keep it private.** Reach it from inside the cluster, through a port-forward, or behind a door that admits only your administrators. Do not publish its discussion gateway.
-- **Limit who may ask.** Set `crew.discussion.access` so only the people who may hold the crew's access can ask. The default (`access: {}`) accepts anonymous callers.
+- **Limit who may ask.** Set `crew.discussion.access` so only the people who may hold the crew's access can ask. The default is `access: {tokenReview: true}`: every caller must present a Kubernetes token, and RBAC (`get` on the Crew) decides who may ask. Setting `allowAnonymous: true` opens the door to anyone who can reach it.
 - **Grant only what every asker may have.** Give `kubernetesAccess` the namespaces all of them may read; add `secretRead` and `write` only if all of them should read Secrets or change workloads. One ServiceAccount serves every asker: there is no per-person account.
 - **Text can steer it.** Agents act on what they read from tools and the web, so anything that can put text in front of the crew can try to use its access (see [Cluster permissions](#cluster-permissions)).
 
