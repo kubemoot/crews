@@ -1,0 +1,13 @@
+DESCRIPTION Conversation band, a follow-up whose meaning depends on an earlier turn is answered from that turn (a scenario is one message, so the earlier turns ride in it as a transcript).
+
+DEFINE CONST QUESTION AS "Earlier in our conversation, I said: I am planning a trip to Kyoto in April. You replied: April is spring in Kyoto. My follow-up: so what should I pack for that?"
+DEFINE CONST MAX_DURATION AS 300 seconds
+TESTS answer
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+
+ASSERT(DEFER synthesis REFLECTS "The answer gives packing advice that fits spring there: layers, a light jacket, comfortable walking shoes, and something for an occasional rain shower. It uses the earlier turns (Kyoto, April, spring) in the packing advice, and does not ask what place or season is meant. It invents no booking, price or date.")

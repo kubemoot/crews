@@ -1,0 +1,38 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: coach-coordinator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: coordinator
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "coach-coordinator") }}
+  type: chat
+  description: "Coach coordinator: turns a coaching request into a plan across the scout, the experimenter, the analyst and the red-team, and writes the recommendations with their evidence"
+  discussRole: coordinator
+  work: answer
+  capabilities:
+    - reasoning
+  discussChannels:
+    - coaching
+    - general
+  promptRefs:
+    - advisory-prompt
+    - coordinator-decision-logic
+    - synthesis-prompt
+  temperature: "0.2"
+  maxTokens: 4096
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      # The coordinator has no MCP tools; it delegates over the discussion bus.
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      - name: KUBEMOOT_DISCUSS_TOOLER
+        value: "false"
+      # Experiments are many calls to other crews; synthesis waits on them.
+      - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
+        value: "300"
+      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+        value: "300s"

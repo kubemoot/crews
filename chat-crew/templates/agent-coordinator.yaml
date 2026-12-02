@@ -1,0 +1,36 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: chat-coordinator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: coordinator
+spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "chat-coordinator") }}
+  type: chat
+  description: "Chat coordinator: reads the conversation, hands the turn to the talker or the explainer, and writes the reply"
+  discussRole: coordinator
+  work: answer
+  discussChannels:
+    - general
+  promptRefs:
+    - advisory-prompt
+    - coordinator-decision-logic
+    - synthesis-prompt
+  temperature: "0.3"
+  maxTokens: 1024
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      # The crew has no tools, so there is no gateway to start.
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      # The coordinator facilitates and writes the reply; it takes no part as a specialist.
+      - name: KUBEMOOT_DISCUSS_SPECIALIST
+        value: "false"
+      # A CPU model is slow; the default timeouts are for an accelerator.
+      - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
+        value: "180"
+      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+        value: "300s"

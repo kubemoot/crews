@@ -1,0 +1,52 @@
+{{/*
+CrewSchedulingPolicy for the chat crew.
+
+The crew ships no Model objects and names no model server. Its agents declare their kind of
+work (spec.work: answer) and the scheduler matches these rules against the cluster's model
+catalog. Nothing is required of a model beyond chat, so the crew installs on a cluster that
+has only a small CPU model; qualityBias leans every call to the largest
+model the catalog has, so a larger model answers better with no change to the crew.
+- mulling and synthesis state no preference of their own: qualityBias ranks the catalog by size.
+- triage is a short classification call: measured speed ranks the candidates (preferFaster).
+- scheduling.requireLabels narrows every phase to catalog entries carrying a label of the
+  cluster owner's.
+
+See the Kubemoot scheduler documentation, sections "Quality bias" and "Selecting from the
+model catalog".
+*/}}
+{{- $labels := dict }}
+{{- range $key, $value := .Values.scheduling.requireLabels }}
+{{- $_ := set $labels $key (toString $value) }}
+{{- end }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: CrewSchedulingPolicy
+metadata:
+  name: {{ .Values.crew.name }}-scheduling
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+spec:
+  crewRef: {{ .Values.crew.name | quote }}
+  archetypeRef: consent-3
+  {{- with .Values.crew.placementPolicy }}
+  placementPolicy: {{ . | quote }}
+  {{- end }}
+  # Strings, because the CRD field is map[string]string.
+  qualityBias:
+    default: "0.6"
+  rules:
+    {{- range $phase := list "mulling" "synthesis" }}
+    - phase: {{ $phase }}
+      {{- with $labels }}
+      require:
+        matchLabels:
+          {{- toYaml . | nindent 10 }}
+      {{- end }}
+    {{- end }}
+    - phase: triage
+      {{- with $labels }}
+      require:
+        matchLabels:
+          {{- toYaml . | nindent 10 }}
+      {{- end }}
+      preferFaster: 50

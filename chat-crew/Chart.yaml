@@ -1,0 +1,12 @@
+apiVersion: v2
+name: chat-crew
+description: "A basic human conversation crew: general questions, explanations and follow-ups, with no tools. Runs on small CPU models and improves on larger ones."
+type: application
+version: 0.0.0
+appVersion: 0.0.0
+home: https://github.com/kubemoot/crews
+sources:
+  - https://github.com/kubemoot/crews/tree/main/chat-crew
+maintainers:
+  - name: Kubemoot maintainers
+    email: moot@kubemoot.org

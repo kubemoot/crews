@@ -1,0 +1,16 @@
+The chat crew "{{ .Values.crew.name }}" is installed in {{ .Release.Namespace }}. It renders no Moot and no access fields: a Moot
+holds the door, and a crew is asked through its Moot's door. A namespace with no Moot gets no door for this crew.
+
+Apply a Moot to the namespace (the manifest is in the README, "The Moot for this crew"), for example:
+
+  apiVersion: kubemoot.ai/v1alpha1
+  kind: Moot
+  metadata: {name: moot, namespace: {{ .Release.Namespace }}}
+  spec:
+    door:
+      access: {tokenReview: true, allowAnonymous: false}
+
+Then ask it through the door: kmctl ask {{ .Values.crew.name }} "What is the capital of Australia?"
+
+The crew names no model: it runs on whatever chat model the cluster's catalog holds, a small CPU model
+included, and answers better on a larger one.

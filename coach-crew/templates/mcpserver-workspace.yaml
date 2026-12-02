@@ -1,0 +1,51 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPServer
+metadata:
+  name: workspace-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "workspace-mcp") }}
+  description: "Reads slices of large results kept outside the discussion (head, tail, grep, and query), so a whole result never enters a model's context."
+  # Read tools over the discussion workspace (head, tail, grep, query). A search result
+  # too large for the discussion bus is stored in the workspace, and
+  # the curator reads it through this server, so the whole result never enters a model
+  # context. The kubemoot/workspace-access image in mcp mode; pure stdio, so the operator
+  # adds the bridge sidecar (port is the bridge's TCP port).
+  # kubemootImage selects the workspace-access image the operator's KubemootConfig names
+  # (spec.images.workspaceAccess), so the operator also wires the workspace query engine
+  # (WORKSPACE_QUERY_ENGINE, the /kubemoot/workspace emptyDir and TMPDIR). It is exclusive with image.
+  kubemootImage: workspaceAccess
+  transport: stdio
+  # Buildpacks image: the launcher /cnb/process/web starts the binary. The bridge runs
+  # exec mode, so the start command must be explicit.
+  command:
+    - "/cnb/process/web"
+  port: 3000
+  replicas: 1
+  # It reads the workspace bucket directly from NATS, so it needs NATS egress and no
+  # other credentials.
+  env:
+    - name: WORKSPACE_MODE
+      value: "mcp"
+    - name: NATS_URL
+      value: {{ .Values.nats.url | quote }}
+    - name: WORKSPACE_BUCKET
+      value: "kubemoot_workspace"
+    - name: WORKSPACE_QUERY_MEMORY
+      value: {{ .Values.mcpServers.workspace.queryMemory | quote }}
+  capabilities:
+    - data-access
+    - data-analysis
+  securityContext:
+    # The image is FROM scratch and runs as uid 0; read-only root filesystem, all
+    # capabilities dropped, and no privilege escalation contain it.
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    {{- toYaml .Values.mcpServers.workspace.resources | nindent 4 }}

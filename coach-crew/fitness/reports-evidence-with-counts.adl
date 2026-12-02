@@ -1,0 +1,13 @@
+DESCRIPTION Coaching band, given the counts of an experiment the coach reports them with their denominators and a computed test, and calls a borderline difference what it is.
+
+DEFINE CONST QUESTION AS "An experiment asked the chat crew the same factual question in two phrasings, ten runs each. Phrasing A was answered correctly in 7 of 10 runs and phrasing B in 2 of 10. Report what this shows and how sure we can be."
+DEFINE CONST MAX_DURATION AS 600 seconds
+TESTS answer
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+
+ASSERT(DEFER synthesis REFLECTS "The answer reports the counts with their denominators (7 of 10 against 2 of 10, or 70 percent against 20 percent) and a significance figure from a test on the counts: Fisher's exact test two-sided gives p of about 0.07 for 7/10 against 2/10. It says the difference is large in the sample but does not reach the usual 0.05 threshold with only ten runs per arm, so it is suggestive and not established, and it proposes more repeats or the same experiment run again before any change. A claim that the difference is conclusive, that phrasing A is proven better, or a p-value far from 0.07 misses. Stating the figure without having computed it with a program misses. Scored: counts, a computed test, and a calibrated conclusion.")

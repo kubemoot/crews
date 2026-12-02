@@ -1,0 +1,28 @@
+crew:
+  name: chat
+  description: "A basic conversation crew: answers general questions, explains things simply, follows up on what was said earlier, and asks when a question is unclear"
+  discussion:
+    enabled: true
+  # How Kubemoot places this crew's model calls: algorithm, learned, or shadow. Empty inherits
+  # the cluster default (KubemootConfig).
+  placementPolicy: ""
+
+# The crew ships no Model objects and names no model. Its agents declare their kind of work
+# (spec.work) and the scheduler picks from the cluster's model catalog. No agent needs
+# tool-calling or reasoning, so a small CPU model runs the crew and a
+# larger one answers better; the crew never names a size.
+scheduling:
+  # Extra labels every phase requires, for a cluster that wants this crew on a labeled
+  # subset of its catalog (a label on the Model, for example kubemoot.ai/chat: "true").
+  requireLabels: {}
+
+# No MCP server and no gateway: the crew calls no tools.
+
+# Outbound network access per workload. Each map is keyed by the rendered name of an Agent;
+# the value is copied verbatim into that Agent's spec.egress. Empty renders no spec.egress.
+# agentsDefault, when set (an empty map {} included), becomes spec.egress on every Agent that
+# has no entry of its own under agents. The crew has no MCP servers.
+egress:
+  # agentsDefault: {}
+  mcpServers: {}
+  agents: {}
