@@ -33,12 +33,6 @@ egress:
       bus: true
     scheduling-mcp:
       bus: true
-# With Kubemoot's generated network policies on, the Homelab Pilot web server
-# (namespace homelab-pilot) may reach this crew's discussion gateway.
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: homelab-pilot
 # Kubemoot's learned placement policy runs in shadow: the algorithm places every
 # call, and the learned policy's choice is logged and counted beside it.
 crew:

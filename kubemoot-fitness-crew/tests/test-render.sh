@@ -81,27 +81,38 @@ for agent in fitness-judge fitness-coordinator; do
 done
 echo "PASS: both agents hold the candidate tolerance at 0"
 
-# network.allowedIngress renders spec.network only when set, so a Crew still applies to a
-# Kubemoot whose CRD has no network field.
+# Who may ask is the namespace's Moot, which this chart never renders: the Crew carries no field the
+# operator now refuses (spec.discussion.access, identity, spec.connectedAccounts, spec.network), and
+# no Moot renders, whatever an old values file sets.
 crew_spec() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec'; }
-[ "$(crew_spec | yq -p=json 'has("network")')" = "false" ] || fail "the default must render no network key"
-[ "$(crew_spec --set-json 'network.allowedIngress=[]' | yq -p=json 'has("network")')" = "false" ] || fail "an empty allowedIngress must render no network key"
-one="$(crew_spec --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot' | yq -p=json -o=json -I=0 '.network')"
-[ "$one" = '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}}]}' ] || fail "one selector did not render exactly: $one"
-two="$(crew_spec -f - <<'VALUES' | yq -p=json -o=json -I=0 '.network'
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: homelab-pilot
-    - matchExpressions:
-        - key: team
-          operator: In
-          values: [web, edge]
-VALUES
-)"
-[ "$two" = '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}},{"matchExpressions":[{"key":"team","operator":"In","values":["web","edge"]}]}]}' ] \
-  || fail "two selectors did not render exactly: $two"
-echo "PASS: network.allowedIngress"
+stale=(--set crew.discussion.access.allowAnonymous=true --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot')
+[ "$(crew_spec | yq -p=json 'keys | sort | join(",")')" = "description,discussion" ] || fail "the Crew spec holds more than the description and discussion: $(crew_spec)"
+[ "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')" = '{"enabled":true}' ] || fail "the Crew's discussion holds more than enabled: $(crew_spec)"
+[ "$(crew_spec "${stale[@]}" | yq -p=json '[(.discussion.access, .discussion.identity, .connectedAccounts, .network) | select(. != null)] | length')" = "0" ] \
+  || fail "an old access or network value renders a refused Crew field"
+[ -z "$(render "${stale[@]}" | yq -N 'select(.kind == "Moot") | .metadata.name')" ] || fail "the chart renders a Moot"
+! render "${stale[@]}" | grep -qE 'tokenReview|allowAnonymous|allowedIngress' || fail "an access or network rule renders"
+[ "$(yq '.crew.discussion.access' "$chart/values.yaml")|$(yq '.network' "$chart/values.yaml")" = "null|null" ] || fail "values.yaml still holds access or network"
+echo "PASS: no refused Crew field and no Moot"
+
+# The install notes tell the installer to apply the Moot. NOTES.txt is copied out of templates/ and
+# run through tpl in a ConfigMap that helm template keeps (helm install --dry-run needs a cluster).
+probe="$(mktemp -d)"
+cp -r "$chart/." "$probe/"
+cp "$chart/templates/NOTES.txt" "$probe/notes-src.txt"
+printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
+  '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
+notes="$(helm template t "$probe" -n crew-kubemoot-fitness | yq -N 'select(.metadata.name == "notes-probe") | .data.notes')"
+rm -rf "$probe"
+grep -q 'MOOT: this chart does not render' <<<"$notes" || fail "the install notes do not tell the installer to apply the Moot: $notes"
+grep -q 'crew-kubemoot-fitness/moot' <<<"$notes" || fail "the install notes do not name the release namespace's Moot: $notes"
+echo "PASS: the install notes name the Moot"
+
+# The README carries the Moot manifest an installer applies.
+moot="$(awk '/^## The Moot for this crew/{f=1;next} /^## /{f=0} f&&/^```yaml/{g=1;next} f&&/^```/{g=0} f&&g' "$chart/README.md")"
+[ "$(yq '.kind + " " + .metadata.name' <<<"$moot")" = "Moot moot" ] || fail "the README Moot is not a Moot named moot"
+[ "$(yq '.spec.door.access.tokenReview' <<<"$moot")|$(yq '.spec.door.access.allowAnonymous' <<<"$moot")" = "true|false" ] || fail "the README Moot does not require a token"
+echo "PASS: the README Moot"
 
 # egress.mcpServers.<name> and egress.agents.<name> copy a map verbatim into that resource's
 # spec.egress. Nothing renders by default, so a Kubemoot without egress policies still
@@ -183,11 +194,3 @@ echo "PASS: no retired artifact tool and no workspace access"
 
 helm lint "$chart" >/dev/null || fail "helm lint"
 echo "PASS: helm lint"
-
-# Who may ask: tokenReview by default (the operator's fitness runner presents a token); a set value
-# renders as given, and allowAnonymous true renders only when set.
-acc() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec.discussion.access'; }
-[ "$(acc)" = '{"tokenReview":true}' ] || fail "default access: $(acc)"
-[ "$(acc --set crew.discussion.access.tokenReview=false --set crew.discussion.access.allowAnonymous=true)" = '{"allowAnonymous":true,"tokenReview":false}' ] || fail "set access did not render as given"
-[ "$(acc --set crew.discussion.access.allowAnonymous=true)" = '{"allowAnonymous":true,"tokenReview":true}' ] || fail "allowAnonymous true did not render"
-echo "PASS: who may ask"

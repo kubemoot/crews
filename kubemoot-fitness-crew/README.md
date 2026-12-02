@@ -46,18 +46,29 @@ Then only that model is a candidate. If it leaves the catalog, the crew cannot b
 
 To change the judge's model, change the catalog: add the model to the cluster (a larger reasoning model takes over on its own) or move the label. Compare fitness results only between runs judged by the same model; the model each call ran on is recorded on its signal as `metadata.model`.
 
-## Network policies
+## The Moot for this crew
 
-When the Kubemoot operator generates network policies (its `security.networkPolicies.enabled` setting, off by default), a crew's discussion gateway admits only its own namespace and the operator. `network.allowedIngress` lists the other namespaces whose pods may reach it, such as the namespace of the web server that fronts the crew. Each entry is a Kubernetes namespace label selector:
+A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity` or `network` is refused, so the chart sets none.
+
+For this crew, in the namespace you install it into (`crew-kubemoot-fitness` here):
 
 ```yaml
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: my-web-namespace
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: crew-kubemoot-fitness
+spec:
+  door:
+    access:
+      # Every caller presents a Kubernetes token (a TokenReview); RBAC (get on this Crew) decides
+      # who may ask. The operator's fitness runner presents one.
+      tokenReview: true
+      allowAnonymous: false
+      # tokenAudiences: [...]   # audiences a token's aud must have one of, when you set them
 ```
 
-Empty, the default, renders no `network` field on the Crew, so the chart still installs on a Kubemoot operator whose Crew resource has no such field. Set it only on an operator that supports Crew network policies; see the Kubemoot documentation page on network policies.
+The operator is always admitted when it generates network policies (`security.networkPolicies.enabled`, off by default), so the Moot needs no `network` rule: the judge is asked only by the operator. If another namespace's pods should ask this crew, add `spec.door.network.allowedIngress` with a namespace label selector for each. A Crew can narrow who may ask with `spec.discussion.restrictTo`; this crew sets none. Upgrading from a release that set `crew.discussion.access` or `network.allowedIngress`: move them into the Moot and remove them from your values (the chart no longer reads them).
 
 ## Egress
 

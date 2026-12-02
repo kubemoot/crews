@@ -18,8 +18,8 @@ The Kubemoot reference crew: a coordinator and up to 22 specialists that answer 
 > **Install this crew for cluster administrators only, and never expose it to a general audience or the internet.**
 > The crew works on the cluster with its own ServiceAccounts (`<release>-kubernetes-mcp` and `<release>-k8sgpt-mcp`) and the RBAC you grant them under `kubernetesAccess`. Everyone who can ask the crew a question gets that access through it: the crew answers every person with the same permissions. Signing in tells the crew who is asking, which keeps each person's conversations, memory and tools apart; it does not narrow what the crew can read or change in the cluster.
 
-- **Keep it private.** Reach it from inside the cluster, through a port-forward, or behind a door that admits only your administrators. Do not publish its discussion gateway.
-- **Limit who may ask.** Set `crew.discussion.access` so only the people who may hold the crew's access can ask. The default is `access: {tokenReview: true}`: every caller must present a Kubernetes token, and RBAC (`get` on the Crew) decides who may ask. Setting `allowAnonymous: true` opens the door to anyone who can reach it.
+- **Keep it private.** Reach it from inside the cluster, through a port-forward, or behind a door that admits only your administrators. Do not publish the namespace's door.
+- **Limit who may ask.** Who may ask is the namespace's Moot, not this chart: apply the Moot in [The Moot for this crew](#the-moot-for-this-crew) and keep `spec.door.access` so only the people who may hold the crew's access can ask. That example requires a Kubernetes token from every caller (`tokenReview: true`), and RBAC (`get` on the Crew) decides who may ask. `allowAnonymous: true` on the Moot opens the door to anyone who can reach it. Without a Moot the namespace runs on the built-in defaults, which also require a Kubernetes token. A Crew that sets `spec.discussion.access`, `identity` or `network` is refused.
 - **Grant only what every asker may have.** Give `kubernetesAccess` the namespaces all of them may read; add `secretRead` and `write` only if all of them should read Secrets or change workloads. One ServiceAccount serves every asker: there is no per-person account.
 - **Text can steer it.** Agents act on what they read from tools and the web, so anything that can put text in front of the crew can try to use its access (see [Cluster permissions](#cluster-permissions)).
 
@@ -305,18 +305,39 @@ An analyst on `read` stores none of its own tool results. They come back inline 
 
 The crew needs an operator whose Agent CRD has `spec.workspace` and a workspace server that serves `workspace_head`, `workspace_tail` and `workspace_grep`. For an older operator set `workspace.declareAccess=false`, which renders no `workspace` field and no `disabledTools`; the agents still list the new tool names.
 
-## Network policies
+## The Moot for this crew
 
-When the Kubemoot operator generates network policies (its `security.networkPolicies.enabled` setting, off by default), a crew's discussion gateway admits only its own namespace and the operator. `network.allowedIngress` lists the other namespaces whose pods may reach it, such as the namespace of the web server that fronts the crew. Each entry is a Kubernetes namespace label selector:
+A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once, before or with the crew. Install notes remind you.
+
+For this crew, in the namespace you install it into (`crew-homelab-pilot` here):
 
 ```yaml
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: my-web-namespace
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: crew-homelab-pilot
+spec:
+  door:
+    access:
+      # Every caller presents a Kubernetes token (a TokenReview); RBAC (get on this Crew)
+      # decides who may ask. The Homelab Pilot server sends its ServiceAccount token.
+      tokenReview: true
+      allowAnonymous: false
+      # tokenAudiences: [...]   # audiences a token's aud must have one of, when you set them
+    # Namespaces whose pods may reach the door when the operator generates network policies
+    # (security.networkPolicies.enabled, off by default). Empty or absent: only the
+    # crew's own namespace and the operator. This names the namespace of the Homelab Pilot web
+    # server that fronts the crew; replace it with yours, or drop network if nothing fronts the crew.
+    network:
+      allowedIngress:
+        - matchLabels:
+            kubernetes.io/metadata.name: homelab-pilot
 ```
 
-Empty, the default, renders no `network` field on the Crew, so the chart still installs on a Kubemoot operator whose Crew resource has no such field. Set it only on an operator that supports Crew network policies; see the Kubemoot documentation page on network policies.
+The Crew keeps `crew.discussion.enabled`. To admit fewer people than the Moot does, a Crew can narrow with `spec.discussion.restrictTo` (`issuerGroups` or `connectedAccount`); it never widens, and Kubernetes callers stay under RBAC on the Crew. This crew sets none: it is for administrators, so who holds `get` on the Crew is the rule.
+
+The door's address is `moot-door.<namespace>.svc`; a client names the crew in each ask. Upgrading from a release that set `crew.discussion.access` or `network.allowedIngress`: move them into the Moot as above, and remove them from your values (the chart no longer reads them).
 
 ## RAG sources
 

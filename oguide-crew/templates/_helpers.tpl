@@ -184,31 +184,14 @@ otherwise. Usage: if include "oguide-crew.expertOn" $
 {{- end }}
 
 {{/*
-The Crew's discussion access with the per-person O'Reilly verifier added. Off, the value as
-given. On, serviceTokens holds one entry (the verifier the per-person MCPServer names) and
-hashKeySecretRef names the installer's Secret; the chart never holds a key. With
-perPerson.connectedAccount.enabled the entry is replaced by trustedHops (the door) and askers
-(connectedAccount), and the verifier is not rendered.
+Fails the render on a per-person setting that cannot work. Who may ask, the O'Reilly verifier, the
+hash key and the connected account's endpoints are the namespace's Moot (spec.door), which this
+chart never renders (see the README, "The Moot for this crew"); the chart only names the verifier
+or account its per-person MCPServer takes the caller's token from. Renders nothing.
 */}}
-{{- define "oguide-crew.access" -}}
+{{- define "oguide-crew.perPersonChecks" -}}
 {{- if and .Values.perPerson.connectedAccount.enabled (not .Values.perPerson.enabled) -}}
 {{- fail "perPerson.connectedAccount.enabled needs perPerson.enabled" -}}
 {{- end -}}
-{{- $access := deepCopy (.Values.crew.discussion.access | default dict) -}}
-{{- if .Values.perPerson.enabled -}}
-{{- $p := .Values.perPerson -}}
-{{- if $p.connectedAccount.enabled -}}
-{{- $c := $p.connectedAccount -}}
-{{- if not $c.trustedHop.publicKeys -}}{{- fail "perPerson.connectedAccount.trustedHop.publicKeys is required: the door's public signing keys as PEM" -}}{{- end -}}
-{{- $_ := set $access "trustedHops" (list (dict "name" $c.trustedHop.name "publicKeys" $c.trustedHop.publicKeys)) -}}
-{{- $_ := set $access "askers" (dict "connectedAccount" $c.name) -}}
-{{- else -}}
-{{- $v := dict "name" $p.verifier.name "verifyURL" (required "perPerson.verifier.verifyURL is required" $p.verifier.verifyURL) "verifyMethod" "McpInitialize" "subjectClaim" (required "perPerson.verifier.subjectClaim is required" $p.verifier.subjectClaim) "maxCacheSeconds" ($p.verifier.maxCacheSeconds | int) "passToTools" true -}}
-{{- with $p.verifier.audiences }}{{- $_ := set $v "audiences" . }}{{- end -}}
-{{- $_ := set $access "serviceTokens" (list $v) -}}
-{{- end -}}
-{{- $_ := set $access "hashKeySecretRef" (dict "name" (required "perPerson.hashKeySecret.name is required: the Secret you create that holds the install's hash key" $p.hashKeySecret.name) "key" $p.hashKeySecret.secretKey) -}}
-{{- end -}}
-{{- if $access -}}{{- toYaml $access -}}{{- end -}}
 {{- end }}
 

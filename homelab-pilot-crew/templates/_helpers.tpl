@@ -357,8 +357,12 @@ nothing for an empty list that is not clusterWide. */}}
 {{- define "homelab-pilot-crew.accessNotes" -}}
 ADMINISTRATORS ONLY: this crew is for cluster administrators. Everyone who can ask it a question acts
 on the cluster with its ServiceAccounts and the RBAC granted under kubernetesAccess. Do not expose
-its discussion gateway to a general audience or the internet, and set crew.discussion.access so
-only your administrators may ask. See the chart README, "Who may ask this crew".
+its door to a general audience or the internet.
+
+MOOT: this chart does not render the namespace's Moot, and a Crew can no longer set who may ask. Apply
+the Moot ({{ .Release.Namespace }}/moot) once for the namespace, with spec.door.access that admits only your
+administrators and, if a web server fronts the crew, spec.door.network.allowedIngress. The manifest is in
+the chart README, "The Moot for this crew".
 
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}

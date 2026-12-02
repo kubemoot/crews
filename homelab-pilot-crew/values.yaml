@@ -10,12 +10,8 @@ crew:
   description: AI-powered homelab infrastructure consultation crew
   discussion:
     enabled: true
-    # Who may ask this crew (Crew spec.discussion.access, kubemoot docs/concepts/who-is-asking.md).
-    # tokenReview: true makes every caller send a Kubernetes token (checked with a TokenReview),
-    # and RBAC (get on this Crew) decides who may ask; the Homelab Pilot server sends its
-    # ServiceAccount token. allowAnonymous: true opens the door to anyone who can reach it.
-    access:
-      tokenReview: true
+    # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
+    # renders. See the README, "The Moot for this crew".
   # How Kubemoot places this crew's model calls: algorithm, learned (where each call
   # is predicted to finish soonest), or shadow (algorithm places; learned is logged
   # beside it). Empty inherits the cluster default (KubemootConfig).
@@ -44,14 +40,6 @@ discussion:
   signalTool:
     enabled: true
     archetypes: [consent-3]
-
-# Namespaces whose pods may reach this crew's discussion gateway when the operator
-# generates network policies (Crew spec.network.allowedIngress). Each entry is a
-# Kubernetes namespace label selector. Empty: only the crew's own namespace and the
-# operator. Needs a Kubemoot operator that supports Crew network policies; leave it
-# empty on an operator that does not.
-network:
-  allowedIngress: []
 
 # Chat models: this chart ships none and names no model server for them. The cluster
 # owner's model catalog supplies them (Model objects in the operator namespace
