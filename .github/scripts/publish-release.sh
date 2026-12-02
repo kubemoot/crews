@@ -57,7 +57,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/push-token.sh"
 source "${RELEASE_LIB:?RELEASE_LIB must point to release-lib.sh from kubemoot/release-actions}"
 
 RC_TAG="${RC_TAG:-latest}"
-CREWS="${CREWS:-homelab-pilot-crew kubemoot-fitness-crew oguide-crew}"
+CREWS="${CREWS:-homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew}"
 OUT_DIR="$(mkdir -p "${OUT_DIR:-release-files}" && cd "${OUT_DIR:-release-files}" && pwd)"
 : "${REGISTRY:?REGISTRY required}"
 : "${RELEASE_REGISTRY:?RELEASE_REGISTRY required}"

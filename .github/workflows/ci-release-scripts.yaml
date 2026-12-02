@@ -74,6 +74,8 @@ jobs:
           bash homelab-pilot-crew/tests/test-resources.sh
           bash kubemoot-fitness-crew/tests/test-render.sh
           bash oguide-crew/tests/test-render.sh
+          bash chat-crew/tests/test-render.sh
+          bash coach-crew/tests/test-render.sh
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
