@@ -1,0 +1,127 @@
+name: coach-crew Release
+
+# Path-filtered per-crew release pipeline. Triggers only when files under
+# coach-crew/ change so each crew's version stream stays independent.
+# Modeled on homelab-pilot's release.yaml; one workflow per crew.
+#
+# A Kubemoot Publish Release sends the kubemoot-published event when it succeeds; the
+# crew then builds a forced candidate, as force_release does, so the chart takes the new
+# Kubemoot finals (stamp-crew.sh picks the final once it exists) and the crews Publish Release needs nothing by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'coach-crew/**'
+      - '.github/workflows/coach-crew-release.yaml'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: 'Force a release even if no conventional commits found'
+        required: false
+        default: 'false'
+        type: boolean
+  repository_dispatch:
+    types: [kubemoot-published]
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ${{ vars.REGISTRY }}
+  CHART_NAME: coach-crew
+  CHART_PATH: coach-crew
+
+jobs:
+  release:
+    runs-on: homelab-runners
+    permissions:
+      contents: write # pushes the release candidate tag
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No credential is stored; the release token is minted at the step that pushes.
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Calculate the release candidate version
+        id: version
+        uses: kubemoot/release-actions/release-candidate-version@899dec57c20fafcccae4120d20bfd88e454f0a0f # v0.12.2
+        with:
+          tag_prefix: "coach-crew-v"
+          change_path: "coach-crew"
+          force: ${{ inputs.force_release || github.event_name == 'repository_dispatch' }}
+
+      - name: Install Helm
+        if: steps.version.outputs.release_created == 'true'
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: 'v3.14.0'
+
+      # Git holds 0.0.0 for the chart version and for every Kubemoot image tag; the build
+      # stamps the candidate version and the newest Kubemoot candidate image tags (the final once it exists) into the
+      # chart it packages and never commits them.
+      - name: Stamp the chart version and the Kubemoot images
+        if: steps.version.outputs.release_created == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash .github/scripts/stamp-crew.sh "${CHART_PATH}" "${VERSION}"
+
+      - name: Package and push Helm chart
+        if: steps.version.outputs.release_created == 'true'
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          CHART_REGISTRY="oci://${{ env.REGISTRY }}/crews"
+
+          echo "Logging in to Harbor OCI registry..."
+          echo "${HARBOR_PASSWORD}" | helm registry login --insecure ${{ env.REGISTRY }} -u "${HARBOR_USERNAME}" --password-stdin
+
+          echo "Packaging ${CHART_NAME}..."
+          helm package "${CHART_PATH}"
+
+          echo "Pushing ${CHART_NAME} to ${CHART_REGISTRY}..."
+          helm push --insecure-skip-tls-verify "${CHART_NAME}-${VERSION}.tgz" "${CHART_REGISTRY}"
+
+      - name: Mint a release token
+        id: app-token
+        if: steps.version.outputs.release_created == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: crews
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Create and push tag
+        if: steps.version.outputs.release_created == 'true'
+        env:
+          GH_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if [ "${DRY_RUN:-false}" != true ]; then
+            if [ -z "${GH_APP_TOKEN:-}" ]; then
+              echo "::error::no release token: the mint step did not run" >&2
+              exit 1
+            fi
+            auth="$(printf 'x-access-token:%s' "${GH_APP_TOKEN}" | base64 -w0)"
+            echo "::add-mask::${auth}"
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+          fi
+          VERSION="${{ steps.version.outputs.version }}"
+          TAG="${CHART_NAME}-v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # The tag marks the commit this run built; nothing is committed back to main.
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists on remote"
+          else
+            git tag -a "$TAG" -m "Release candidate $TAG" "${GITHUB_SHA}"
+            git push origin "refs/tags/$TAG"
+          fi

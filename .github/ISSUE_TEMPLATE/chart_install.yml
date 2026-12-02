@@ -20,6 +20,8 @@ body:
       options:
         - homelab-pilot-crew
         - kubemoot-fitness-crew
+        - chat-crew
+        - coach-crew
         - Other
     validations:
       required: true

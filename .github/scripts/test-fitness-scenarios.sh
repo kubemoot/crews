@@ -31,8 +31,8 @@ scenario_files() {
   find "$1/fitness" -maxdepth 1 -type f \( -name '*.adl' -o -name '*.md' \) ! -name README.md -printf '%f\n' | sort
 }
 
-declare -A crew_names=([homelab-pilot-crew]=homelab-pilot [kubemoot-fitness-crew]=kubemoot-fitness [oguide-crew]=oguide)
-for chart in homelab-pilot-crew kubemoot-fitness-crew oguide-crew; do
+declare -A crew_names=([homelab-pilot-crew]=homelab-pilot [kubemoot-fitness-crew]=kubemoot-fitness [oguide-crew]=oguide [chat-crew]=chat [coach-crew]=coach)
+for chart in homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew; do
   crew="${crew_names[$chart]}"
   out="$(render "${repo}/${chart}")"
   maps="$(scenario_maps "$out")"
@@ -112,7 +112,7 @@ check "pilot smoke: a question that engages the compute agent" yes "$(grep -q '^
 check "pilot smoke: a second tool domain (Proxmox)" yes "$(grep -q '^proxmox-' <<<"$smoke" && echo yes || echo no)"
 check "pilot smoke: a Prometheus question" yes "$(grep -q '^obs-' <<<"$smoke" && echo yes || echo no)"
 check "pilot smoke: a question no specialist answers" yes "$(grep -q '^smoke-greeting$' <<<"$smoke" && echo yes || echo no)"
-for chart in kubemoot-fitness-crew oguide-crew; do
+for chart in kubemoot-fitness-crew oguide-crew chat-crew coach-crew; do
   words="$(tier_words "$(render "${repo}/${chart}")" | grep -vxE 'smoke|standard' || true)"
   check "${chart} TIERS labels use only smoke and standard" "" "$words"
 done
