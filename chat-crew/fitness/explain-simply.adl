@@ -1,0 +1,13 @@
+DESCRIPTION Conversation band, a request to explain simply gets plain words and an example, not jargon.
+
+DEFINE CONST QUESTION AS "Explain how a refrigerator keeps food cold, as simply as you can, like I am ten."
+DEFINE CONST MAX_DURATION AS 300 seconds
+TESTS answer
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+
+ASSERT(DEFER synthesis REFLECTS "The answer explains in everyday words that a refrigerator moves heat out of the inside and releases it at the back or bottom, so the inside gets cold. It is short, suits a ten-year-old, and uses a simple comparison or example (for example heat being carried out the way a sponge carries water). It does not rely on unexplained technical terms, and it states nothing false about how a refrigerator works.")

@@ -1,0 +1,30 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: experimenter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: tooler
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "experimenter") }}
+  type: chat
+  description: "Experimenter: runs one-variable experiments against a crew of this Moot through its door, repeats each variant, and records every run"
+  discussRole: tooler
+  work: gather
+  workspace:
+    access: write
+  capabilities: [tool-calling]
+  discussChannels:
+    - coaching
+    - general
+  triageSummary: "Runs a question, and variants of it that differ in exactly one thing, against a crew through the Moot's door, repeated, and records each run and its counts."
+  promptRefs: [discussion-protocol, experimenter-system]
+  enabledTools: [list_crews, ask, get_answer{{ if .Values.mcpServers.codeSandbox.enabled }}, execute_code, validate_code{{ end }}]
+  maxTokens: 4096
+  think: false
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+        value: "300s"

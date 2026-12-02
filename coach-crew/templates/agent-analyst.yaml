@@ -1,0 +1,30 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: analyst
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: analyst
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "analyst") }}
+  type: chat
+  description: "Analyst: reads the conversations and scores of the experiments, clusters the failures into hypotheses, and checks every figure against the recorded runs"
+  discussRole: analyst
+  work: fact-check
+  workspace:
+    access: read
+  capabilities: [tool-calling, reasoning]
+  discussChannels:
+    - coaching
+    - general
+  triageSummary: "Reads the discussion traces and scores of the runs, clusters failures into hypotheses, and checks each count and significance against the recorded runs."
+  promptRefs: [discussion-protocol, analyst-system]
+  enabledTools: [export_conversation, workspace_head, workspace_tail, workspace_grep, workspace_query{{ if .Values.mcpServers.codeSandbox.enabled }}, execute_code, validate_code{{ end }}]
+  maxTokens: 4096
+  think: true
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+        value: "300s"

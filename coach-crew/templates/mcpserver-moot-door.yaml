@@ -1,0 +1,24 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPServer
+metadata:
+  name: moot-door-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "moot-door-mcp") }}
+  description: "The door of this Moot as an MCP server: lists the crews of the Moot, asks one a question, and collects its answer and its conversation. It is how the coach reaches the crews it measures."
+  # The Kubemoot crew liaison (kubemoot/crew-liaison) is the standing MCP server for a Moot's
+  # door: list_crews, ask, get_answer (a ticket, polled until the crew settles) and
+  # export_conversation. No deployment is created; the gateway calls the endpoint. The chart
+  # names the Secret that holds the caller's credential and never holds one.
+  externalEndpoint: {{ required "mootDoor.endpoint is required" .Values.mootDoor.endpoint | quote }}
+  transport: http
+  capabilities:
+    - crew-door
+  registry:
+    enabled: true
+    categories:
+      - moot
+    {{- with .Values.mootDoor.auth.secretName }}
+    authSecretRef: {{ . | quote }}
+    {{- end }}

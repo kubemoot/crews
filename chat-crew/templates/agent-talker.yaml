@@ -1,0 +1,28 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: talker
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: specialist
+spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "talker") }}
+  type: chat
+  description: "Talker: holds the conversation, answers general questions from what it knows, and picks up what was said earlier in the conversation"
+  work: answer
+  discussChannels:
+    - general
+  triageSummary: "Answers general questions and follow-ups in plain conversation, using the earlier turns of the conversation."
+  promptRefs: [discussion-protocol, talker-system]
+  temperature: "0.4"
+  maxTokens: 1024
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      - name: KUBEMOOT_DISCUSS_SPECIALIST
+        value: "true"
+      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+        value: "300s"

@@ -1,0 +1,22 @@
+The coach crew "{{ .Values.crew.name }}" is installed in {{ .Release.Namespace }} at autonomy level {{ .Values.autonomy.level }}: it changes only its own
+experiment settings and the questions it asks, and recommends everything else to people.
+
+It renders no Moot and no access fields. A Moot holds the door, and the coach reaches the other crews of
+its Moot through that door. Apply the Moot (the manifest is in the README, "The Moot for this crew"):
+
+  apiVersion: kubemoot.ai/v1alpha1
+  kind: Moot
+  metadata: {name: moot, namespace: {{ .Release.Namespace }}}
+  spec:
+    door:
+      access: {tokenReview: true, allowAnonymous: false}
+
+The coach asks through the MCP server moot-door-mcp, which calls {{ .Values.mootDoor.endpoint }}.
+{{- if .Values.mootDoor.auth.secretName }}
+Create the Secret {{ .Values.mootDoor.auth.secretName }} in {{ .Release.Namespace }} with the credential the door expects of the coach, under the key
+bearer-token. The chart never holds one.
+{{- end }}
+
+Install the crews the coach should measure (for example chat-crew) in the same namespace. The coach has no
+record store for its recommendations yet: they are in each reply and in the discussion workspace, which
+Kubemoot keeps for 48 hours. See the README, "What the coach still needs from Kubemoot".

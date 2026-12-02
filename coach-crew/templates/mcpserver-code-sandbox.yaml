@@ -1,0 +1,47 @@
+{{- if .Values.mcpServers.codeSandbox.enabled }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPServer
+metadata:
+  name: code-sandbox-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "code-sandbox-mcp") }}
+  description: "Runs a short bash or Python program an agent writes, inside an isolated pod with a time limit and capped output, and returns stdout, stderr, and the exit code. Here it does the counting and the statistics (counts, rates, Fisher's exact test) so no figure comes from a model's head."
+  # Kubemoot code-sandbox: the agent writes a short program, the server runs it inside THIS pod
+  # (no stdin, a time limit that kills the process group, capped output). The coach uses it for
+  # the arithmetic of its experiments. Tools: execute_code and validate_code. Pure stdio: the
+  # operator adds the bridge sidecar (port is the bridge's TCP port); the bridge runs in exec
+  # mode, so the start command is the image's Paketo launcher, which starts the server under tini.
+  image: {{ include "coach-crew.image" (dict "root" $ "image" .Values.mcpServers.codeSandbox.image) | quote }}
+  transport: stdio
+  command:
+    - "/cnb/process/web"
+  port: 3000
+  replicas: 1
+  # The pod runs as 1000:1000 whatever user the image sets (1000 is the workspace-access
+  # materializer's user). The operator keeps drop-ALL capabilities, no privilege escalation and
+  # the RuntimeDefault seccomp profile around these.
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+  {{- with .Values.mcpServers.codeSandbox.runtimeClassName }}
+  runtimeClassName: {{ . | quote }}
+  {{- end }}
+  # No cluster credentials: the pod computes only, and the chart denies its egress.
+  env:
+    # Below the gateway's 30 s tool-call timeout, so a program that runs too long comes back as
+    # the sandbox's own "stopped" result, not a gateway error.
+    - name: EXECUTION_TIMEOUT
+      value: "25"
+  capabilities:
+    - compute
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+{{- end }}

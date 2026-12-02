@@ -1,0 +1,54 @@
+{{/*
+CrewSchedulingPolicy for the coach.
+
+The crew ships no Model objects and names no model server. The cluster owner's model catalog
+supplies the models, and the scheduler matches these rules against the catalog's labels. No
+Agent names a model or a size; each declares its kind of work (spec.work) and its capabilities.
+- Every phase requires capability/tool-calling: the specialists call the door, the sandbox and
+  the workspace. The coordinator and the analyst also declare reasoning.
+- qualityBias leans the reasoning agents to the larger model and the tool callers to the middle.
+- triage is a short classification call: measured speed ranks the candidates (preferFaster).
+- scheduling.requireLabels narrows every phase to catalog entries carrying a label of the
+  cluster owner's.
+- A coach run is a measurement or a probe, not an answer a person waits for: set
+  crew.placementPolicy and the Moot's pool policy so its calls run behind the crews people use.
+
+See the Kubemoot scheduler documentation, sections "Quality bias" and "Selecting from the
+model catalog".
+*/}}
+{{- $labels := dict "capability/tool-calling" "true" }}
+{{- range $key, $value := .Values.scheduling.requireLabels }}
+{{- if ne $key "capability/tool-calling" }}
+{{- $_ := set $labels $key (toString $value) }}
+{{- end }}
+{{- end }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: CrewSchedulingPolicy
+metadata:
+  name: {{ .Values.crew.name }}-scheduling
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "coach-crew.labels" . | nindent 4 }}
+spec:
+  crewRef: {{ .Values.crew.name | quote }}
+  archetypeRef: consent-3
+  {{- with .Values.crew.placementPolicy }}
+  placementPolicy: {{ . | quote }}
+  {{- end }}
+  # Strings, because the CRD field is map[string]string.
+  qualityBias:
+    reasoning: "0.7"
+    tool-calling: "0.5"
+    default: "0.5"
+  rules:
+    {{- range $phase := list "mulling" "synthesis" }}
+    - phase: {{ $phase }}
+      require:
+        matchLabels:
+          {{- toYaml $labels | nindent 10 }}
+    {{- end }}
+    - phase: triage
+      require:
+        matchLabels:
+          {{- toYaml $labels | nindent 10 }}
+      preferFaster: 50

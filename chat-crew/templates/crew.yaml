@@ -1,0 +1,15 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Crew
+metadata:
+  name: {{ .Values.crew.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+  annotations:
+    kubemoot.ai/manage-namespace: "true"
+spec:
+  description: {{ .Values.crew.description | quote }}
+  discussion:
+    enabled: {{ .Values.crew.discussion.enabled }}
+  # No access, identity or network fields: the Moot this crew runs in holds the door (see
+  # "The Moot for this crew" in the README).

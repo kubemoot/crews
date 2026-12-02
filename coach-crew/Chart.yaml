@@ -1,0 +1,12 @@
+apiVersion: v2
+name: coach-crew
+description: "The coach: a crew that scouts and invents questions, runs one-variable experiments against other crews in its Moot, analyzes the results, red-teams Kubemoot, and recommends improvements to people."
+type: application
+version: 0.0.0
+appVersion: 0.0.0
+home: https://github.com/kubemoot/crews
+sources:
+  - https://github.com/kubemoot/crews/tree/main/coach-crew
+maintainers:
+  - name: Kubemoot maintainers
+    email: moot@kubemoot.org

@@ -1,0 +1,91 @@
+global:
+  # Registry prefix for the Kubemoot images this chart pins (code-sandbox:<tag> becomes
+  # <imageRegistry>/code-sandbox:<tag>). An image value that already contains a "/" is used as
+  # written. The 0.0.0 tag is stamped at build with Kubemoot's latest code-sandbox version.
+  imageRegistry: ghcr.io/kubemoot
+
+crew:
+  name: coach
+  description: "The coach: scouts and invents questions for the crews in its Moot, runs one-variable experiments against them through the Moot's door, analyzes the results and the discussion traces, red-teams Kubemoot, and recommends improvements to people"
+  discussion:
+    enabled: true
+  # How Kubemoot places this crew's model calls: algorithm, learned, or shadow. Empty inherits
+  # the cluster default (KubemootConfig).
+  placementPolicy: ""
+
+# Autonomy. Level 1: the coach may change only its own experiment settings and the questions it
+# asks, and it recommends everything else to people. It never edits another crew. The level is
+# stated to the agents in their prompts; it is not a permission. What the coach can reach is
+# what its tools and its Moot's door allow, so a crew stays out of its reach by the Moot's
+# access settings (crews may narrow who may ask them), not by this value.
+autonomy:
+  level: 1
+
+# The Moot's door as an MCP server: the Kubemoot crew liaison, which serves list_crews, ask,
+# get_answer and export_conversation. The coach asks the other crews of its Moot through it.
+mootDoor:
+  # Where the liaison's /mcp endpoint is reached from this namespace. Set it to the install's
+  # door (the operator chart's liaison Service, or a Moot door that serves MCP).
+  endpoint: "http://crew-liaison.kubemoot-system.svc.cluster.local/mcp"
+  auth:
+    # A Secret in this namespace holding the credential the door expects of the coach, under the
+    # key "bearer-token" (the door checks it as the Moot's access settings say). The chart names
+    # the Secret and never holds a credential. Empty sends none, for a door that allows it.
+    secretName: coach-door-token
+
+# The crew's models are chosen from the cluster's model catalog by what each agent declares
+# (spec.work, capabilities) and never named. See the README.
+scheduling:
+  # Extra labels every phase requires, added to capability/tool-calling (a label on the Model,
+  # for example kubemoot.ai/coach: "true").
+  requireLabels: {}
+
+# NATS JetStream that carries the discussion and the workspace.
+nats:
+  url: "nats://nats.nats.svc.cluster.local:4222"
+
+# MCP gateway the specialists call their tools through. It registers this release's MCPServers.
+mcpGateway:
+  name: coach-gateway
+  port: 8080
+  replicas: 1
+  # The Kubemoot gateway's JVM needs about 608Mi; 768Mi leaves headroom.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+# Pull secrets for the gateway, for a cluster that mirrors the Kubemoot images in a private registry.
+imagePullSecrets: []
+
+mcpServers:
+  codeSandbox:
+    enabled: true
+    # Kubemoot code-sandbox: runs the bash or Python an agent writes with no stdin, a time limit
+    # and capped output. The experimenter and the analyst do their counting and statistics
+    # (rates, Fisher's exact test) in it. The pod holds no credentials and the chart denies its egress.
+    image: "code-sandbox:0.0.0"
+    # The RuntimeClass to run the sandbox pod under, for example gvisor. Empty is the cluster default.
+    runtimeClassName: ""
+  workspace:
+    # The workspace-access MCP server, which reads slices of the discussion's stored results.
+    queryMemory: "128MB"
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "256Mi"
+      limits:
+        memory: "512Mi"
+
+# Outbound network access per workload. Each map is keyed by the rendered name of an MCPServer
+# (mcpServers) or an Agent (agents); the value is copied verbatim into that resource's
+# spec.egress. Empty renders no spec.egress. agentsDefault, when set (an empty map {} included),
+# becomes spec.egress on every Agent that has no entry of its own under agents; MCP servers never
+# take it.
+egress:
+  # agentsDefault: {}
+  mcpServers: {}
+  agents: {}

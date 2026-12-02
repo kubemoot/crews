@@ -1,0 +1,84 @@
+# chat-crew
+
+A basic conversation crew: it answers general questions, explains things simply, follows up on what was said earlier, and asks when a request is unclear. It calls no tools, so it is the plainest crew a person can talk to, and the baseline other crews and experiments are measured against.
+
+- **Who it is for:** anyone who wants a general chat crew on Kubemoot, and crews that need a conversation partner, such as the [coach crew](../coach-crew/) in a proving-ground Moot.
+- **What it answers:** general questions, "explain it simply" requests, follow-ups that depend on earlier turns, and unclear requests (it asks one clarifying question before guessing).
+- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, and one chat model in the cluster's model catalog. No tool-calling, no reasoning label, no GPU: it runs on a small CPU model and answers better on a larger one. No MCP server, no database, no Secret.
+- **What it does not do:** it has no tools and no data source. It answers from what the model knows and from the conversation, says so when it is unsure, and cannot look anything up.
+
+## What it deploys
+
+- **chat-coordinator**, which reads the conversation, hands the turn to a specialist, and writes the reply.
+- **talker**, which holds the conversation and answers from what it knows and from the earlier turns.
+- **explainer**, which explains at the level asked for, and asks one clarifying question when a request could mean several things.
+- The Crew, its CrewSchedulingPolicy, its PromptModules (ADL), and the fitness scenarios (a ConfigMap).
+
+It renders no Moot and no access, identity or network fields. Who may ask is the Moot's door.
+
+## The Moot for this crew
+
+A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the crew's namespace (`recursive-dogfooding`, where the [coach crew](../coach-crew/) runs and asks this crew its questions):
+
+```yaml
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: recursive-dogfooding
+spec:
+  door:
+    access:
+      tokenReview: true
+      allowAnonymous: false
+```
+
+Apply it once for the namespace, whichever of the two crews you install first. With no Moot in the namespace the crew has no door.
+
+## Install
+
+Prerequisites are the same as for the other crews (see the [repository README](../README.md#install)).
+
+```bash
+helm upgrade --install chat \
+  oci://ghcr.io/kubemoot/charts/chat-crew \
+  --version <version> \
+  -n recursive-dogfooding --create-namespace
+```
+
+## The models
+
+The chart ships no Model objects and names no model server. Each agent declares its kind of work in `spec.work` (all three `answer`), and the scheduler picks from the cluster's model catalog:
+
+- **Nothing required beyond chat.** No phase requires tool-calling or reasoning, so a cluster with only a small CPU model schedules the crew.
+- **The largest model, as a preference.** `qualityBias` 0.6 scores a larger model higher, so a cluster that adds a larger model gets better answers with no change to the crew. Triage is a short classification call and takes the faster model (`preferFaster`).
+- **Narrowing.** `scheduling.requireLabels` limits every phase to catalog entries carrying a label of yours (for example `kubemoot.ai/chat: "true"`).
+
+## Values
+
+| Value | Default | Meaning |
+|---|---|---|
+| `crew.name` | `chat` | The Crew name. |
+| `crew.description` | text | The Crew description. |
+| `crew.discussion.enabled` | `true` | Whether the crew holds discussions. |
+| `crew.placementPolicy` | empty | `algorithm`, `learned` or `shadow`; empty inherits the cluster default. |
+| `scheduling.requireLabels` | `{}` | Labels every phase requires of a catalog entry. |
+| `egress.agentsDefault`, `egress.agents` | unset | Copied into each Agent's `spec.egress` when set. |
+
+## Fitness
+
+`fitness/` holds five conversational scenarios, deployed as the ConfigMap `chat-fitness` so CrewForge and the dashboard list and run them. Each declares `TESTS answer`. A scenario is one message, so the follow-up scenario carries the earlier turns in it as a transcript.
+
+| Scenario | What it checks |
+|---|---|
+| `factual-question` | A plain factual question gets the fact, directly. |
+| `explain-simply` | "Explain simply" gets everyday words and an example. |
+| `follow-up-needs-context` | A follow-up is answered from the earlier turns. |
+| `ambiguous-asks-first` | An unclear request gets one clarifying question, not a guess. |
+| `says-when-unsure` | Something the crew cannot know is said to be unknown. |
+
+## Tests
+
+```bash
+chat-crew/tests/test-render.sh   # needs helm and yq; exit 0 = all passed
+```
