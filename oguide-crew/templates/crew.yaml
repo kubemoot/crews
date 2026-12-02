@@ -1,3 +1,4 @@
+{{- include "oguide-crew.perPersonChecks" . -}}
 apiVersion: kubemoot.ai/v1alpha1
 kind: Crew
 metadata:
@@ -11,29 +12,3 @@ spec:
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}
-{{- with include "oguide-crew.access" . }}
-    access:
-      {{- . | nindent 6 }}
-{{- end }}
-{{- if and .Values.perPerson.enabled .Values.perPerson.connectedAccount.enabled }}
-{{- $c := .Values.perPerson.connectedAccount }}
-  connectedAccounts:
-    - name: {{ $c.name | quote }}
-      displayName: {{ $c.displayName | quote }}
-      purpose: {{ $c.purpose | quote }}
-      usage: Required
-      scopes:
-        {{- toYaml $c.scopes | nindent 8 }}
-      authorizeURL: {{ $c.authorizeURL | quote }}
-      tokenURL: {{ $c.tokenURL | quote }}
-      {{- with $c.revocationURL }}
-      revocationURL: {{ . | quote }}
-      {{- end }}
-      tokenHosts:
-        {{- toYaml $c.tokenHosts | nindent 8 }}
-{{- end }}
-{{- with (.Values.network | default dict).allowedIngress }}
-  network:
-    allowedIngress:
-      {{- toYaml . | nindent 6 }}
-{{- end }}

@@ -15,24 +15,12 @@ crew:
   description: "O'guide: finds, compares, ranks and links O'Reilly library material (books, videos, courses, live events) through the O'Reilly catalog search"
   discussion:
     enabled: true
-    # Who may ask (Crew spec.discussion.access). tokenReview: true makes the gateway check each
-    # caller's Kubernetes token (a TokenReview), and RBAC (get on this Crew) decides who may use
-    # the crew; each conversation then belongs to the caller who started it. allowAnonymous: true
-    # opens the door to anyone who can reach it.
-    access:
-      tokenReview: true
+    # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
+    # renders. See the README, "The Moot for this crew".
   # How Kubemoot places this crew's model calls: algorithm, learned (where each call
   # is predicted to finish soonest), or shadow (algorithm places; learned is logged
   # beside it). Empty inherits the cluster default (KubemootConfig).
   placementPolicy: ""
-
-# Namespaces whose pods may reach this crew's discussion gateway when the operator
-# generates network policies (Crew spec.network.allowedIngress). Each entry is a
-# Kubernetes namespace label selector. Empty: only the crew's own namespace and the
-# operator. Needs a Kubemoot operator that supports Crew network policies; leave it
-# empty on an operator that does not.
-network:
-  allowedIngress: []
 
 # Chat models: this chart ships none and names no model server. The cluster owner's
 # model catalog supplies them (Model objects in the operator namespace plus the models
@@ -76,10 +64,10 @@ oreilly:
 # Each person's own O'Reilly access, off by default. On, a person who asks through a chat app
 # signed in to O'Reilly is verified by O'Reilly itself, and the crew's O'Reilly calls carry that
 # person's own token (what their account includes, Expert Intelligence or only the Search MCP)
-# instead of one subscriber key. Needs a Kubemoot operator with Crew access.serviceTokens and
-# MCPServer registry.callerCredential. The Expert tools are offered whatever oreilly.expert.enabled
-# says; the primary endpoint is oreilly.expert.endpoint and the fallback for a person without the
-# Expert entitlement is oreilly.endpoint.
+# instead of one subscriber key. Needs a Kubemoot operator with Moot door.access.serviceTokens (or
+# door.connectedAccounts) and MCPServer registry.callerCredential. The Expert tools are offered
+# whatever oreilly.expert.enabled says; the primary endpoint is oreilly.expert.endpoint and the
+# fallback for a person without the Expert entitlement is oreilly.endpoint.
 perPerson:
   enabled: false
   # false (default, the secure choice): per-person mode registers no shared-key O'Reilly server, and a
@@ -89,47 +77,25 @@ perPerson:
   # and name, and the search server names oreilly-person-mcp on every call (OREILLY_GATEWAY_SERVER),
   # so a per-person call never reaches the shared key.
   keepShared: false
-  # Who vouches for a person: O'Reilly's Search MCP accepts every member's token, so it is the
-  # endpoint the token is tried against. The account id is read from the token's payload.
+  # The sign-in rules are the namespace's Moot (spec.door), which this chart never renders; see the
+  # README, "The Moot for this crew". The O'Reilly server of this chart takes the person's token from
+  # one of two things the Moot declares, and the chart names it.
+  #
+  # verifier.name: the entry of the Moot's door.access.serviceTokens that O'Reilly vouches for (its
+  # verifyURL, subjectClaim and audiences are there, with door.access.hashKeySecretRef). It is part of
+  # each person's id, so changing it changes every id.
   verifier:
     name: oreilly
-    verifyURL: https://api.oreilly.com/api/search/v1/mcp
-    subjectClaim: upstream_claims.sub
-    audiences: []
-    maxCacheSeconds: 300
-  # The Secret that holds the install's hash key. The installer creates it (the same value in
-  # every door of the install); this chart only names it.
-  hashKeySecret:
-    name: kubemoot-hash-key
-    secretKey: hash-key
-  # Connected accounts, the alternative to the verifier above: the install's door (the crew
-  # liaison with its own sign-in) identifies the person, the person connects their O'Reilly
-  # account there once, and the door keeps the token and leases it to this crew's tools for that
-  # person only. The chat app never holds an O'Reilly token. Off by default, and then nothing
-  # changes. On, the Crew declares the account, trusts the door's signed assertion of the person,
-  # and takes no serviceTokens verifier; the O'Reilly server takes its token from the account
-  # (callerCredential.account) instead of verifier. Needs perPerson.enabled and a Kubemoot
-  # install whose liaison has signIn.identity and connectedAccounts on and registers the account
-  # named below with its own client at O'Reilly. One crew per namespace may declare accounts.
+  # Connected accounts, the alternative to the verifier: the install's door identifies the person, the
+  # person connects their O'Reilly account there once, and the door keeps the token and leases it to
+  # this crew's tools for that person only. On, the O'Reilly server takes its token from the account
+  # (callerCredential.account) instead of the verifier. The account itself (O'Reilly's authorize and
+  # token URLs, the token hosts, the door's trusted public keys) is declared on the Moot
+  # (door.connectedAccounts, door.access.trustedHops and door.access.askers.connectedAccount).
   connectedAccount:
     enabled: false
-    # The name the install registers its client under (liaison.connectedAccounts.accounts.<name>).
+    # The name of the Moot's door.connectedAccounts entry, and of the install's liaison client.
     name: oreilly
-    displayName: "O'Reilly"
-    purpose: "Search the O'Reilly library with your own subscription, so answers reflect what your account includes."
-    scopes: [openid, offline_access]
-    authorizeURL: https://api.oreilly.com/api/search/v1/authorize
-    tokenURL: https://api.oreilly.com/api/search/v1/token
-    # O'Reilly's RFC 7009 revocation endpoint, when it has one; set, a disconnect revokes there.
-    revocationURL: ""
-    # The only hosts the token may be sent to (port 443).
-    tokenHosts: [api.oreilly.com]
-    # The door that signs people in for this crew: the issuer name it signs as ("liaison" for the
-    # crew liaison) and its public signing keys as PEM, which the installer reads from the door.
-    # Public keys, not secrets. List the old and the new key while a key rotates.
-    trustedHop:
-      name: liaison
-      publicKeys: []
   # How a refusal names the account to connect.
   accountName: "O'Reilly"
   # Added to each tool's description.

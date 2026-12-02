@@ -36,3 +36,17 @@ notes() {
   helm template t "$probe" --set ragSources.enabled=false --set vectorStore.host=db.test "$@" \
     | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
 }
+
+# The whole install notes (templates/NOTES.txt) of a render. The file is copied out of templates/
+# (which .Files cannot read) and run through tpl in a ConfigMap that helm template keeps.
+notes_full() {
+  local probe
+  probe="$(mktemp -d)"
+  trap 'rm -rf "$probe"' RETURN
+  cp -r "$chart/." "$probe/"
+  cp "$chart/templates/NOTES.txt" "$probe/notes-src.txt"
+  printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
+    '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
+  helm template t "$probe" --set ragSources.enabled=false --set vectorStore.host=db.test "$@" \
+    | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
+}

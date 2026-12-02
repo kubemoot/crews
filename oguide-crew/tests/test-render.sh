@@ -145,9 +145,9 @@ check "the Go engine fails the render on a tag" 1 \
 check "the Go engine fails the render on an empty image" 1 \
   "$(render_err --set mcpServers.search.engine=go --set mcpServers.search.go.image= | grep -c 'mcpServers.search.go.image is required' || true)"
 check "the Go engine passes the per-person switches the same way" "OREILLY_GATEWAY_URL,OREILLY_GATEWAY_SERVER,OREILLY_DEFAULT_TIMEZONE,OREILLY_EXPERT,OREILLY_PER_PERSON,OREILLY_ACCESS_NOTE" \
-  "$(go_render --set perPerson.enabled=true --set perPerson.hashKeySecret.name=h | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.env[].name' | paste -sd,)"
+  "$(go_render --set perPerson.enabled=true | yq -N 'select(.kind == "MCPServer" and .metadata.name == "search-mcp") | .spec.env[].name' | paste -sd,)"
 check "the Go engine keeps the relayed context with per-person access on" '{"callerCredential":{"mode":"Off","relayContext":true}}' \
-  "$(go_render --set perPerson.enabled=true --set perPerson.hashKeySecret.name=h | search '.spec.registry')"
+  "$(go_render --set perPerson.enabled=true | search '.spec.registry')"
 check "the Go engine turns Expert on the same way" '"true"' \
   "$(go_render --set oreilly.expert.enabled=true | search '.spec.env[] | select(.name == "OREILLY_EXPERT") | .value')"
 check "the Go engine keeps the smoke input" '"find_released"' "$(search '.spec.smokeInputs[0].name' <<<"$goout")"
@@ -430,27 +430,26 @@ check "the other Agents render the same with the goose seat on" "$(yq -N 'select
 check "the goose prompt names no raw search tool" 0 \
   "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "goose-curator-system") | .spec.content' <<<"$goose" | grep -cE 'search_oreilly_content|date_range|content_types|n_items|order_by|author_filter|get_current_time|advisory' || true)"
 
-# network.allowedIngress renders spec.network only when set, so a Crew still applies to a
-# Kubemoot whose CRD has no network field.
+# Who may ask is the namespace's Moot, which this chart never renders: no Crew field the operator
+# now refuses (spec.discussion.access, spec.discussion.identity, spec.connectedAccounts,
+# spec.network) and no Moot renders, whatever an old values file sets.
 crew_spec() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec'; }
-check "the default renders no network key" "false" "$(crew_spec | yq -p=json 'has("network")')"
-check "an empty allowedIngress renders no network key" "false" "$(crew_spec --set-json 'network.allowedIngress=[]' | yq -p=json 'has("network")')"
-check "one allowedIngress selector renders exactly" \
-  '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}}]}' \
-  "$(crew_spec --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot' | yq -p=json -o=json -I=0 '.network')"
-two="$(crew_spec -f - <<'VALUES' | yq -p=json -o=json -I=0 '.network'
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: homelab-pilot
-    - matchExpressions:
-        - key: team
-          operator: In
-          values: [web, edge]
-VALUES
-)"
-check "two allowedIngress selectors render exactly, in order" \
-  '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}},{"matchExpressions":[{"key":"team","operator":"In","values":["web","edge"]}]}]}' "$two"
+refused='(.discussion.access, .discussion.identity, .connectedAccounts, .network)'
+stale_moot=(--set crew.discussion.access.allowAnonymous=true
+  --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot'
+  --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true)
+check "the Crew's spec holds only the description and the discussion switch" "description,discussion" \
+  "$(crew_spec | yq -p=json 'keys | sort | join(",")')"
+check "the Crew's discussion holds only enabled" '{"enabled":true}' "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')"
+check "no refused Crew field renders by default" "0" "$(crew_spec | yq -p=json "[$refused | select(. != null)] | length")"
+check "no refused Crew field renders with per-person access, connected accounts and old values set" "0" \
+  "$(crew_spec "${stale_moot[@]}" | yq -p=json "[$refused | select(. != null)] | length")"
+check "no Moot renders, whatever is set" "0" \
+  "$(render "${stale_moot[@]}" | yq -N 'select(.kind == "Moot") | .metadata.name' | grep -c . || true)"
+check "no rendering names a serviceTokens verifier, a hash key reference or trustedHops" 0 \
+  "$(render --set perPerson.enabled=true "${stale_moot[@]}" | grep -cE 'serviceTokens|hashKeySecretRef|trustedHops|tokenReview|allowedIngress' || true)"
+check "values.yaml no longer holds the refused settings" "null|null|null|null" \
+  "$(yq '.crew.discussion.access' "${chart}/values.yaml")|$(yq '.network' "${chart}/values.yaml")|$(yq '.perPerson.hashKeySecret' "${chart}/values.yaml")|$(yq '.perPerson.connectedAccount.trustedHop' "${chart}/values.yaml")"
 
 egress_fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 # egress.mcpServers.<name> and egress.agents.<name> copy a map verbatim into that resource's
@@ -567,13 +566,40 @@ off="$(render --set mcpServers.codeSandbox.enabled=false)"
 check "with the sandbox off: no server, no policy, no execute_code" "0|0|0" \
   "$(yq -N 'select(.metadata.name == "code-sandbox-mcp" or .metadata.name == "code-sandbox-egress") | .metadata.name' <<<"$off" | grep -c . || true)|$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$off" | grep -cx execute_code || true)|$(yq -N 'select(.kind == "NetworkPolicy") | .metadata.name' <<<"$off" | grep -c . || true)"
 
-# Who may ask: tokenReview by default; the access block renders as given.
-crewspec() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | .spec.discussion.access"; }
-check "the crew states tokenReview by default" '{"tokenReview":true}' "$(crewspec <<<"$out")"
-check "allowAnonymous true renders when set" '{"allowAnonymous":true,"tokenReview":true}' \
-  "$(render --set crew.discussion.access.allowAnonymous=true | crewspec)"
-check "the access value renders" '{"allowAnonymous":false,"tokenReview":true}' \
-  "$(render --set crew.discussion.access.tokenReview=true --set crew.discussion.access.allowAnonymous=false | crewspec)"
+# Who may ask: the namespace's Moot, not the chart. The install notes tell the installer to apply it, and
+# the README carries the manifests.
+crewspec() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | .spec"; }
+full_notes() {
+  local probe
+  probe="$(mktemp -d)"
+  cp -r "${chart}/." "$probe/"
+  cp "${chart}/templates/NOTES.txt" "$probe/notes-src.txt"
+  printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
+    '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
+  helm template t "$probe" -n crew-oguide "$@" | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
+  rm -rf "$probe"
+}
+notes_default="$(full_notes)"
+check "the install notes tell the installer to apply the Moot of the release namespace" "1|1" \
+  "$(grep -c 'MOOT: this chart does not render' <<<"$notes_default")|$(grep -c 'crew-oguide/moot' <<<"$notes_default")"
+check "the install notes name the verifier when per-person access is on" "1" \
+  "$(full_notes --set perPerson.enabled=true | grep -c 'verifier "oreilly" in serviceTokens')"
+check "the install notes name the connected account when it is on" "1" \
+  "$(full_notes --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true | grep -c 'connected account "oreilly"')"
+# moot_n N: the Nth yaml block of the README section "The Moot for this crew".
+moot_n() { awk -v n="$1" '/^## The Moot for this crew/{f=1;next} /^## /{f=0} f&&/^```yaml/{c++;g=(c==n);next} f&&/^```/{g=0} f&&g' "${chart}/README.md"; }
+check "the README has three Moot manifests, each a Moot named moot" "Moot moot|Moot moot|Moot moot" \
+  "$(moot_n 1 | yq '.kind + " " + .metadata.name')|$(moot_n 2 | yq '.kind + " " + .metadata.name')|$(moot_n 3 | yq '.kind + " " + .metadata.name')"
+check "the README default Moot requires a token, refuses anonymous callers and keeps the ingress rule" "true|false|my-web-namespace" \
+  "$(moot_n 1 | yq '.spec.door.access.tokenReview')|$(moot_n 1 | yq '.spec.door.access.allowAnonymous')|$(moot_n 1 | yq '.spec.door.network.allowedIngress[0].matchLabels["kubernetes.io/metadata.name"]')"
+check "the README per-person Moot holds the verifier and the hash key Secret" "oreilly|true|upstream_claims.sub|kubemoot-hash-key|hash-key" \
+  "$(moot_n 2 | yq '.spec.door.access.serviceTokens[0].name')|$(moot_n 2 | yq '.spec.door.access.serviceTokens[0].passToTools')|$(moot_n 2 | yq '.spec.door.access.serviceTokens[0].subjectClaim')|$(moot_n 2 | yq '.spec.door.access.hashKeySecretRef.name')|$(moot_n 2 | yq '.spec.door.access.hashKeySecretRef.key')"
+check "the README per-person Moot's verifier is the name the chart's per-person server uses" \
+  "$(yq '.perPerson.verifier.name' "${chart}/values.yaml")" "$(moot_n 2 | yq '.spec.door.access.serviceTokens[0].name')"
+check "the README connected-account Moot holds the account, the trusted door and the asker rule" "oreilly|Required|api.oreilly.com|liaison|oreilly" \
+  "$(moot_n 3 | yq '.spec.door.connectedAccounts[0].name')|$(moot_n 3 | yq '.spec.door.connectedAccounts[0].usage')|$(moot_n 3 | yq '.spec.door.connectedAccounts[0].tokenHosts[0]')|$(moot_n 3 | yq '.spec.door.access.trustedHops[0].name')|$(moot_n 3 | yq '.spec.door.access.askers.connectedAccount')"
+check "the README connected-account Moot's account is the name the chart's per-person server uses" \
+  "$(yq '.perPerson.connectedAccount.name' "${chart}/values.yaml")" "$(moot_n 3 | yq '.spec.door.access.askers.connectedAccount')"
 
 # Expert Intelligence: off by default. Off, no Expert tool, endpoint, scenario or prompt rule renders;
 # on, the gateway's O'Reilly server is the Expert MCP, the search server offers the Expert tools, the
@@ -635,21 +661,12 @@ personmcp() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.na
 mcpnames() { yq -N 'select(.kind == "MCPServer") | .metadata.name' <<<"$1" | sort | tr '\n' ' ' | sed 's/ $//'; }
 check "perPerson is off by default" false "$(yq '.perPerson.enabled' "${chart}/values.yaml")"
 check "perPerson keepShared defaults to false" false "$(yq '.perPerson.keepShared' "${chart}/values.yaml")"
-check "perPerson off: no per-person server, no serviceTokens, no hash key, no relay" 0 \
-  "$(grep -cE 'oreilly-person-mcp|serviceTokens|hashKeySecretRef|callerCredential|OREILLY_PER_PERSON|OREILLY_ACCESS_NOTE' <<<"$out" || true)"
+check "perPerson off: no per-person server, no relay" 0 \
+  "$(grep -cE 'oreilly-person-mcp|callerCredential|OREILLY_PER_PERSON|OREILLY_ACCESS_NOTE' <<<"$out" || true)"
 check "perPerson off: the same MCP servers as before" "code-sandbox-mcp oreilly-mcp search-mcp workspace-mcp" "$(mcpnames "$out")"
 check "perPerson off: the library-search tools are unchanged" "find_by_author,find_released,find_title" "$(lib_tools "$out")"
-check "perPerson on: the Crew keeps its other access settings and adds the verifier" \
-  '{"allowAnonymous":false,"hashKeySecretRef":{"key":"hash-key","name":"kubemoot-hash-key"},"serviceTokens":[{"maxCacheSeconds":300,"name":"oreilly","passToTools":true,"subjectClaim":"upstream_claims.sub","verifyMethod":"McpInitialize","verifyURL":"https://api.oreilly.com/api/search/v1/mcp"}],"tokenReview":true}' \
-  "$(render --set perPerson.enabled=true --set crew.discussion.access.tokenReview=true --set crew.discussion.access.allowAnonymous=false | crewspec)"
-check "perPerson on: the Crew names the hash key Secret only" '{"key":"hash-key","name":"kubemoot-hash-key"}' \
-  "$(crewspec <<<"$person" | yq -o=json -I=0 '.hashKeySecretRef')"
-check "perPerson on: the hash key Secret is a value" '"my-hash"' \
-  "$(render --set perPerson.enabled=true --set perPerson.hashKeySecret.name=my-hash | crewspec | yq -o=json -I=0 '.hashKeySecretRef.name')"
-check "perPerson on: the verifier passes the token to tools and tries the Search MCP" '"oreilly|true|McpInitialize|https://api.oreilly.com/api/search/v1/mcp|upstream_claims.sub"' \
-  "$(crewspec <<<"$person" | yq '.serviceTokens[0] | [.name, .passToTools, .verifyMethod, .verifyURL, .subjectClaim] | join("|")' -o=json)"
-check "perPerson on: audiences render only when set" "null|[\"a\"]" \
-  "$(crewspec <<<"$person" | yq -o=json -I=0 '.serviceTokens[0].audiences')|$(render --set perPerson.enabled=true --set 'perPerson.verifier.audiences={a}' | crewspec | yq -o=json -I=0 '.serviceTokens[0].audiences')"
+check "perPerson on: the Crew carries no access, verifier or hash key (the Moot does)" "description,discussion" \
+  "$(crewspec <<<"$person" | yq -p=json 'keys | sort | join(",")')"
 check "perPerson on: one O'Reilly server renders, the per-person one, and no shared-key server" \
   "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp" "$(mcpnames "$person")"
 check "perPerson on: nothing renders the shared-key server's name" 0 "$(grep -c 'name: oreilly-mcp$' <<<"$person" || true)"
@@ -699,8 +716,6 @@ check "perPerson on (default): the search server declares no smoke input (no per
   "$(search '.spec.smokeInputs' <<<"$person")"
 check "perPerson on, keepShared true: the search server keeps its smoke input" 1 \
   "$(search '.spec.smokeInputs | length' <<<"$person_both")"
-check "perPerson on: a missing hash key Secret name fails the render" 1 \
-  "$(render_err --set perPerson.enabled=true --set perPerson.hashKeySecret.name= | grep -c 'perPerson.hashKeySecret.name is required' || true)"
 check "perPerson on: the chart lints" 0 "$(helm lint "$chart" --set perPerson.enabled=true >/dev/null 2>&1; echo $?)"
 check "perPerson on, keepShared true: the chart lints" 0 "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.keepShared=true >/dev/null 2>&1; echo $?)"
 check "the README documents each person's own access and its values" "1|1|1" \
@@ -721,26 +736,22 @@ check "the README says the three expert scenarios are in fitness/expert" "$(find
 
 # Connected accounts (perPerson.connectedAccount): the install's door identifies the person and holds
 # their O'Reilly token; off by default and then the verifier path above is unchanged.
-hopkeys='perPerson.connectedAccount.trustedHop.publicKeys=["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]'
-acct="$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys")"
+acct="$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true)"
 crewfield() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | $1"; }
 check "connectedAccount is off by default" false "$(yq '.perPerson.connectedAccount.enabled' "${chart}/values.yaml")"
-check "connectedAccount off: the verifier path renders as before, with no account" "oreilly||"   "$(crewspec <<<"$person" | yq '.serviceTokens[0].name')|$(crewfield '.spec.connectedAccounts' <<<"$person" | grep -v '^null$' || true)|$(personmcp '.spec.registry.callerCredential.account' <<<"$person" | grep -v '^null$' || true)"
-check "connectedAccount on: the Crew declares one O'Reilly account, required" '"oreilly|O'"'"'Reilly|Required"'   "$(crewfield '.spec.connectedAccounts[0] | .name + "|" + .displayName + "|" + .usage' <<<"$acct")"
-check "connectedAccount on: the account's endpoints and token hosts are O'Reilly's and https"   '"https://api.oreilly.com/api/search/v1/authorize|https://api.oreilly.com/api/search/v1/token|api.oreilly.com"'   "$(crewfield '.spec.connectedAccounts[0] | .authorizeURL + "|" + .tokenURL + "|" + (.tokenHosts | join(","))' <<<"$acct")"
-check "connectedAccount on: no revocation endpoint renders unless set" "null|\"https://r.example.test/revoke\""   "$(crewfield '.spec.connectedAccounts[0].revocationURL' <<<"$acct")|$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.revocationURL=https://r.example.test/revoke | crewfield '.spec.connectedAccounts[0].revocationURL')"
-check "connectedAccount on: the Crew trusts the door and admits the people who connected the account, with no verifier"   '{"askers":{"connectedAccount":"oreilly"},"hashKeySecretRef":{"key":"hash-key","name":"kubemoot-hash-key"},"tokenReview":true,"trustedHops":[{"name":"liaison","publicKeys":["-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"]}]}'   "$(crewspec <<<"$acct")"
+check "connectedAccount off: the per-person server names the verifier and no account" "oreilly|null" \
+  "$(personmcp '.spec.registry.callerCredential.verifier' <<<"$person" | tr -d '"')|$(personmcp '.spec.registry.callerCredential.account' <<<"$person")"
+check "connectedAccount on: the Crew declares no account and no trusted door (the Moot does)" "description,discussion" \
+  "$(crewspec <<<"$acct" | yq -p=json 'keys | sort | join(",")')"
 check "connectedAccount on: the O'Reilly server takes its token from the account, not a verifier" '"Required|oreilly|none"'   "$(personmcp '.spec.registry.callerCredential | .mode + "|" + .account + "|" + (.verifier // "none")' <<<"$acct")"
 check "connectedAccount on: the shared key is still not registered and the 403 fallback stays" "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp|1"   "$(mcpnames "$acct")|$(personmcp '.spec.registry.callerCredential.onForbidden | length' <<<"$acct")"
-check "connectedAccount on: the account name is a value that the Crew and the server share" '"lib|lib|lib"'   "$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" --set perPerson.connectedAccount.name=lib \
-     | { t="$(cat)"; echo "\"$(crewfield '.spec.connectedAccounts[0].name' <<<"$t" | tr -d '"')|$(crewspec <<<"$t" | yq '.askers.connectedAccount')|$(personmcp '.spec.registry.callerCredential.account' <<<"$t" | tr -d '"')\""; })"
+check "connectedAccount on: the account name is a value the server takes" '"lib"' \
+  "$(render --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set perPerson.connectedAccount.name=lib | personmcp '.spec.registry.callerCredential.account')"
 check "connectedAccount on: no token or key is rendered" 0 "$(grep -cE 'PLANTED|client[_-]?secret' <<<"$acct" || true)"
-check "connectedAccount on without the door's public keys fails the render" 1 \
-  "$(render_err --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true | grep -c 'trustedHop.publicKeys is required' || true)"
 check "connectedAccount without perPerson fails the render" 1 \
-  "$(render_err --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" | grep -c 'needs perPerson.enabled' || true)"
+  "$(render_err --set perPerson.connectedAccount.enabled=true | grep -c 'needs perPerson.enabled' || true)"
 check "connectedAccount on: the chart lints" 0 \
-  "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true --set-json "$hopkeys" >/dev/null 2>&1; echo $?)"
+  "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true >/dev/null 2>&1; echo $?)"
 check "the README documents connected accounts and their values" "1|1" \
   "$(grep -c '^### Connected accounts' "${chart}/README.md")|$(grep -cF '| `perPerson.connectedAccount.enabled` | `false` |' "${chart}/README.md")"
 

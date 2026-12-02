@@ -15,3 +15,7 @@ server and the tool, and the search server names the per-person server on every 
 call never reaches the shared key. A call with no person (fitness, kmctl) is still refused by the
 per-person server.
 {{- end }}
+
+MOOT: this chart does not render the namespace's Moot, and a Crew can no longer set who may ask, its
+sign-in, connected accounts or network rules. Apply the Moot ({{ .Release.Namespace }}/moot) once for the
+namespace with spec.door.access{{ if .Values.perPerson.enabled }} (the O'Reilly {{ if .Values.perPerson.connectedAccount.enabled }}connected account "{{ .Values.perPerson.connectedAccount.name }}" and the door's trustedHops{{ else }}verifier "{{ .Values.perPerson.verifier.name }}" in serviceTokens{{ end }}, and the hashKeySecretRef){{ end }}. The manifest is in the chart README, "The Moot for this crew".

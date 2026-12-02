@@ -89,11 +89,11 @@ helm upgrade --install oguide oci://ghcr.io/kubemoot/charts/oguide-crew \
   --version <version> -n crew-oguide --set perPerson.enabled=true
 ```
 
-Needs a Kubemoot operator that supports `Crew` `spec.discussion.access.serviceTokens` and `MCPServer` `registry.callerCredential`, and a chat app that signs people in to O'Reilly through the crew's door.
+Needs a Kubemoot operator that supports `Moot` `spec.door.access.serviceTokens` and `MCPServer` `registry.callerCredential`, and a chat app that signs people in to O'Reilly through the namespace's door. The sign-in rules are the Moot's, not this chart's: apply the Moot in [The Moot for this crew](#the-moot-for-this-crew).
 
 With it on:
 
-- The Crew gets `access.serviceTokens` with one verifier named `oreilly`: the gateway tries a person's token against the O'Reilly Search MCP (`perPerson.verifier.verifyURL`, which accepts every member's token), reads the account id from `upstream_claims.sub`, and keeps the token in memory for the turn (`passToTools`). `access.hashKeySecretRef` names the installer's Secret above. The chart only names the Secret; it never holds the key.
+- The Moot's `door.access.serviceTokens` holds one verifier named `oreilly` (the name `perPerson.verifier.name` gives the O'Reilly server): the door tries a person's token against the O'Reilly Search MCP, which accepts every member's token, reads the account id from `upstream_claims.sub`, and keeps the token in memory for the turn (`passToTools`). `door.access.hashKeySecretRef` names the installer's Secret above. The chart never renders these and never holds the key.
 - A second MCPServer, `oreilly-person-mcp`, serves O'Reilly's tools with `callerCredential.mode: Required`: a call carries the asking person's token and nothing else, and with no token for the turn the call fails with a message the agent reports (the subscriber key is never used on it). Its primary endpoint is the Expert MCP (`oreilly.expert.endpoint`). When that answers 403 because the account lacks the Expert entitlement, the gateway tries the Search MCP (`oreilly.endpoint`, https) with the same token for the search tool; the Expert-only tools return O'Reilly's refusal as the tool result. The subscriber key (`oreilly.auth.secretName`) lists the tools at registration and is never sent on a call.
 - All three tools are always offered. `toolOverrides` on the per-person server and a note on the search server's own tools say in each description: "Results reflect the asking person's own O'Reilly access and what their account includes." (`perPerson.accessNote`). No prompt rule names a tool.
 - The agents reach O'Reilly through the search server as before. The server's MCPServer sets `callerCredential.relayContext`, so the gateway passes the asker's `conversationId` and `principalId` in the call's `_meta`, and the search server passes the same two keys back on its gateway calls. The five `find_*` searches and the Expert tools therefore run as the asking person too. Nothing else from `_meta` is passed on, and a model cannot set them (they are not tool arguments).
@@ -111,28 +111,117 @@ With it on:
 
 With it on:
 
-- The Crew declares `spec.connectedAccounts` with one account (`perPerson.connectedAccount.name`, default `oreilly`): O'Reilly's authorization and token endpoints, `api.oreilly.com` as the only host the token may reach, and `usage: Required`. The install registers its own client under the same name (`liaison.connectedAccounts.accounts.oreilly`), so no client id is in this chart.
-- `access.trustedHops` lists the door (`perPerson.connectedAccount.trustedHop`: the name it signs as and its public signing keys, which the installer reads from the door; the render fails without them) and `access.askers.connectedAccount` admits every person the door signed in. O'Reilly decides entitlement on each call, so Kubemoot never lists subscribers. `access.hashKeySecretRef` stays; no `serviceTokens` verifier renders.
+- The Moot declares `door.connectedAccounts` with one account (`perPerson.connectedAccount.name`, default `oreilly`): O'Reilly's authorization and token endpoints, `api.oreilly.com` as the only host the token may reach, and `usage: Required`. The install registers its own client under the same name (`liaison.connectedAccounts.accounts.oreilly`), so no client id is in this chart.
+- The Moot's `door.access.trustedHops` lists the door (the name it signs as and its public signing keys, which the installer reads from the door) and `door.access.askers.connectedAccount` admits every person the door signed in. O'Reilly decides entitlement on each call, so Kubemoot never lists subscribers. `door.access.hashKeySecretRef` stays; no `serviceTokens` verifier is declared.
 - The O'Reilly server's `callerCredential` names `account` instead of `verifier` (the two cannot be set together). A person who has not connected the account is asked to connect it before the question starts; the shared key is never used. `keepShared` stays `false`.
 
-Only one crew per namespace may declare connected accounts.
+Only one Moot per namespace declares connected accounts, so every crew in the namespace shares them.
 
 | Value | Default | What it sets |
 |---|---|---|
-| `perPerson.enabled` | `false` | Turns on each person's own O'Reilly access (the Crew access block, the `oreilly-person-mcp` server, the relay and the descriptions) |
+| `perPerson.enabled` | `false` | Turns on each person's own O'Reilly access (the `oreilly-person-mcp` server, the relay and the descriptions; the sign-in rules are the Moot's) |
 | `perPerson.keepShared` | `false` | `true` keeps the shared-key `oreilly-mcp` server beside the per-person one (see the collision warning above). `false` renders only the per-person server |
-| `perPerson.verifier.name` | `oreilly` | The issuer name of the people O'Reilly vouches for. It is part of each person's id, so changing it changes every id |
-| `perPerson.verifier.verifyURL` | `https://api.oreilly.com/api/search/v1/mcp` | The endpoint a person's token is tried against |
-| `perPerson.verifier.subjectClaim` | `upstream_claims.sub` | The dotted path in the token's payload that names the person |
-| `perPerson.verifier.audiences` | `[]` | Values the token's `aud` must have one of; omitted when empty |
-| `perPerson.verifier.maxCacheSeconds` | `300` | How long an accepted token is remembered, never beyond its own expiry |
-| `perPerson.hashKeySecret.name`, `.secretKey` | `kubemoot-hash-key`, `hash-key` | The installer's Secret that holds the install's hash key |
+| `perPerson.verifier.name` | `oreilly` | The entry of the Moot's `door.access.serviceTokens` the O'Reilly server takes the person's token from. It is part of each person's id, so changing it changes every id. The verifier's endpoint, claim and audiences are on the Moot |
 | `perPerson.accountName` | `O'Reilly` | How a refusal names the account to connect |
 | `perPerson.accessNote` | see `values.yaml` | The sentence added to each tool description |
-| `perPerson.connectedAccount.enabled` | `false` | Use the door's connected accounts instead of the verifier (needs `perPerson.enabled`) |
-| `perPerson.connectedAccount.name` | `oreilly` | The account name the Crew declares and the install registers |
-| `perPerson.connectedAccount.scopes`, `.authorizeURL`, `.tokenURL`, `.revocationURL`, `.tokenHosts` | O'Reilly Search sign-in, `api.oreilly.com` | Where the person connects and the only hosts the token may reach |
-| `perPerson.connectedAccount.trustedHop.name`, `.publicKeys` | `liaison`, none | The door the Crew trusts and its public signing keys (required when on) |
+| `perPerson.connectedAccount.enabled` | `false` | Take the person's token from the Moot's connected account instead of the verifier (needs `perPerson.enabled`) |
+| `perPerson.connectedAccount.name` | `oreilly` | The name of the Moot's `door.connectedAccounts` entry, which the install registers under the same name |
+
+## The Moot for this crew
+
+A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in, the connected accounts and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity`, `spec.connectedAccounts` or `spec.network` is refused, so the chart sets none.
+
+Without per-person access (`perPerson.enabled=false`, the default), the Moot only states who may ask. This is also what a namespace with no Moot runs on:
+
+```yaml
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: crew-oguide
+spec:
+  door:
+    access:
+      # Every caller presents a Kubernetes token (a TokenReview); RBAC (get on this Crew) decides
+      # who may use the crew, and each conversation belongs to the caller who started it.
+      tokenReview: true
+      allowAnonymous: false
+      # tokenAudiences: [...]   # audiences a token's aud must have one of, when you set them
+    # Namespaces whose pods may reach the door when the operator generates network policies
+    # (security.networkPolicies.enabled, off by default). Empty or absent: only the crew's own
+    # namespace and the operator. Name the namespace of a web server that fronts the crew.
+    network:
+      allowedIngress:
+        - matchLabels:
+            kubernetes.io/metadata.name: my-web-namespace
+```
+
+With `perPerson.enabled=true`, add the O'Reilly verifier and the hash key Secret (created as in [Each person's own O'Reilly access](#each-persons-own-oreilly-access)). The verifier's `name` is `perPerson.verifier.name`:
+
+```yaml
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: crew-oguide
+spec:
+  door:
+    access:
+      tokenReview: true
+      allowAnonymous: false
+      serviceTokens:
+        - name: oreilly   # must equal perPerson.verifier.name
+          verifyURL: https://api.oreilly.com/api/search/v1/mcp
+          verifyMethod: McpInitialize
+          subjectClaim: upstream_claims.sub
+          maxCacheSeconds: 300
+          passToTools: true
+          # audiences: [...]   # values the token's aud must have one of; omit when none
+      hashKeySecretRef:
+        name: kubemoot-hash-key
+        key: hash-key
+```
+
+With `perPerson.connectedAccount.enabled=true` (and `perPerson.enabled=true`), the Moot declares the account and trusts the install's door instead of the verifier. The account name is `perPerson.connectedAccount.name`; the public keys are the door's, which you read from it:
+
+```yaml
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: crew-oguide
+spec:
+  door:
+    access:
+      tokenReview: true
+      allowAnonymous: false
+      trustedHops:
+        - name: liaison
+          publicKeys:
+            - |
+              -----BEGIN PUBLIC KEY-----
+              <the door's public signing key>
+              -----END PUBLIC KEY-----
+      askers:
+        connectedAccount: oreilly   # must equal perPerson.connectedAccount.name
+      hashKeySecretRef:
+        name: kubemoot-hash-key
+        key: hash-key
+    connectedAccounts:
+      - name: oreilly
+        displayName: "O'Reilly"
+        purpose: "Search the O'Reilly library with your own subscription, so answers reflect what your account includes."
+        usage: Required
+        scopes: [openid, offline_access]
+        authorizeURL: https://api.oreilly.com/api/search/v1/authorize
+        tokenURL: https://api.oreilly.com/api/search/v1/token
+        # revocationURL: <O'Reilly's RFC 7009 endpoint, when it has one>
+        tokenHosts: [api.oreilly.com]
+```
+
+To admit fewer people than the Moot does, a Crew can narrow with `spec.discussion.restrictTo` (`issuerGroups` or `connectedAccount`); it never widens, and Kubernetes callers stay under RBAC on the Crew. This crew sets none. The door's address is `moot-door.<namespace>.svc`; a client names the crew in each ask.
+
+Upgrading from a release that set `crew.discussion.access`, `network.allowedIngress` or the `perPerson.verifier`, `hashKeySecret` and `connectedAccount` endpoint values: move them into the Moot as above and remove them from your values. The chart no longer reads them.
 
 ## Use O'guide from a chat app
 
@@ -293,6 +382,8 @@ helm upgrade --install oguide \
   -n crew-oguide
 ```
 
+Apply the namespace's Moot once, from [The Moot for this crew](#the-moot-for-this-crew); the chart does not render it.
+
 ## Values
 
 | Value | Default | What it sets |
@@ -323,8 +414,6 @@ helm upgrade --install oguide \
 | `gooseSeat.name` | `goose-curator` | The goose seat's Agent name |
 | `crew.name` | `oguide` | The Crew's name |
 | `crew.placementPolicy` | empty | `algorithm`, `learned`, or `shadow`; empty inherits the cluster default |
-| `crew.discussion.access` | `{tokenReview: true}` | Who may ask (Crew `spec.discussion.access`): `tokenReview`, `allowAnonymous`, `tokenAudiences`. By default the gateway checks each caller's Kubernetes token, RBAC (`get` on the Crew) decides who may use the crew, and each conversation belongs to its caller. `allowAnonymous: true` opens the door to anyone who can reach it |
-| `network.allowedIngress` | `[]` | Namespace label selectors whose pods may reach the crew's discussion gateway when the operator generates network policies (Crew `spec.network.allowedIngress`). Empty renders no `network` field; set it only on a Kubemoot operator that supports Crew network policies |
 | `egress.mcpServers`, `egress.agents` | `{}` | Per-resource `spec.egress`, keyed by rendered name and copied as written; see [Egress](#egress) |
 | `egress.agentsDefault` | unset | `spec.egress` for every Agent without its own `egress.agents` entry; `{}` limits agents to Kubemoot's automatic allows; see [Egress](#egress) |
 

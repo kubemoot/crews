@@ -94,27 +94,8 @@ empty="$(render --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGat
 [ "$(yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex.embeddingModel | has("endpoint")' <<<"$empty")" = "false" ] || fail "an empty tool index endpoint must be left out"
 echo "PASS: gateway tool index names no server"
 
-# network.allowedIngress renders spec.network only when set, so a Crew still applies to a
-# Kubemoot whose CRD has no network field.
-crew_spec() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec'; }
-[ "$(crew_spec | yq -p=json 'has("network")')" = "false" ] || fail "the default must render no network key"
-[ "$(crew_spec --set-json 'network.allowedIngress=[]' | yq -p=json 'has("network")')" = "false" ] || fail "an empty allowedIngress must render no network key"
-one="$(crew_spec --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot' | yq -p=json -o=json -I=0 '.network')"
-[ "$one" = '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}}]}' ] || fail "one selector did not render exactly: $one"
-two="$(crew_spec -f - <<'VALUES' | yq -p=json -o=json -I=0 '.network'
-network:
-  allowedIngress:
-    - matchLabels:
-        kubernetes.io/metadata.name: homelab-pilot
-    - matchExpressions:
-        - key: team
-          operator: In
-          values: [web, edge]
-VALUES
-)"
-[ "$two" = '{"allowedIngress":[{"matchLabels":{"kubernetes.io/metadata.name":"homelab-pilot"}},{"matchExpressions":[{"key":"team","operator":"In","values":["web","edge"]}]}]}' ] \
-  || fail "two selectors did not render exactly: $two"
-echo "PASS: network.allowedIngress"
+# Who may ask and the network rules are the namespace's Moot, not the chart: test-access.sh covers that
+# no refused Crew field and no Moot renders.
 
 # egress.mcpServers.<name> and egress.agents.<name> copy a map verbatim into that resource's
 # spec.egress. Nothing renders by default, so a Kubemoot without egress policies still

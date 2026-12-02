@@ -8,19 +8,8 @@ crew:
   adlKeyword: REFLECTS
   discussion:
     enabled: true
-    # Who may ask this crew (Crew spec.discussion.access). tokenReview: true makes the gateway
-    # check each caller's Kubernetes token; the operator's fitness runner presents one. RBAC (get
-    # on this Crew) decides who may ask. allowAnonymous: true opens the door to anyone who can reach it.
-    access:
-      tokenReview: true
-
-# Namespaces whose pods may reach this crew's discussion gateway when the operator
-# generates network policies (Crew spec.network.allowedIngress). Each entry is a
-# Kubernetes namespace label selector. Empty: only the crew's own namespace and the
-# operator. Needs a Kubemoot operator that supports Crew network policies; leave it
-# empty on an operator that does not.
-network:
-  allowedIngress: []
+    # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
+    # renders. See the README, "The Moot for this crew".
 
 # The crew ships no Model objects: the judge selects from the cluster's model
 # catalog, requiring capability/reasoning and leaning to the largest model.
