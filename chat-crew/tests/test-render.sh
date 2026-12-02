@@ -102,7 +102,8 @@ check "README Moot kind" "Moot" "$(yq '.kind' <<<"$moot")"
 check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=json -I=0 '.spec.door.access' <<<"$moot")"
 
 # NOTES.txt tells the installer to apply a Moot.
-notes="$(helm install t "$chart" -n recursive-dogfooding --dry-run=client 2>/dev/null | sed -n '/^NOTES:/,$p')"
+# Read the template: an install, even a dry run, needs a cluster that CI runners do not offer.
+notes="$(<"$chart/templates/NOTES.txt")"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
 
 echo

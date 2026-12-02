@@ -136,9 +136,11 @@ check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=
 check "README lists what the coach still needs" "1" "$(grep -c '^## What the coach still needs from Kubemoot$' "$readme")"
 
 # NOTES.txt tells the installer to apply a Moot and to create the door's Secret.
-notes="$(helm install t "$chart" -n recursive-dogfooding --dry-run=client 2>/dev/null | sed -n '/^NOTES:/,$p')"
+# Read the template: an install, even a dry run, needs a cluster that CI runners do not offer.
+notes="$(<"$chart/templates/NOTES.txt")"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
-check "NOTES names the door Secret" "1" "$(grep -c 'Secret coach-door-token' <<<"$notes")"
+check "NOTES names the door Secret" "1" "$(grep -c 'Create the Secret {{ .Values.mootDoor.auth.secretName }}' <<<"$notes")"
+check "the door Secret defaults to coach-door-token" "coach-door-token" "$(yq '.mootDoor.auth.secretName' "$chart/values.yaml")"
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi
