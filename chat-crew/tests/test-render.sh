@@ -102,7 +102,7 @@ check "README Moot kind" "Moot" "$(yq '.kind' <<<"$moot")"
 check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=json -I=0 '.spec.door.access' <<<"$moot")"
 
 # NOTES.txt tells the installer to apply a Moot.
-notes="$(helm install t "$chart" -n recursive-dogfooding --dry-run 2>/dev/null | sed -n '/^NOTES:/,$p')"
+notes="$(helm install t "$chart" -n recursive-dogfooding --dry-run=client 2>/dev/null | sed -n '/^NOTES:/,$p')"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
 
 echo
