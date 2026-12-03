@@ -6,7 +6,7 @@ The Kubemoot reference crew: a coordinator and up to 22 specialists that answer 
 - **What it answers:** what is running and whether it is healthy (pods, events, nodes, storage, Helm releases, network policies), resource use and capacity from Prometheus, GPU utilization and history from DCGM, counting and arithmetic over gathered data in a sandbox, and current facts from a web search. Four domain advisors check the findings against the stored results, the live source and their documentation (RAG), and ask the agent behind a doubtful finding to recheck it.
 - **What it needs from the cluster:**
   - a chat model with `tool-calling` in the cluster's model catalog (a larger model with `reasoning` for the coordinator helps; the chart ships no Model), and a ModelServer that has the embedding model (`nomic-embed-text`) in its catalog, or a Model that asks for it on one;
-  - a pgvector database and a Secret with its credentials in the crew namespace, for the RAG sources and the gateway tool index (or turn RAG off);
+  - a Kubemoot installation with its vector store configured (the operator's `vectorStore` values), for the RAG sources and the gateway tool index (or turn RAG off); the crew names no database;
   - Prometheus (and DCGM for GPU questions) reachable from the crew; the chart deploys its own MCP servers for Kubernetes, Prometheus, k8sgpt, web search, the code sandbox, and workspace read-ops;
   - NATS JetStream for the discussions;
   - optionally a Proxmox MCP image ([akmalovaa/proxmox-mcp](https://github.com/akmalovaa/proxmox-mcp) is the recommended one) and a `proxmox-secret` with a read-only Proxmox API token.
@@ -25,11 +25,11 @@ The Kubemoot reference crew: a coordinator and up to 22 specialists that answer 
 
 ## Before you install
 
-This crew was built for the maintainer's homelab: a Talos Kubernetes cluster on Proxmox VE, with two GPU nodes that each run a model server, kube-prometheus-stack, and a pgvector database. The chart defaults are generic; this is what you supply or change for your cluster:
+This crew was built for the maintainer's homelab: a Talos Kubernetes cluster on Proxmox VE, with two GPU nodes that each run a model server, and kube-prometheus-stack. The chart defaults are generic; this is what you supply or change for your cluster:
 
 | Value | Default | What to set |
 |---|---|---|
-| `vectorStore.host`, `.database`, `.existingSecret` | empty (required) | Your pgvector database and a Secret with its credentials. Or set `ragSources.enabled=false` and `mcpGateway.toolIndex=null` to run without RAG. |
+| `ragSources.enabled`, `mcpGateway.toolIndex` | `true`, the tool index settings | RAG and the tool index use the vector store of the Kubemoot installation; the crew sets no database. To run without RAG set both `ragSources.enabled=false` and `mcpGateway.toolIndex=null`. A values file that still sets `vectorStore`, `mcpGateway.toolIndex.vectorStore` or a source's `collection` fails the render, naming the key to remove. |
 | `mcpServers.prometheus.endpoint` | `http://kube-prometheus-stack-prometheus.monitoring:9090` | Your Prometheus. |
 | `mcpServers.proxmox.*` | disabled | Proxmox needs a Proxmox MCP image and a credentials Secret; Kubemoot ships no image, so `image` is required. The recommended image is `ghcr.io/akmalovaa/proxmox-mcp` (MIT, multi-arch), pinned by digest; see [Proxmox](#proxmox). The `proxmox-pve` and `proxmox-qm` agents render only when this is enabled; `proxmox-advisor` answers from Proxmox documentation (RAG) and always renders. |
 | `mcpServers.scheduling.enabled` | `false` | Reminders and follow-ups. The scheduling-mcp image is published to GHCR as `ghcr.io/kubemoot/scheduling-mcp`, and each chart release pins the latest Kubemoot release of it at build. The `scheduler-advisor` agent renders only when this is enabled. |
@@ -348,7 +348,6 @@ ragSources:
   sources:
     - name: prometheus-reference
       gitUrl: https://github.com/prometheus/docs
-      collection: prometheus_reference
       paths: ["docs"]
       agents:
         obs-advisor: {topK: 3}
@@ -367,7 +366,7 @@ ragSources:
   retrieval: tool            # every advisor binding on demand
   sources:
     - name: prometheus-reference
-      # gitUrl, collection, paths as above
+      # gitUrl and paths as above
       agents:
         obs-advisor: {retrieval: preload, topK: 3}   # this binding stays preloaded
 ```

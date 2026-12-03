@@ -247,7 +247,7 @@ check "no binding names the release name when a prefix is set" "0" \
   "$(yq -N 'select(.kind == "RoleBinding" or .kind == "ClusterRoleBinding") | .subjects[].name' <<<"$prefixed" | grep -c '^t-' || true)"
 
 # rbac.render: only an absent key means all; anything else outside the three values fails.
-render_err() { helm template t "$chart" --set ragSources.enabled=false --set vectorStore.host=db.test "$@" 2>&1 || true; }
+render_err() { helm template t "$chart" --set ragSources.enabled=false "$@" 2>&1 || true; }
 check "rbac.render rejects an unknown value" "yes" "$(has "$(render_err --set rbac.render=bogus)" 'rbac.render must be')"
 check "rbac.render rejects an empty string" "yes" "$(has "$(render_err --set rbac.render=)" 'got ""')"
 check "rbac.render rejects the wrong case" "yes" "$(has "$(render_err --set rbac.render=Cluster)" 'got "Cluster"')"
