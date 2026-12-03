@@ -45,7 +45,7 @@ check "the README Moot requires a token and refuses anonymous callers" "true|fal
   "$(yq '.spec.door.access.tokenReview' <<<"$moot")|$(yq '.spec.door.access.allowAnonymous' <<<"$moot")"
 check "the README Moot keeps the ingress rule" "homelab-pilot" \
   "$(yq '.spec.door.network.allowedIngress[0].matchLabels["kubernetes.io/metadata.name"]' <<<"$moot")"
-check "the chart lints" 0 "$(helm lint "$chart" --set ragSources.enabled=false --set vectorStore.host=db.test >/dev/null 2>&1; echo $?)"
+check "the chart lints" 0 "$(helm lint "$chart" --set ragSources.enabled=false >/dev/null 2>&1; echo $?)"
 
 [ "$failures" = 0 ] || exit 1
 echo "all passed"

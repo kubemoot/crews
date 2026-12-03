@@ -20,7 +20,7 @@ trap 'rm -rf "$root"' EXIT
 # render <chart dir> [helm args...]: the chart's manifests with default values.
 render() {
   local chart="$1"; shift
-  helm template t "$chart" -n crew-test --set vectorStore.host=db "$@"
+  helm template t "$chart" -n crew-test "$@"
 }
 # scenario_maps <manifests>: the ConfigMaps labeled as fitness scenarios.
 scenario_maps() {
@@ -48,7 +48,7 @@ for chart in homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coac
     "$(yq -N ".data.\"${first}\"" <<<"$maps" | head -c -1 | sha256sum)"
   check "${chart} renders no fitness run" 0 \
     "$(yq -N 'select(.kind == "CrewFitness" or .kind == "CrewFitnessSuite") | .metadata.name' <<<"$out" | grep -c . || true)"
-  check "${chart} lints" 0 "$(helm lint "${repo}/${chart}" --set vectorStore.host=db >/dev/null 2>&1; echo $?)"
+  check "${chart} lints" 0 "$(helm lint "${repo}/${chart}" >/dev/null 2>&1; echo $?)"
 done
 
 # A renamed crew renames and relabels the ConfigMap.
@@ -150,7 +150,7 @@ check "every peer-errors scenario has a reference and a question" 0 \
 check "peer-errors files are ASCII" 0 "$(LC_ALL=C grep -lP '[^\x00-\x7F]' "$pe_dir"/* | grep -c . || true)"
 check "build-suite assembles the peer-errors scenarios" 7 \
   "$(python3 "${repo}/scripts/build-suite.py" "$pe_dir" --namespace crew-homelab-pilot --crew-ref homelab-pilot --name t --iterations 1 2>&1 >/dev/null | grep -o 'assembling [0-9]*' | grep -o '[0-9]*')"
-check "peer-errors lints" 0 "$(helm lint "${repo}/homelab-pilot-crew" --set vectorStore.host=db --set fitness.peerErrors.enabled=true >/dev/null 2>&1; echo $?)"
+check "peer-errors lints" 0 "$(helm lint "${repo}/homelab-pilot-crew" --set fitness.peerErrors.enabled=true >/dev/null 2>&1; echo $?)"
 
 if [ "$failures" -ne 0 ]; then echo "${failures} test(s) failed"; exit 1; fi
 echo "all fitness-scenario tests passed"

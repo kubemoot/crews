@@ -71,7 +71,7 @@ copy_crew() { rm -rf "${root:?}/${1:?}"; cp -r "${repo}/$1" "${root}/$1"; }
 rendered_images() {
   local args=()
   if [ "$1" = homelab-pilot-crew ]; then
-    args=(--set vectorStore.host=db --set mcpServers.scheduling.enabled=true)
+    args=(--set mcpServers.scheduling.enabled=true)
   fi
   helm template t "${root}/$1" "${args[@]}" "${@:2}" | sed -n 's/^ *image: //p' | tr -d '"' | sort -u
 }

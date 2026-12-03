@@ -15,7 +15,7 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" --set ragSources.enabled=false --set vectorStore.host=db.test "$@"; }
+render() { helm template t "$chart" --set ragSources.enabled=false "$@"; }
 # The tools every Agent in a rendering enables, one per line, sorted.
 agent_tools() { yq -N 'select(.kind == "Agent") | .spec.enabledTools // [] | .[]' <<<"$1" | sort -u; }
 has() { if grep -q -F -- "$2" <<<"$1"; then echo yes; else echo no; fi; }
@@ -33,7 +33,7 @@ notes() {
   cp -r "$chart/." "$probe/"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ include "homelab-pilot-crew.accessNotes" . | toJson }}' >"$probe/templates/notes-probe.yaml"
-  helm template t "$probe" --set ragSources.enabled=false --set vectorStore.host=db.test "$@" \
+  helm template t "$probe" --set ragSources.enabled=false "$@" \
     | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
 }
 
@@ -47,6 +47,6 @@ notes_full() {
   cp "$chart/templates/NOTES.txt" "$probe/notes-src.txt"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
-  helm template t "$probe" --set ragSources.enabled=false --set vectorStore.host=db.test "$@" \
+  helm template t "$probe" --set ragSources.enabled=false "$@" \
     | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
 }

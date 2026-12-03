@@ -1,0 +1,17 @@
+{{- /*
+Values the chart no longer reads fail the render with what to do instead, so an old values
+file is never applied with settings silently dropped. A key set to null is treated as unset.
+*/ -}}
+{{- if .Values.vectorStore }}
+{{- fail "vectorStore is gone: the vector store is a setting of the Kubemoot installation (the operator's vectorStore values), not of a crew. Remove vectorStore from your values." }}
+{{- end }}
+{{- if and (kindIs "map" .Values.mcpGateway) (kindIs "map" .Values.mcpGateway.toolIndex) .Values.mcpGateway.toolIndex.vectorStore }}
+{{- fail "mcpGateway.toolIndex.vectorStore is gone: the tool index is stored in the vector store the Kubemoot installation configures. Remove it from your values." }}
+{{- end }}
+{{- if kindIs "map" .Values.ragSources }}
+{{- range .Values.ragSources.sources }}
+{{- if and (kindIs "map" .) .collection }}
+{{- fail (printf "ragSources.sources[%s].collection is gone: the operator names every collection. Remove it from your values." (.name | default "?")) }}
+{{- end }}
+{{- end }}
+{{- end }}

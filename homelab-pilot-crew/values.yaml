@@ -57,17 +57,9 @@ embeddingModel:
   modelId: nomic-embed-text
   dimensions: 768
 
-# Vector store for RAG sources and the MCP gateway tool index. REQUIRED when
-# ragSources.enabled is true: a pgvector (PostgreSQL) database this chart does not
-# install. Set host, database, and existingSecret, the name of a Secret in the crew
-# namespace holding the database credentials (keys: username, password). The chart
-# does not create that Secret.
-vectorStore:
-  type: pgvector
-  host: ""
-  port: 5432
-  database: kubemoot
-  existingSecret: ""
+# The vector store for RAG sources and the MCP gateway tool index is a setting of the
+# Kubemoot installation (the operator's vectorStore values), never of a crew: the operator
+# gives this namespace its own schema and credentials and names every collection.
 
 # RAG sources configuration. Each source is indexed once for the crew. A source's agents
 # map names the agents that retrieve from it, keyed by the agent's rendered name; the value
@@ -88,7 +80,6 @@ ragSources:
     - name: kubectl-reference
       gitUrl: https://github.com/kubernetes/website
       branch: main
-      collection: kubectl_reference
       paths:
         - "content/en/docs/reference/kubectl"
       agents:
@@ -97,7 +88,6 @@ ragSources:
     - name: helm-reference
       gitUrl: https://github.com/helm/helm-www
       branch: main
-      collection: helm_reference
       paths:
         - "docs"
       agents:
@@ -106,7 +96,6 @@ ragSources:
     - name: talos-reference
       gitUrl: https://github.com/siderolabs/talos
       branch: main
-      collection: talos_reference
       paths:
         - "website/content"
       agents:
@@ -115,7 +104,6 @@ ragSources:
     - name: proxmox-api-reference
       gitUrl: https://github.com/0xlynett/proxmox-api-docs
       branch: main
-      collection: proxmox_api_reference
       paths:
         - "."
       agents:
@@ -124,7 +112,6 @@ ragSources:
     - name: proxmox-pve-docs
       gitUrl: https://github.com/proxmox/pve-docs
       branch: master
-      collection: proxmox_pve_docs
       paths:
         - "."
       agents:
@@ -133,7 +120,6 @@ ragSources:
     - name: kubernetes-concepts
       gitUrl: https://github.com/kubernetes/website
       branch: main
-      collection: kubernetes_concepts
       paths:
         - "content/en/docs/concepts/services-networking"
         - "content/en/docs/concepts/workloads/pods"
@@ -147,14 +133,12 @@ ragSources:
     - name: kubernetes-mcp-tools
       gitUrl: https://github.com/containers/kubernetes-mcp-server
       branch: main
-      collection: kubernetes_mcp_tools
       paths:
         - "."
 
     - name: nvidia-gpu-reference
       gitUrl: https://github.com/NVIDIA/cloud-native-docs
       branch: main
-      collection: nvidia_gpu_reference
       paths:
         - "gpu-operator"
         - "gpu-telemetry"
@@ -164,7 +148,6 @@ ragSources:
     - name: prometheus-reference
       gitUrl: https://github.com/prometheus/docs
       branch: main
-      collection: prometheus_reference
       paths:
         - "docs"
       agents:
@@ -195,13 +178,6 @@ mcpGateway:
       memory: 1Gi
   # Tool index for semantic search
   toolIndex:
-    # host, database, and secretRef default to the vectorStore values above.
-    vectorStore:
-      type: pgvector
-      host: ""
-      port: 5432
-      database: ""
-      secretRef: ""
     # EmbeddingModel resource the tool index embeds with. Defaults to this chart's
     # embeddingModel.name, so the index and the RAG sources share one resource.
     embeddingModelRef: ""

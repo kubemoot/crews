@@ -48,16 +48,8 @@ global:
 # cache for both slots. The scheduler, not this list, decides which calls run there.
 # The embedding model names no server: the cluster binds it to whichever
 # ModelServer lists nomic-embed-text as an embedding model.
-vectorStore:
-  host: db.example.svc.cluster.local
-  database: homelab_pilot
-  existingSecret: homelab-pilot-db-credentials
 mcpGateway:
   toolIndex:
-    vectorStore:
-      host: db.example.svc.cluster.local
-      database: homelab_pilot
-      secretRef: homelab-pilot-db-credentials
     embeddingModel:
       endpoint: http://embeddings.example.svc:11434
 # The crew's Kubernetes tools read every namespace, read-only: the chart binds its read role

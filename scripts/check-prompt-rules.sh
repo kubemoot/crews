@@ -17,7 +17,7 @@ fixture="$2"
 shift 2
 ignore=" ${IGNORE_WORDS:-analyze search config} "
 
-out="$(helm template t "$chart" --set ragSources.enabled=false --set vectorStore.host=db.test "$@")" \
+out="$(helm template t "$chart" --set ragSources.enabled=false "$@")" \
   || { echo "the chart did not render" >&2; exit 2; }
 tools="$(yq -N '.servers[] | (.tools // []) + (.write // []) | .[]' "$fixture" | sort -u)" \
   || { echo "cannot read $fixture" >&2; exit 2; }

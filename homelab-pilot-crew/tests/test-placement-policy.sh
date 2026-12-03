@@ -9,7 +9,7 @@ set -euo pipefail
 chart="$(cd "$(dirname "$0")/.." && pwd)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 render() {
-  helm template t "$chart" --set ragSources.enabled=false --set vectorStore.host=db.test "$@"
+  helm template t "$chart" --set ragSources.enabled=false "$@"
 }
 policy() {
   render "$@" | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.placementPolicy'
@@ -76,23 +76,53 @@ echo "PASS: embedding model names no server"
 # The gateway tool index names the model and no endpoint; it reads the server from the
 # EmbeddingModel the operator bound. An endpoint set in values still renders.
 gw() { yq -N -o=json -I=0 'select(.kind == "MCPGateway") | .spec.toolIndex.embeddingModel' <<<"$1"; }
-gwout="$(render --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGateway.toolIndex.vectorStore.database=v --set mcpGateway.toolIndex.vectorStore.secretRef=s)"
+gwout="$(render)"
 [ "$(gw "$gwout")" = '{"provider":"ollama","model":"nomic-embed-text"}' ] || fail "the gateway tool index embedding model changed: $(gw "$gwout")"
 # The tool index names the chart's EmbeddingModel resource explicitly, not the model name.
 ref() { yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex.embeddingModelRef' <<<"$1"; }
 embname="$(yq -N 'select(.kind == "EmbeddingModel") | .metadata.name' <<<"$gwout")"
 [ "$(ref "$gwout")" = "$embname" ] || fail "the tool index embeddingModelRef is $(ref "$gwout"), want the chart's EmbeddingModel $embname"
 [ "$embname" != "nomic-embed-text" ] || fail "this test needs the EmbeddingModel resource name to differ from the model name"
-[ "$(ref "$(render --set embeddingModel.name=custom-embed --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGateway.toolIndex.vectorStore.database=v --set mcpGateway.toolIndex.vectorStore.secretRef=s)")" = "custom-embed" ] || fail "a renamed EmbeddingModel must be followed by the tool index"
-[ "$(ref "$(render --set mcpGateway.toolIndex.embeddingModelRef=pinned-embed --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGateway.toolIndex.vectorStore.database=v --set mcpGateway.toolIndex.vectorStore.secretRef=s)")" = "pinned-embed" ] || fail "mcpGateway.toolIndex.embeddingModelRef must override"
-gwset="$(render --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGateway.toolIndex.vectorStore.database=v --set mcpGateway.toolIndex.vectorStore.secretRef=s --set mcpGateway.toolIndex.embeddingModel.endpoint=http://e:11434)"
+[ "$(ref "$(render --set embeddingModel.name=custom-embed)")" = "custom-embed" ] || fail "a renamed EmbeddingModel must be followed by the tool index"
+[ "$(ref "$(render --set mcpGateway.toolIndex.embeddingModelRef=pinned-embed)")" = "pinned-embed" ] || fail "mcpGateway.toolIndex.embeddingModelRef must override"
+gwset="$(render --set mcpGateway.toolIndex.embeddingModel.endpoint=http://e:11434)"
 [ "$(yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex.embeddingModel.endpoint' <<<"$gwset")" = "http://e:11434" ] || fail "an explicit tool index endpoint must still render"
 ! grep -q 'http://ollama' <<<"$out$gwout" || fail "the chart defaults still name an Ollama server"
 # An empty pin or endpoint renders nothing, so the cluster supplies the server.
 [ "$(render --set embeddingModel.serverRef= | yq -N 'select(.kind == "EmbeddingModel") | .spec | has("serverRef")')" = "false" ] || fail "an empty embeddingModel.serverRef must leave serverRef out"
-empty="$(render --set mcpGateway.toolIndex.vectorStore.host=db.test --set mcpGateway.toolIndex.vectorStore.database=v --set mcpGateway.toolIndex.vectorStore.secretRef=s --set mcpGateway.toolIndex.embeddingModel.endpoint=)"
+empty="$(render --set mcpGateway.toolIndex.embeddingModel.endpoint=)"
 [ "$(yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex.embeddingModel | has("endpoint")' <<<"$empty")" = "false" ] || fail "an empty tool index endpoint must be left out"
 echo "PASS: gateway tool index names no server"
+
+# The vector store is a setting of the Kubemoot installation: no RAGSource or tool index the
+# chart renders names a store or a collection, and an old values file that sets one fails the
+# render with what to do instead.
+store_out="$(render --set ragSources.enabled=true)"
+[ "$(yq -N 'select(.kind == "RAGSource") | .spec | has("vectorStore")' <<<"$store_out" | sort -u)" = "false" ] || fail "a RAGSource names a vector store"
+[ "$(yq -N 'select(.kind == "RAGSource") | .metadata.name' <<<"$store_out" | wc -l)" -gt 0 ] || fail "the store check rendered no RAGSource"
+[ "$(yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex | has("vectorStore")' <<<"$store_out")" = "false" ] || fail "the gateway tool index names a vector store"
+# stale ARGS...: the render's error output, empty when it renders.
+stale() { helm template t "$chart" "$@" 2>&1 >/dev/null || true; }
+# gone MESSAGE ARGS...: the render fails with exactly MESSAGE.
+gone() { local want="$1"; shift; local got; got="$(stale "$@")"; grep -qF "$want" <<<"$got" || fail "want a render error with '$want' for $*, got: ${got:-a clean render}"; }
+# renders ARGS...: the render succeeds.
+renders() { local got; got="$(stale "$@")"; [ -z "$got" ] || fail "want a clean render for $*, got: $got"; }
+solo=(--set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://example.test/r' --set 'ragSources.sources[0].paths[0]=docs')
+gone 'vectorStore is gone: the vector store is a setting of the Kubemoot installation' --set vectorStore.host=db.test
+gone 'mcpGateway.toolIndex.vectorStore is gone' --set mcpGateway.toolIndex.vectorStore.host=db.test
+gone 'ragSources.sources[solo].collection is gone' "${solo[@]}" --set 'ragSources.sources[0].collection=solo_docs'
+renders --set ragSources.enabled=true
+renders --set vectorStore=null
+renders --set mcpGateway.toolIndex.vectorStore=null
+renders --set ragSources.sources=null
+renders --set mcpGateway=null
+renders "${solo[@]}"
+renders --set mcpGateway.toolIndex=null
+[ "$(render --set mcpGateway.toolIndex=null | yq -N 'select(.kind == "MCPGateway") | .spec | has("toolIndex")')" = "false" ] || fail "mcpGateway.toolIndex=null must render a gateway without a tool index"
+# The fixture of the homelab install names no store either.
+fixture_out="$(helm template t "$chart" -f "$chart/tests/fixtures/homelab-pilot-values.yaml")"
+! grep -q 'vectorStore' <<<"$fixture_out" || fail "the homelab fixture renders a vectorStore"
+echo "PASS: crew names no vector store"
 
 # Who may ask and the network rules are the namespace's Moot, not the chart: test-access.sh covers that
 # no refused Crew field and no Moot renders.
@@ -367,7 +397,7 @@ echo "PASS: no rendering says artifact"
 # RAG bindings: an advisor's spec.ragSources lists the sources whose agents map names it, with
 # the declared topK; no other agent binds a source; RAG off, or a source that lists no agent,
 # binds nothing.
-rag_out="$(render --set ragSources.enabled=true --set vectorStore.host=db.test --set vectorStore.existingSecret=s)"
+rag_out="$(render --set ragSources.enabled=true)"
 refs() { yq -N -o=json -I0 "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.ragSources" <<<"$2"; }
 [ "$(refs k8s-advisor "$rag_out")" = '[{"name":"kubectl-reference","topK":2},{"name":"helm-reference","topK":2},{"name":"talos-reference","topK":2},{"name":"kubernetes-concepts","topK":3}]' ] || fail "k8s-advisor must bind its four documentation sources"
 [ "$(refs nvidia-gpu-advisor "$rag_out")" = '[{"name":"nvidia-gpu-reference","topK":3}]' ] || fail "nvidia-gpu-advisor must bind nvidia-gpu-reference"
@@ -384,9 +414,9 @@ done
 off="$(render | yq -N 'select(.kind == "Agent" and .spec.ragSources) | .metadata.name')"
 [ -z "$off" ] || fail "ragSources.enabled=false must bind nothing, got: $off"
 # A source with no agents map binds nothing, and an agents entry sets topK and priority.
-none="$(render --set ragSources.enabled=true --set vectorStore.host=db.test --set vectorStore.existingSecret=s --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' | yq -N 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[].name')"
+none="$(render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' | yq -N 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[].name')"
 [ "$none" != "solo" ] && ! grep -qx solo <<<"$none" || fail "a source with no agents map must bind no agent"
-prio="$(render --set ragSources.enabled=true --set vectorStore.host=db.test --set vectorStore.existingSecret=s --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' --set 'ragSources.sources[0].agents.obs-advisor.priority=7' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[0]')"
+prio="$(render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' --set 'ragSources.sources[0].agents.obs-advisor.priority=7' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[0]')"
 [ "$prio" = '{"name":"solo","priority":7}' ] || fail "an agents entry must carry its priority and leave topK to the CRD default, got: $prio"
 echo "PASS: advisors bind their declared RAG sources"
 
@@ -396,7 +426,7 @@ for a in $(yq '.ragSources.sources[].agents // {} | keys | .[]' "$chart/values.y
   grep -qx "$a" <<<"$agents_rendered" || fail "values.yaml binds a source to $a, which is not a rendered Agent"
 done
 # topK and priority: an explicit value is forwarded, bad values fail the render, null unbinds.
-bind() { render --set ragSources.enabled=true --set vectorStore.host=db.test --set vectorStore.existingSecret=s --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' "$@"; }
+bind() { render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' "$@"; }
 [ "$(bind --set 'ragSources.sources[0].agents.obs-advisor.topK=8' | yq -N -o=json -I0 'select(.metadata.name == "obs-advisor") | .spec.ragSources[0]')" = '{"name":"solo","topK":8}' ] || fail "an explicit topK must be forwarded"
 bind --set 'ragSources.sources[0].agents.obs-advisor.topK=0' >/dev/null 2>&1 && fail "topK 0 must fail the render"
 bind --set 'ragSources.sources[0].agents.obs-advisor.topK=abc' >/dev/null 2>&1 && fail "a non-numeric topK must fail the render"
@@ -409,7 +439,7 @@ echo "PASS: RAG binding values are validated"
 # to a <source>_search entry in the agent's enabledTools.
 advisors="k8s-advisor nvidia-gpu-advisor obs-advisor proxmox-advisor"
 field() { yq -N -o=json -I0 "select(.kind == \"Agent\" and .metadata.name == \"$2\") | $3" <<<"$1"; }
-rag() { render --set ragSources.enabled=true --set vectorStore.host=db.test --set vectorStore.existingSecret=s "$@"; }
+rag() { render --set ragSources.enabled=true "$@"; }
 tool_out="$(rag --set ragSources.retrieval=tool)"
 preload_out="$(rag --set ragSources.retrieval=preload)"
 searches='.spec.enabledTools | map(select(test("_search$")))'
