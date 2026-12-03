@@ -64,6 +64,7 @@ jobs:
       contents: write
       packages: write # push the charts to GHCR with the workflow's own token
       id-token: write # cosign keyless signing of the published charts
+      statuses: read # the Staging verdict recorded on the commit being published
     outputs:
       subjects: ${{ steps.publish.outputs.subjects }}
     steps:
@@ -90,6 +91,23 @@ jobs:
 
       - name: Set up the release helpers
         uses: kubemoot/release-actions/setup@899dec57c20fafcccae4120d20bfd88e454f0a0f # v0.12.2
+
+      # Pull requests and pushes to main run only the short tests; CodeQL runs in the Staging
+      # workflow. A public release comes only from a commit where a full Staging run passed: the
+      # tip of main for "latest", else the commit of the given candidate tag. This also runs in a
+      # dry run, so the approval to publish comes with the verdict.
+      - name: Require a green Staging run on the commit being published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RC_TAG: ${{ inputs.rc_tag }}
+        run: |
+          if [ "${RC_TAG}" = latest ]; then
+            commit="$(git rev-parse HEAD)"
+          else
+            commit="$(git rev-list -n 1 "${RC_TAG}")"
+          fi
+          bash .github/scripts/require-staging.sh "${commit}"
 
       - name: Test the release scripts
         run: |
