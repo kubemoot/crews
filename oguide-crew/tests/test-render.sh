@@ -765,5 +765,10 @@ check "the discussion-protocol concern is raised with the CONCERN: prefix" 1 "$(
 check "no module says 'raise a CONCERN' without the prefix" 0 \
   "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out" | grep -c 'raise a CONCERN' || true)"
 
+# The workspace server names its bus profile and crew, so the operator mints its credential.
+wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace-mcp\") | .metadata.annotations[\"kubemoot.ai/$1\"]" <<<"$out"; }
+check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
+check "workspace-mcp names the crew for its bus profile" "oguide" "$(wsann nats-crew)"
+
 if [ "$failures" -ne 0 ]; then echo "${failures} test(s) failed"; exit 1; fi
 echo "all O'guide render tests passed"

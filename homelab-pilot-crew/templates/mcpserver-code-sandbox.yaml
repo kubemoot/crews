@@ -12,6 +12,12 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+  annotations:
+    # The bus credential the operator mints for this server: the profile, and the crew it is granted on.
+    kubemoot.ai/nats-connection: materializer
+    kubemoot.ai/nats-crew: {{ .Values.crew.name | quote }}
+    # Only the workspace-access sidecar holds it; the sandbox itself holds none.
+    kubemoot.ai/nats-containers: workspace-access
 spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "code-sandbox-mcp") }}
   description: "Runs a short Python or bash program an agent writes, inside an isolated pod with a time limit and capped output, and returns stdout, stderr, and the exit code."
   # Kubemoot code-sandbox: the agent writes a short Python or bash program, the

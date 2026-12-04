@@ -5,6 +5,10 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "coach-crew.labels" . | nindent 4 }}
+  annotations:
+    # The bus credential the operator mints for this server: the profile, and the crew it is granted on.
+    kubemoot.ai/nats-connection: workspace-read
+    kubemoot.ai/nats-crew: {{ .Values.crew.name | quote }}
 spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "workspace-mcp") }}
   description: "Reads slices of large results kept outside the discussion (head, tail, grep, and query), so a whole result never enters a model's context."
   # Read tools over the discussion workspace (head, tail, grep, query). A search result
