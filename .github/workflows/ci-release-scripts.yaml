@@ -44,49 +44,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The README lockups are copies of github.com/kubemoot/.github brand/ files;
-      # brand.lock pins the commit and each copy's sha256.
-      - name: Check the brand copies against brand.lock
-        run: scripts/brand-sync.sh check && scripts/brand-sync.test.sh
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: 'v3.14.0'
       - name: Set up the release helpers
         uses: kubemoot/release-actions/setup@0ca2aa9f318a6ef8577c0d49ad278044355a0c66 # v0.13.0
-      - name: Shellcheck
-        run: shellcheck -x .github/scripts/*.sh
-      - name: Tests
-        run: |
-          bash .github/scripts/test-require-staging.sh
-          bash .github/scripts/test-staging-verdict.sh
-          bash .github/scripts/test-push-token.sh
-          bash .github/scripts/test-publish-release.sh
-          bash .github/scripts/test-stamp-crew.sh
-          bash .github/scripts/test-go-build-static.sh
-          bash .github/scripts/test-retag-image.sh
-          bash .github/scripts/test-create-github-releases.sh
-          bash .github/scripts/test-fitness-scenarios.sh
-          bash homelab-pilot-crew/tests/test-domains.sh
-          bash homelab-pilot-crew/tests/test-advisors.sh
-          bash homelab-pilot-crew/tests/test-placement-policy.sh
-          bash homelab-pilot-crew/tests/test-access.sh
-          bash homelab-pilot-crew/tests/test-prompt-tools.sh
-          bash homelab-pilot-crew/tests/test-prompt-lint.sh
-          bash homelab-pilot-crew/tests/test-rbac.sh
-          bash homelab-pilot-crew/tests/test-resources.sh
-          bash homelab-pilot-crew/tests/test-bus-access.sh
-          bash kubemoot-fitness-crew/tests/test-render.sh
-          bash oguide-crew/tests/test-render.sh
-          bash chat-crew/tests/test-render.sh
-          bash coach-crew/tests/test-render.sh
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       # Ruff with the root ruff.toml, pinned by scripts/requirements-lint.txt.
-      - name: Lint Python
-        run: |
-          python -m pip install --quiet --require-hashes -r scripts/requirements-lint.txt
-          ruff check .
-      - name: Fitness suite builder tests
-        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Install the Python linter
+        run: python -m pip install --quiet --require-hashes -r scripts/requirements-lint.txt
+      # The brand copies against brand.lock (the README lockups are copies of
+      # github.com/kubemoot/.github brand/ files), shellcheck, the script and chart render
+      # tests, ruff and the fitness suite builder tests: the same script the pre-push hook runs.
+      - name: Verify
+        run: scripts/verify.sh release-scripts

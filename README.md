@@ -125,3 +125,5 @@ To add a crew:
 1. Create a new subdirectory `<your-crew>/` with the layout above.
 2. Add a per-crew workflow `.github/workflows/<your-crew>-release.yaml` modeled on the existing ones.
 3. Commit with a conventional-commit message. CI builds a release candidate of the chart; a maintainer publishes a tested candidate as a public release.
+
+Run `make verify-changed` before every push: it runs what CI's short gate runs for the projects you changed (`make verify` runs every project). A pre-push hook runs it for you; enable it once per clone with `pre-commit install --hook-type pre-push` (install [pre-commit](https://pre-commit.com) with `pipx install pre-commit`). CI stays the authority.

@@ -41,23 +41,12 @@ jobs:
         with:
           go-version-file: oguide-crew/search-server-go/go.mod
 
-      - name: Check go.mod and go.sum are tidy
-        working-directory: oguide-crew/search-server-go
+      # Tidy check, lint and tests (the race detector where cgo and a C compiler exist): the
+      # same script the pre-push hook runs.
+      - name: Verify
         env:
           GOTOOLCHAIN: local
-        run: go mod tidy -diff
-
-      - name: Lint
-        working-directory: oguide-crew/search-server-go
-        run: ../../.github/scripts/golangci-lint.sh
-
-      - name: Run tests
-        working-directory: oguide-crew/search-server-go
-        # The race detector needs cgo and a C compiler; the in-cluster runners have neither.
-        run: |
-          race=""
-          if [ "$(go env CGO_ENABLED)" = 1 ] && command -v "$(go env CC)" >/dev/null; then race=-race; fi
-          go test ${race:+"$race"} -coverprofile=coverage.out ./...
+        run: scripts/verify.sh oguide-search
 
       # The image packages this tested binary; the build pod does not compile again.
       - name: Build the static binary
