@@ -142,5 +142,10 @@ check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<
 check "NOTES names the door Secret" "1" "$(grep -c 'Create the Secret {{ .Values.mootDoor.auth.secretName }}' <<<"$notes")"
 check "the door Secret defaults to coach-door-token" "coach-door-token" "$(yq '.mootDoor.auth.secretName' "$chart/values.yaml")"
 
+# The workspace server names its bus profile and crew, so the operator mints its credential.
+wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace-mcp\") | .metadata.annotations[\"kubemoot.ai/$1\"]" <<<"$out"; }
+check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
+check "workspace-mcp names the crew for its bus profile" "coach" "$(wsann nats-crew)"
+
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi

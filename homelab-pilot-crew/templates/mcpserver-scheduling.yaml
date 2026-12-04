@@ -7,6 +7,10 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+  annotations:
+    # The bus credential the operator mints for this server: the profile, and the crew it is granted on.
+    kubemoot.ai/nats-connection: scheduled
+    kubemoot.ai/nats-crew: {{ .Values.crew.name | quote }}
 spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "scheduling-mcp") }}
   description: "Sets, lists, and cancels reminders and follow-ups."
   image: {{ include "homelab-pilot-crew.image" (dict "root" $ "image" .Values.mcpServers.scheduling.image) | quote }}
