@@ -110,6 +110,7 @@ verify_release_scripts() {
     bash oguide-crew/tests/test-render.sh
     bash chat-crew/tests/test-render.sh
     bash coach-crew/tests/test-render.sh
+    bash tests/test-state-assumption.sh
   )
   "${ruff}" check .
   python3 -m unittest discover -s scripts -p 'test_*.py' -v
