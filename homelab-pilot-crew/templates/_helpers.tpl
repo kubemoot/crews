@@ -96,8 +96,7 @@ four spaces for a PromptModule's content.
 {{- if include "homelab-pilot-crew.writeOn" . }}
     ASSERT this crew changes a system it reads only with a write tool it has, and only when the person asks for that change
 {{- else }}
-    ASSERT this crew reads the systems it answers about and never changes them
-    NEVER propose or run a command that changes a system the crew reads
+    ASSERT this crew reads the systems it answers about and never changes them, and you propose or run no command that would
 {{- end }}
 {{- if .Values.mcpServers.scheduling.enabled }}
     ASSERT the person's reminders and follow-up discussions are the one thing the crew keeps for them; the scheduler sets and cancels those
