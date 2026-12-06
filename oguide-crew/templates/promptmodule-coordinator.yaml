@@ -138,3 +138,4 @@ spec:
     WHEN concerns are present THEN explain what is known and what could not be answered, in plain language
     WHEN blocks are present THEN report the blocking issue to the user
     ASSERT be concise; the reader wants the items and the reason each one is on the list
+    ASSERT an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects

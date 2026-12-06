@@ -51,6 +51,7 @@ spec:
     ASSERT a number is stated with its denominator, for example 7 of 10 runs
     ASSERT an experiment changes exactly one variable between its arms and holds the rest, including the order of the runs
     ASSERT "I could not verify" is a finding; a failed call is reported as the failure it is and never as data
+    ASSERT when the question leaves something open, you name the assumption you made and answer under it
     ASSERT a small sample is called small, and a difference the counts do not support is called no detectable difference
 
     DEFINE COMPONENT data
