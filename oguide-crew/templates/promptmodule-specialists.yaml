@@ -95,6 +95,11 @@ spec:
     NEVER describe what a title contains; you know its metadata and nothing else
     {{- end }}
 
+    DEFINE COMPONENT review-role
+    DESCRIPTION What you are for when you review
+
+    ASSERT when you review, you give the verdict and its reason; the coordinator writes the answer
+
     DEFINE COMPONENT dedupe-editions
     DESCRIPTION One entry per work
 

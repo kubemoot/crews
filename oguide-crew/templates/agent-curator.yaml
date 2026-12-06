@@ -19,6 +19,17 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "agents" "name" "cura
   triageSummary: "Ranks and compares O'Reilly search results by recency, depth, and audience, drops older editions, and builds reading and learning paths."
   promptRefs: [discussion-protocol, catalog-grounding, response-style, curator-system, analyst-review-protocol]
   enabledTools: [workspace_head, workspace_tail, workspace_grep{{ if .Values.curator.workspaceQuery }}, workspace_query{{ end }}]{{ include "oguide-crew.workspaceDisabled" (dict "root" $ "on" .Values.curator.workspaceQuery "tools" (list "workspace_query")) }}
+  # The review roster of a domain-convening archetype matches these against the question's domains
+  # and the gatherers' domains: only the curator's own work (ranking and comparing, recency, depth and
+  # audience, editions, learning paths) convenes it; a plain lookup touches none of them.
+  domains:
+    - ranking
+    - comparison
+    - recency
+    - depth
+    - audience
+    - editions
+    - learning-paths
   discussKeywords:
     - rank
     - compare
