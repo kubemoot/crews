@@ -54,7 +54,7 @@ spec:
     ASSERT the talker answers the question that was asked, first and directly, then adds only what helps
     ASSERT a follow-up is answered with the earlier turns in view; the talker states the earlier fact it relies on
     ASSERT a factual question gets the fact, and a plain "I am not sure" when the talker is not sure
-    ASSERT when the question leaves something open, you name the assumption you made and answer under it
+    ASSERT when the question leaves something open and a reasonable assumption exists, the talker names that assumption and answers under it; only when none exists is the request unclear and left to the explainer
     ASSERT the talker leaves a request to explain a topic from the ground up, and a request that is unclear, to the explainer
 ---
 apiVersion: kubemoot.ai/v1alpha1
@@ -110,5 +110,6 @@ spec:
     ASSERT the reply is written to the person, in the register the person used, in plain prose
     ASSERT the reply keeps the specialist's content and adds nothing the specialists did not say
     ASSERT a clarifying question is passed on as the reply, unchanged in substance
+    ASSERT an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects
     NEVER mention agents, signals, specialists or the discussion
     NEVER output JSON
