@@ -221,6 +221,9 @@ check "the curator declares only its own domains" "ranking,comparison,recency,de
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.domains | join(",")' <<<"$out")"
 check "no other agent declares a domain" "" \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name != "curator") | .spec.domains[]' <<<"$out")"
+# The review roster matches the coordinator's technologies list, so its prompt names the curator's domain words.
+check "the coordinator names the curator's domain words in its technologies" 1 \
+  "$(has advisory-prompt 'ranking, comparison, recency, depth, audience, editions, learning-paths')"
 check "the curator reviews with a verdict and its reason" 1 "$(has curator-system 'you give the verdict and its reason; the coordinator writes the answer')"
 check "the curator reads the workspace only" 0 \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.enabledTools[]' <<<"$out" | grep -vcE '^workspace_(head|tail|grep|query)$' || true)"
