@@ -72,6 +72,7 @@ check "invariants: a failure changes the assumption before a retry" yes "$(has "
 check "invariants: a finding claims no more than what was examined" yes "$(has "$invariants" 'a finding says what you examined and claims no more')"
 check "invariants: not being able to determine is a complete finding" yes "$(has "$invariants" 'I could not determine this, because ...')"
 check "coordinator: a value under a concern or block is disputed, not a fact" yes "$(has "$out" 'a value under an open concern or block is disputed, not a fact')"
+check "coordinator: a stated assumption stays visible in the answer" yes "$(has "$out" 'an assumption an agent stated stays visible in the answer')"
 agents_total=$(grep -c '^kind: Agent$' <<<"$out")
 agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|fact-check|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
 check "work: every agent declares its kind of work" "$agents_total" "$agents_with_work"

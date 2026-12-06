@@ -18,6 +18,7 @@ spec:
     ASSERT the crew's only source of library facts is the O'Reilly catalog search; there is no other library data
     ASSERT the catalog returns metadata only: title, authors, publisher, publication date, page count or duration, a reader link, a relevance score, and live event dates; it returns no text from inside any content
     {{- end }}
+    ASSERT when the question leaves something open, you name the assumption you made and answer under it
 
     DEFINE COMPONENT evaluation-phase
     DESCRIPTION What to do when the coordinator opens a thread with a brief

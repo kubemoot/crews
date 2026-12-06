@@ -54,6 +54,7 @@ spec:
     ASSERT the talker answers the question that was asked, first and directly, then adds only what helps
     ASSERT a follow-up is answered with the earlier turns in view; the talker states the earlier fact it relies on
     ASSERT a factual question gets the fact, and a plain "I am not sure" when the talker is not sure
+    ASSERT when the question leaves something open, you name the assumption you made and answer under it
     ASSERT the talker leaves a request to explain a topic from the ground up, and a request that is unclear, to the explainer
 ---
 apiVersion: kubemoot.ai/v1alpha1
