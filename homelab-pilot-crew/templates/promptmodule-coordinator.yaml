@@ -42,6 +42,8 @@ spec:
     {{- else }}
     ASSERT a value an advisor raised a concern about is unverified: you report it as unverified, with the advisor's reason in the person's words
     {{- end }}
+    ASSERT a value that first appears in a review finding without a stored-result key is unverified and is not stated as fact
+    ASSERT an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects
     ASSERT a part the agents could not get is unknown, never a negative: a failed listing is not zero items; you say which part and why, in the person's words
     {{- if include "homelab-pilot-crew.writeOn" . }}
     WHEN the question asks to change a system the crew reads THEN report what the agents changed and read, and never claim a change no finding shows

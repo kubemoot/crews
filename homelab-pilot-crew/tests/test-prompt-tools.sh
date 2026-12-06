@@ -101,17 +101,33 @@ check "answer read-only: declines a change to a system the crew reads" yes "$(ha
 check "answer with the scheduler: a cancelled reminder is not a change to decline" yes \
   "$(has "$(module_of coordinator-answer "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"
 worker="$(module worker)"
-check "worker: a finding holds only tool results" yes "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
+# The worker's own line "a finding states only what a tool result holds" merged into the invariants'
+# "no agent creates information" and "a finding ... claims no more": the meaning is checked there.
+check "worker: no line repeats the invariants' no-invented-values rule" no "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
+check "worker: the diagnosing lesson, what changed and when, against the object's age" yes \
+  "$(has "$worker" "before you diagnose a failure, you find when it happened and what changed then (rollouts, HelmRelease history, events), and check the failure against the object's age")"
+check "invariants: no agent's finding claims more than a tool result in this discussion holds" yes \
+  "$(has "$invariants" 'every value at the table comes from a tool result in this discussion or from the question')"
+check "invariants: the assumption line" yes "$(has "$invariants" 'when the question leaves something open, you name the assumption you made and answer under it')"
+check "invariants: the read-only line carries the old propose-or-run rule" yes "$(has "$invariants" 'you propose or run no command that would')"
+check "invariants: a complete finding may say it could not determine" yes "$(has "$invariants" 'a finding says what you examined and claims no more; "I could not determine this, because ..." is a complete finding')"
+check "coordinator: the stated assumption stays visible in the answer" yes \
+  "$(has "$(module coordinator-answer)" "an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects")"
+check "coordinator: a review value with no stored-result key is unverified" yes \
+  "$(has "$(module coordinator-answer)" 'first appears in a review finding without a stored-result key is unverified and is not stated as fact')"
 check "worker: an empty result is a finding, not a failure" yes "$(has "$worker" 'an empty result from a call that ran is a finding, none; it is not a failure to retrieve')"
 check "worker: never counts by eye" yes "$(has "$worker" 'NEVER count, total or order a result yourself')"
 advisor="$(module advisor)"
 check "advisor: is the domain's fact-checker" yes "$(has "$advisor" "You are your domain's fact-checker")"
 check "advisor: checks against stored result, live source and documentation" yes \
   "$(has "$advisor" 'against its stored result, the live source and your documentation')"
-check "advisor: adds no data" yes "$(has "$advisor" 'you never change its data or add data of your own')"
+check "advisor: a reviewer checks and adds no number, name, count or status no stored result holds" yes \
+  "$(has "$advisor" 'a reviewer is there to check what was found: you may reword or clarify a finding, but you never change its data or add a number, name, count or status that no stored result holds')"
+check "advisor: a count or total is computed over the whole stored result" yes \
+  "$(has "$advisor" 'you compute a count or total over the whole stored result; a cut or partial result leaves it unverified')"
 check "advisor: reviews the working behind a finding like a code review" yes "$(has "$advisor" "you review a finding's working like a code review")"
 check "advisor: runs a second method only to compare, and raises a difference" yes "$(has "$advisor" 'your own method only compares, and a difference is raised')"
-check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'agreeing answers are not confirmed until their working is read')"
+check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'two answers that agree are not confirmed until their working is read')"
 check "advisor: no longer recomputes every number on its own" no "$(has "$advisor" 'computed with code from the stored values')"
 check "advisor: a failed read leaves a claim unverified" yes "$(has "$advisor" 'a failed read leaves it unverified')"
 compute="$(module compute-system)"
@@ -139,8 +155,15 @@ for name in crew-invariants worker advisor compute-system coordinator-convene co
 done
 check "signal arm (default): the scheduler teaches no reply word" 0 "$(grep -cE "$replywords" <<<"$scheduler" || true)"
 check "signal arm: the invariants say to record the verdict with the signal tool" yes "$(has "$invariants" 'you record your verdict with the signal tool')"
-check "signal arm: the advisor asks the agent to recheck through the signal tool" yes "$(has "$advisor" 'ask the agent that made it, with the signal tool, to recheck it')"
-check "signal arm: the worker answers a recheck by reading again" yes "$(has "$worker" 'WHEN an agent asks you to recheck a finding THEN read it again with your tools')"
+# The signal tool's own description (the archetype's signal meanings) says when to agree, stand
+# aside, record no data or a tool gap and to name the agent to recheck, and the runtime's [RECHECK]
+# instruction tells the agent asked to run its assessment again. The workers' and advisors' WHEN
+# lines for those verdicts and the recheck answer repeated them, so the signal arm has none.
+for line in 'ask the agent that made it, with the signal tool, to recheck it' 'agree with the signal tool and name what you checked' \
+  'WHEN an agent asks you to recheck a finding' 'record no data with the signal tool' 'record a tool gap with the signal tool'; do
+  check "signal arm: no worker or advisor WHEN line for [$line]" no "$(has "$worker$advisor" "$line")"
+done
+check "signal arm: no worker or advisor line stands aside by rule" 0 "$(printf '%s\n%s\n' "$worker" "$advisor" | grep -c 'stand aside with the signal tool' || true)"
 check "signal arm: compute answers a recheck by running the code again" yes "$(has "$compute" 'WHEN an agent asks you to recheck a number THEN run the code again')"
 check "signal arm: a questioned value counts only after a recheck" yes "$(has "$(module coordinator-answer)" 'counts only after the agent that reported it rechecked it')"
 old="$(render --set discussion.signalTool.enabled=false)"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The state-the-assumption lines: which crews teach them and which do not. The agent line is in
-# oguide, coach and the chat talker; the coordinator line is in the oguide and chat synthesis
-# modules. Skipped on purpose: kubemoot-fitness-crew (a judge crew), homelab-pilot-crew (waits on
-# the prompt budget decision) and the chat explainer (it asks by design). Needs helm and yq.
+# oguide, coach, the chat talker and the pilot's crew-invariants; the coordinator line is in the oguide
+# and chat synthesis modules and the pilot's coordinator-answer. Skipped on purpose:
+# kubemoot-fitness-crew (a judge crew) and the chat explainer (it asks by design). Needs helm and yq.
 # Run from anywhere: tests/test-state-assumption.sh   (exit 0 = all passed)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +33,8 @@ check "chat: the talker holds its own line" "talker-system" "$(holders "$chat" "
 check "chat: the coordinator line is in synthesis-prompt" "synthesis-prompt" "$(holders "$chat" "$coord_line")"
 check "chat: the explainer holds no assumption line" "" "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "explainer-system") | .spec.content' <<<"$chat" | grep -c 'assumption' | sed 's/^0$//')"
 check "fitness: the judge crew holds no assumption line" "" "$(holders "$fitness" "$agent_line")$(holders "$fitness" "$coord_line")"
-check "pilot: waits on the prompt budget decision, no line yet" "" "$(holders "$pilot" "$agent_line")$(holders "$pilot" "$coord_line")"
+# The pilot crew held no line while its prompt budget was settled; the sweep made room, so it holds both.
+check "pilot: the agent line is in crew-invariants" "crew-invariants" "$(holders "$pilot" "$agent_line")"
+check "pilot: the coordinator line is in coordinator-answer" "coordinator-answer" "$(holders "$pilot" "$coord_line")"
 
 if [ "$failures" -eq 0 ]; then echo "all passed"; else echo "$failures failed"; exit 1; fi
