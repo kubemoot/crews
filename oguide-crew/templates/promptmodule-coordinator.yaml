@@ -42,6 +42,7 @@ spec:
     DESCRIPTION Identify the topic areas for channel routing
 
     WHEN identifying technologies THEN list the topic areas the question touches, for example the subject of the books or the name of the author
+    ASSERT the list also names what the question asks done with the results, in the curator's own words: ranking, comparison, recency, depth, audience, editions, learning-paths; a plain lookup names none of them
     NEVER assert that a title, an author, or an event exists; the search agents discover them
 
     ASSERT the exact output shape for the selection step is given in that call's own instructions; do NOT carry a JSON output contract into the system prompt, because it must never bleed into the synthesis turn, whose output is prose for the user
