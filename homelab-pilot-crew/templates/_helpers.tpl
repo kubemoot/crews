@@ -96,7 +96,7 @@ four spaces for a PromptModule's content.
 {{- if include "homelab-pilot-crew.writeOn" . }}
     ASSERT this crew changes a system it reads only with a write tool it has, and only when the person asks for that change
 {{- else }}
-    ASSERT this crew reads the systems it answers about and never changes them, and you propose or run no command that would
+    ASSERT this crew reads the systems it answers about and never changes them, nor proposes a command that would
 {{- end }}
 {{- if .Values.mcpServers.scheduling.enabled }}
     ASSERT the person's reminders and follow-up discussions are the one thing the crew keeps for them; the scheduler sets and cancels those
@@ -109,7 +109,7 @@ the NOTHING_TO_ADD reply word.
 */}}
 {{- define "homelab-pilot-crew.standAsideLine" -}}
 {{- if include "homelab-pilot-crew.signalTool" . }}
-    WHEN the question is not yours to answer THEN stand aside with the signal tool
+    ASSERT standing aside means the question is not yours to answer
 {{- else }}
     WHEN the question is not yours to answer THEN reply NOTHING_TO_ADD
 {{- end }}

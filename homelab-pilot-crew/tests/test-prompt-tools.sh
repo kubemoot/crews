@@ -82,7 +82,7 @@ check "work: no agent names a model in its work" no "$(grep -qE '^  work: .*(qwe
 check "invariants: the lessons carry no test's numbers" no "$(has "$invariants" '1500')"
 check "tools: execute_code can read a call's working by its .call key" yes "$(has "$out" 'stored under its result key followed by .call')"
 check "tools: no tool description describes a test's data" no "$(has "$out" 'a ConfigMap with a CSV in data')"
-check "invariants: any data can be wrong sometimes, the agent's own included" yes "$(has "$invariants" "any data can be wrong sometimes, yours too; say how sure you are and why")"
+check "invariants: any data can be wrong sometimes, the agent's own included" yes "$(has "$invariants" "any data can be wrong sometimes, yours too, so say how sure you are and why")"
 check "invariants: no Secret contents" yes "$(has "$invariants" 'NEVER read or report a credential or the contents of a Secret')"
 check "invariants without the scheduler: no schedules mentioned" no "$(has "$invariants" 'reminders and follow-up discussions')"
 sched="$(render --set mcpServers.scheduling.enabled=true)"
@@ -101,15 +101,19 @@ check "answer read-only: declines a change to a system the crew reads" yes "$(ha
 check "answer with the scheduler: a cancelled reminder is not a change to decline" yes \
   "$(has "$(module_of coordinator-answer "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"
 worker="$(module worker)"
-# The worker's own line "a finding states only what a tool result holds" merged into the invariants'
-# "no agent creates information" and "a finding ... claims no more": the meaning is checked there.
-check "worker: no line repeats the invariants' no-invented-values rule" no "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
-check "worker: the diagnosing lesson, what changed and when, against the object's age" yes \
-  "$(has "$worker" "before you diagnose a failure, you find when it happened and what changed then (rollouts, HelmRelease history, events), and check the failure against the object's age")"
+check "worker: a finding holds only tool results" yes "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
+check "worker: the diagnosing lesson lives in the invariants, not the worker" no "$(has "$worker" 'before you diagnose a failure')"
+check "invariants: the diagnosing lesson, what changed and when, against the object's age (no Flux or HelmRelease name)" yes \
+  "$(has "$invariants" "before you diagnose a failure, you find when it happened and what changed then (rollouts, deploy history, events), and check the failure against the object's age")"
+check "invariants: the diagnosing lesson names no Flux or HelmRelease" 0 "$(grep -ciE 'flux|helmrelease' <<<"$invariants" || true)"
+no_lesson="$(for agent in $(yq -N 'select(.kind == "Agent" and (.spec.promptRefs | contains(["crew-invariants"]))) | .metadata.name' <<<"$out_all"); do
+  n=""; for m in $(yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]" <<<"$out_all"); do n="$n$(module_of "$m" "$out_all")"; done
+  grep -qF 'before you diagnose a failure, you find when it happened' <<<"$n" || echo "$agent"; done | tr '\n' ' ' | sed 's/ $//')"
+check "every specialist holds the diagnosing lesson" "" "$no_lesson"
 check "invariants: no agent's finding claims more than a tool result in this discussion holds" yes \
   "$(has "$invariants" 'every value at the table comes from a tool result in this discussion or from the question')"
 check "invariants: the assumption line" yes "$(has "$invariants" 'when the question leaves something open, you name the assumption you made and answer under it')"
-check "invariants: the read-only line carries the old propose-or-run rule" yes "$(has "$invariants" 'you propose or run no command that would')"
+check "invariants: the read-only line carries the old propose-or-run rule" yes "$(has "$invariants" 'never changes them, nor proposes a command that would')"
 check "invariants: a complete finding may say it could not determine" yes "$(has "$invariants" 'a finding says what you examined and claims no more; "I could not determine this, because ..." is a complete finding')"
 check "coordinator: the stated assumption stays visible in the answer" yes \
   "$(has "$(module coordinator-answer)" "an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects")"
@@ -122,14 +126,14 @@ check "advisor: is the domain's fact-checker" yes "$(has "$advisor" "You are you
 check "advisor: checks against stored result, live source and documentation" yes \
   "$(has "$advisor" 'against its stored result, the live source and your documentation')"
 check "advisor: a reviewer checks and adds no number, name, count or status no stored result holds" yes \
-  "$(has "$advisor" 'a reviewer is there to check what was found: you may reword or clarify a finding, but you never change its data or add a number, name, count or status that no stored result holds')"
+  "$(has "$advisor" 'a reviewer checks what was found: you may reword a finding, never change its data or add a number, name, count or status no stored result holds')"
 check "advisor: a count or total is computed over the whole stored result" yes \
-  "$(has "$advisor" 'you compute a count or total over the whole stored result; a cut or partial result leaves it unverified')"
+  "$(has "$advisor" 'a failed read, or a cut or partial result, leaves a claim unverified; you compute a count or total over the whole stored result')"
 check "advisor: reviews the working behind a finding like a code review" yes "$(has "$advisor" "you review a finding's working like a code review")"
 check "advisor: runs a second method only to compare, and raises a difference" yes "$(has "$advisor" 'your own method only compares, and a difference is raised')"
-check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'two answers that agree are not confirmed until their working is read')"
+check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'agreeing answers are confirmed only by reading their working')"
 check "advisor: no longer recomputes every number on its own" no "$(has "$advisor" 'computed with code from the stored values')"
-check "advisor: a failed read leaves a claim unverified" yes "$(has "$advisor" 'a failed read leaves it unverified')"
+check "advisor: a failed read leaves a claim unverified" yes "$(has "$advisor" 'a failed read, or a cut or partial result, leaves a claim unverified')"
 compute="$(module compute-system)"
 check "compute: every number is code output, marked" yes "$(has "$compute" 'the output of code you ran in this discussion, marked (calculated with code)')"
 check "compute: fetches nothing" yes "$(has "$compute" 'you fetch nothing')"
@@ -140,7 +144,7 @@ check "scheduler: no worker contract" "crew-invariants,scheduler-advisor-system"
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "scheduler-advisor") | .spec.promptRefs | join(",")' <<<"$sched")"
 scheduler="$(module_of scheduler-advisor-system "$sched")"
 check "scheduler: a confirmation question is its reply" yes "$(has "$scheduler" 'your reply is the question that confirms it')"
-check "scheduler: stands aside through the signal tool" yes "$(has "$scheduler" 'stand aside with the signal tool')"
+check "scheduler: says what standing aside means" yes "$(has "$scheduler" 'standing aside means the question is not yours to answer')"
 check "scheduler: the threadId rule lives in the tool's own description" 0 "$(grep -c 'threadId' <<<"$scheduler" || true)"
 
 # The verdicts. The signal tool is the default: a Kubemoot whose archetype declares signals offers
@@ -154,17 +158,26 @@ for name in crew-invariants worker advisor compute-system coordinator-convene co
   check "signal arm (default): $name teaches no reply word" 0 "$(module "$name" | grep -cE "$replywords" || true)"
 done
 check "signal arm (default): the scheduler teaches no reply word" 0 "$(grep -cE "$replywords" <<<"$scheduler" || true)"
-check "signal arm: the invariants say to record the verdict with the signal tool" yes "$(has "$invariants" 'you record your verdict with the signal tool')"
+check "signal arm: the invariants say to record the verdict with the signal tool" yes "$(has "$invariants" 'record your verdict with the signal tool; your reply carries what you found')"
 # The signal tool's own description (the archetype's signal meanings) says when to agree, stand
 # aside, record no data or a tool gap and to name the agent to recheck, and the runtime's [RECHECK]
 # instruction tells the agent asked to run its assessment again. The workers' and advisors' WHEN
 # lines for those verdicts and the recheck answer repeated them, so the signal arm has none.
-for line in 'ask the agent that made it, with the signal tool, to recheck it' 'agree with the signal tool and name what you checked' \
-  'WHEN an agent asks you to recheck a finding' 'record no data with the signal tool' 'record a tool gap with the signal tool'; do
-  check "signal arm: no worker or advisor WHEN line for [$line]" no "$(has "$worker$advisor" "$line")"
+# The verdict meanings are stated in role words, not as WHEN/THEN rules, so they hold for any archetype.
+check "signal arm: the worker says what standing aside, no data and a tool gap mean" yes \
+  "$(has "$worker" 'standing aside means your tools do not reach the question; no data means they reach it and returned errors or nothing usable (say what and why); a tool gap means the crew needs a tool it lacks (name it)')"
+# The worker's recheck line is the runtime's [RECHECK] instruction ("Run your assessment again with your tools"), so the worker holds none.
+check "signal arm: the worker holds no recheck line (the runtime's instruction carries it)" no "$(has "$worker" 'recheck')"
+check "signal arm: the advisor says what doubting means" yes \
+  "$(has "$advisor" 'doubting a finding means you ask the agent that made it to recheck it, naming the value and why, and check its answer')"
+check "signal arm: the advisor says what agreeing and standing aside mean" yes \
+  "$(has "$advisor" 'agreeing means every claim you checked matched, and you name what you checked; standing aside means none is yours to check')"
+for m in worker advisor compute-system; do
+  check "signal arm: $m has no WHEN line that names the signal tool" 0 "$(module "$m" | grep -E '^WHEN' | grep -c 'signal tool' || true)"
 done
-check "signal arm: no worker or advisor line stands aside by rule" 0 "$(printf '%s\n%s\n' "$worker" "$advisor" | grep -c 'stand aside with the signal tool' || true)"
-check "signal arm: compute answers a recheck by running the code again" yes "$(has "$compute" 'WHEN an agent asks you to recheck a number THEN run the code again')"
+check "signal arm: compute answers a recheck by running the code again" yes "$(has "$compute" 'a recheck of a number runs the code again over the stored values')"
+check "signal arm: compute says what no data and standing aside mean" yes \
+  "$(has "$compute" 'no data means the values you need are in neither the question nor a stored result, and you say what is missing; standing aside means there is nothing to compute')"
 check "signal arm: a questioned value counts only after a recheck" yes "$(has "$(module coordinator-answer)" 'counts only after the agent that reported it rechecked it')"
 old="$(render --set discussion.signalTool.enabled=false)"
 oworker="$(module_of worker "$old")"; oadvisor="$(module_of advisor "$old")"; ocompute="$(module_of compute-system "$old")"
