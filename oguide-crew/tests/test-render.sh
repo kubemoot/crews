@@ -215,6 +215,13 @@ has() { grep -cF -- "$2" <<<"$(module "$1")" || true; }
 check "library search leaves scheduled releases to the events agent" 1 "$(has library-search-system 'are the events agent'"'"'s, not yours')"
 check "the search agents get the fixed tools only, and events-scout also the sandbox's execute_code" "events-scout=execute_code,find_by_author,find_live_events,find_scheduled library-search=find_by_author,find_released,find_title" \
   "$(yq -N 'select(.kind == "Agent" and (.metadata.name == "library-search" or .metadata.name == "events-scout")) | .metadata.name + "=" + (.spec.enabledTools | sort | join(","))' <<<"$out" | sort | paste -sd' ')"
+# The review roster (kubemoot ReviewConvening) matches spec.domains: the curator declares only what it alone does,
+# and no search agent declares any, so a plain lookup matches no curator domain.
+check "the curator declares only its own domains" "ranking,comparison,recency,depth,audience,editions,learning-paths" \
+  "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.domains | join(",")' <<<"$out")"
+check "no other agent declares a domain" "" \
+  "$(yq -N 'select(.kind == "Agent" and .metadata.name != "curator") | .spec.domains[]' <<<"$out")"
+check "the curator reviews with a verdict and its reason" 1 "$(has curator-system 'you give the verdict and its reason; the coordinator writes the answer')"
 check "the curator reads the workspace only" 0 \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.enabledTools[]' <<<"$out" | grep -vcE '^workspace_(head|tail|grep|query)$' || true)"
 check "the curator has the three text tools with the query tool off" "workspace_head,workspace_tail,workspace_grep" \
