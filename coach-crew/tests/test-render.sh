@@ -47,6 +47,15 @@ check "an empty secret name renders no authSecretRef" "false" "$(yq -N 'select(.
 check "mootDoor.endpoint is required" "1" "$(render_err --set mootDoor.endpoint= | grep -c 'mootDoor.endpoint is required')"
 check "no image other than the sandbox" "ghcr.io/kubemoot/code-sandbox:0.0.0" "$(yq -N 'select(.kind == "MCPServer") | .spec.image // ""' <<<"$out" | grep . | sort -u)"
 check "the sandbox's egress is denied" "code-sandbox-mcp" "$(yq -N 'select(.kind == "NetworkPolicy") | .spec.podSelector.matchLabels."app.kubernetes.io/name"' <<<"$out")"
+sandbox() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name == \"code-sandbox-mcp\") | $1" <<<"${2:-$out}"; }
+check "the code sandbox serves http by default, with health paths and no command" 'http|/healthz|/readyz|3000|null' \
+  "$(sandbox '.spec.transport' | tr -d '"')|$(sandbox '.spec.healthPath' | tr -d '"')|$(sandbox '.spec.readinessPath' | tr -d '"')|$(sandbox '.spec.port')|$(sandbox '.spec.command // null')"
+check "the http sandbox has the transport env" '[{"name":"EXECUTION_TIMEOUT","value":"25"},{"name":"MCP_TRANSPORT","value":"http"},{"name":"PORT","value":"3000"}]' "$(sandbox '.spec.env')"
+check "stdio runs the bridge through the launcher" 'stdio|["/cnb/process/web"]' "$(sandbox '.spec.transport' "$(render --set mcpServers.codeSandbox.transport=stdio)" | tr -d '"')|$(sandbox '.spec.command' "$(render --set mcpServers.codeSandbox.transport=stdio)")"
+check "the code sandbox has no runtimeClassName by default" null "$(sandbox '.spec.runtimeClassName // null')"
+check "the code sandbox takes a runtimeClassName" '"gvisor"' "$(sandbox '.spec.runtimeClassName' "$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)")"
+check "an unknown sandbox transport fails the render" 1 "$(render_err --set mcpServers.codeSandbox.transport=grpc | grep -c 'must be stdio or http' || true)"
+check "the code sandbox holds no sidecar or volume" "null|null" "$(sandbox '.spec.sidecars // null')|$(sandbox '.spec.emptyDirVolumes // null')"
 check "an MCPGateway registers the release's servers" "coach-gateway" "$(yq -N 'select(.kind == "MCPGateway") | .metadata.name' <<<"$out")"
 
 # What each agent may call.

@@ -1,4 +1,9 @@
 {{- if .Values.mcpServers.codeSandbox.enabled }}
+{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" }}
+{{- if not (has $transport (list "stdio" "http")) }}
+{{- fail (printf "mcpServers.codeSandbox.transport must be stdio or http, got %q" $transport) }}
+{{- end }}
+{{- $port := 3000 }}
 apiVersion: kubemoot.ai/v1alpha1
 kind: MCPServer
 metadata:
@@ -10,14 +15,24 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "c
   description: "Runs a short bash or Python program an agent writes, inside an isolated pod with a time limit and capped output, and returns stdout, stderr, and the exit code. Here it does the counting and the statistics (counts, rates, Fisher's exact test) so no figure comes from a model's head."
   # Kubemoot code-sandbox: the agent writes a short program, the server runs it inside THIS pod
   # (no stdin, a time limit that kills the process group, capped output). The coach uses it for
-  # the arithmetic of its experiments. Tools: execute_code and validate_code. Pure stdio: the
-  # operator adds the bridge sidecar (port is the bridge's TCP port); the bridge runs in exec
-  # mode, so the start command is the image's Paketo launcher, which starts the server under tini.
+  # the arithmetic of its experiments. Tools: execute_code and validate_code. There is no workspace
+  # volume and no materializer sidecar: nothing is staged into the pod.
   image: {{ include "coach-crew.image" (dict "root" $ "image" .Values.mcpServers.codeSandbox.image) | quote }}
-  transport: stdio
+  transport: {{ $transport }}
+  {{- if eq $transport "http" }}
+  # The server listens on the port itself (Streamable HTTP at /mcp), so the operator adds no
+  # bridge. No explicit command: the image launcher (/cnb/process/web, the entrypoint) starts
+  # the server under tini.
+  healthPath: /healthz
+  readinessPath: /readyz
+  {{- else }}
+  # Pure stdio: the operator adds the bridge sidecar (port is the bridge's TCP port). The bridge
+  # runs in exec mode, so the start command is the image's Paketo launcher, which starts the
+  # server under tini (tini reaps processes a killed program leaves behind).
   command:
     - "/cnb/process/web"
-  port: 3000
+  {{- end }}
+  port: {{ $port }}
   replicas: 1
   # The pod runs as 1000:1000 whatever user the image sets (1000 is the workspace-access
   # materializer's user). The operator keeps drop-ALL capabilities, no privilege escalation and
@@ -35,6 +50,12 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "c
     # the sandbox's own "stopped" result, not a gateway error.
     - name: EXECUTION_TIMEOUT
       value: "25"
+    {{- if eq $transport "http" }}
+    - name: MCP_TRANSPORT
+      value: "http"
+    - name: PORT
+      value: {{ $port | quote }}
+    {{- end }}
   capabilities:
     - compute
   resources:

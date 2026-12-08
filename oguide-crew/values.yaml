@@ -161,8 +161,9 @@ mcpServers:
     # How the gateway reaches the code sandbox: stdio (through the operator's bridge
     # sidecar) or http (the sandbox serves MCP over Streamable HTTP itself, with no bridge;
     # required under a sandboxed runtime such as gvisor, where the bridge's FIFOs are not
-    # shared between containers).
-    transport: stdio
+    # shared between containers). http is the default: it runs with or without a sandboxed
+    # runtime, and needs a code-sandbox image that supports it.
+    transport: http
   workspace:
     # The workspace-access MCP server. The old mcpServers.artifactReadOps.queryMemory and .resources
     # values still apply for one release.

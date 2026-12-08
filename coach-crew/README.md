@@ -90,11 +90,29 @@ The chart uses what exists today and builds nothing that Kubemoot or the communi
 | `mootDoor.auth.secretName` | `coach-door-token` | The Secret (key `bearer-token`) holding the coach's credential for the door; empty sends none. |
 | `scheduling.requireLabels` | `{}` | Labels every phase requires of a catalog entry, with `capability/tool-calling`. |
 | `nats.url` | the quickstart NATS | NATS for the workspace server. |
-| `mcpServers.codeSandbox.*` | enabled, `code-sandbox:0.0.0` | The code sandbox. Disabled, the agents list no sandbox tools. |
+| `mcpServers.codeSandbox.*` | enabled, `code-sandbox:0.0.0`, `transport: http`, no `runtimeClassName` | The code sandbox; see Code sandbox isolation. Disabled, the agents list no sandbox tools. |
 | `mcpServers.workspace.*` | | The workspace server's memory and resources. |
 | `mcpGateway.*`, `imagePullSecrets` | | The gateway and its pull secrets. |
 | `egress.*` | unset | Copied into each MCPServer's or Agent's `spec.egress` when set. |
 | `global.imageRegistry` | `ghcr.io/kubemoot` | Registry prefix of the Kubemoot images. |
+
+## Code sandbox isolation
+
+The code sandbox runs Python or bash that a model wrote, so it is the pod in this chart most worth isolating. `mcpServers.codeSandbox.runtimeClassName` runs that pod under a Kubernetes RuntimeClass, for example `gvisor`, which puts a user-space kernel between the model-written code and the node:
+
+```yaml
+mcpServers:
+  codeSandbox:
+    runtimeClassName: gvisor
+```
+
+Empty, the default, renders no `runtimeClassName`, so the pod runs under the cluster's default runtime. Set it only on an operator whose MCPServer supports runtime classes, and only when the runtime is installed on the nodes and a RuntimeClass of that name exists. Only the code sandbox pod is affected.
+
+`mcpServers.codeSandbox.transport` defaults to `http`: the sandbox serves MCP over Streamable HTTP itself (`/mcp`, with `/healthz` and `/readyz`, on port 3000), the operator adds no bridge sidecar and no pipes volume, and the image launcher (`/cnb/process/web`) starts the server under `tini`. `stdio` reaches it through the operator's bridge, whose FIFOs gVisor does not share between containers, so `stdio` cannot run under gVisor (the pod crash-loops on `/pipes/stdin`). `http` needs a code-sandbox image that supports it. Any other value fails the render.
+
+**On a plain cluster (for example kind) with no sandboxed runtime:** the sandbox confines each program by hiding the workspace, which needs user namespaces and mounts. The default `RuntimeDefault` seccomp profile blocks them, so every `execute_code` call fails with "the program could not start with the workspace hidden". Run the sandbox under gVisor (above), or set the image's `SANDBOX_CONFINEMENT=off`, which removes all isolation between runs; this chart does not set it. Without one of those, the experimenter's and the analyst's counting and statistics fail.
+
+The network policy `code-sandbox-egress` denies all egress from the sandbox pod and leaves ingress alone, so the HTTP port needs no rule: the gateway reaches it on port 3000.
 
 ## Fitness
 
