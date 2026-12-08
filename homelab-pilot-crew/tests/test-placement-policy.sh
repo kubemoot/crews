@@ -202,8 +202,8 @@ withrc="$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)"
 [ "$(grep -c 'runtimeClassName' <<<"$withrc")" = "1" ] || fail "runtimeClassName must appear once, on the code sandbox only"
 echo "PASS: mcpServers.codeSandbox.runtimeClassName"
 
-# mcpServers.codeSandbox.transport: http (the default) renders the server's own listener; stdio renders the bridged setup with an
-# explicit launcher command; http renders the server's own listener, probes, and no command.
+# mcpServers.codeSandbox.transport: http (the default) renders the server's own listener,
+# probes, and no command; stdio renders the bridged setup with an explicit launcher command.
 sbx() { render "$@" | yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp")'; }
 stdio_out="$(sbx --set mcpServers.codeSandbox.transport=stdio)"
 [ "$(yq '.spec.transport' <<<"$stdio_out")" = "stdio" ] || fail "an explicit stdio code sandbox transport must render stdio"
@@ -213,6 +213,7 @@ stdio_out="$(sbx --set mcpServers.codeSandbox.transport=stdio)"
 [ "$(yq '.spec.env[] | select(.name == "MCP_TRANSPORT" or .name == "PORT") | .name' <<<"$stdio_out")" = "" ] || fail "stdio must set no MCP_TRANSPORT or PORT"
 [ "$(yq '.spec | has("healthPath") or has("readinessPath")' <<<"$stdio_out")" = "false" ] || fail "stdio must render no health paths"
 http_out="$(sbx --set mcpServers.codeSandbox.transport=http)"
+[ "$(sbx --set mcpServers.codeSandbox.transport=null | yq '.spec.transport')" = "http" ] || fail "a values file without the transport key must render http"
 [ "$(sbx)" = "$http_out" ] || fail "the default code sandbox transport must be http"
 [ "$(yq '.spec.transport' <<<"$http_out")" = "http" ] || fail "http transport not rendered"
 [ "$(yq '.spec.port' <<<"$http_out")" = "3000" ] || fail "http must use port 3000"

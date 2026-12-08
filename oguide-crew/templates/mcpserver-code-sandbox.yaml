@@ -1,5 +1,5 @@
 {{- if .Values.mcpServers.codeSandbox.enabled }}
-{{- $transport := .Values.mcpServers.codeSandbox.transport | default "stdio" }}
+{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" }}
 {{- if not (has $transport (list "stdio" "http")) }}
 {{- fail (printf "mcpServers.codeSandbox.transport must be stdio or http, got %q" $transport) }}
 {{- end }}

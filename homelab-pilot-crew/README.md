@@ -427,6 +427,8 @@ mcpServers:
 
 `stdio`, selectable with `transport: stdio`, reaches the sandbox through the operator's bridge sidecar, which talks to the server over FIFOs shared between the two containers. gVisor does not share FIFOs between containers, so the bridged setup cannot run there. With `http` the sandbox serves MCP over Streamable HTTP itself (`/mcp`, with `/healthz` and `/readyz`, on port 3000): the operator adds no bridge sidecar and no pipes volume, and the image launcher (`/cnb/process/web`, the image entrypoint), which runs the server under `tini`, starts it. With `stdio` the bridge runs that same launcher as its command. `http` needs a code-sandbox image that supports it, which means a Kubemoot release with Streamable HTTP in the code sandbox. Any other `transport` value fails the render.
 
+**On a plain cluster (for example kind) with no sandboxed runtime:** the sandbox confines each program by hiding the workspace, which needs user namespaces and mounts. The default `RuntimeDefault` seccomp profile blocks them, so every `execute_code` call fails with "the program could not start with the workspace hidden". Run the sandbox under gVisor (above), or set the image's `SANDBOX_CONFINEMENT=off`, which removes all isolation between runs; this chart does not set it. Without one of those, the compute tooler's `execute_code` calls fail.
+
 ## Deployment
 
 The per-crew release workflow publishes the chart to `oci://ghcr.io/kubemoot/charts/homelab-pilot-crew` on each release commit to `main`.
