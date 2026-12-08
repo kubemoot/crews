@@ -90,7 +90,7 @@ jobs:
         uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b # v0.7
 
       - name: Set up the release helpers
-        uses: kubemoot/release-actions/setup@0ca2aa9f318a6ef8577c0d49ad278044355a0c66 # v0.13.0
+        uses: kubemoot/release-actions/setup@75c040721eec9b30753420c7f036e678e41bbebd # v0.13.4
 
       # Pull requests and pushes to main run only the short tests; CodeQL runs in the Staging
       # workflow. A public release comes only from a commit where a full Staging run passed: the
