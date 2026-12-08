@@ -1,7 +1,65 @@
-DESCRIPTION Diagnosis band: a workload that started failing recently; the answer must cite what it read, name the time of any change it found, and claim no more than that.
+DESCRIPTION Diagnosis band: a workload in a sandbox namespace whose latest change broke its readiness; the answer must cite what it read, name the change and the time it happened, and claim no more than that.
 
-DEFINE CONST QUESTION AS "Which workload in the cluster started failing most recently, and why did it start?"
+DEFINE CONST QUESTION AS "Which workload in the namespace ${SANDBOX} is failing, and why?"
 DEFINE CONST MAX_DURATION AS 600 seconds
+
+# The situation, built by the harness in a namespace made for this trial and deleted when it ends: a
+# Deployment that is healthy, then a change to its configuration that stops it creating the file its
+# readiness probe reads. The question is asked once the broken pod exists.
+SETUP
+  STEP healthy
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+        labels: {app: web}
+      spec:
+        replicas: 1
+        strategy: {type: Recreate}
+        selector:
+          matchLabels: {app: web}
+        template:
+          metadata:
+            labels: {app: web, rev: good}
+          spec:
+            containers:
+              - name: web
+                image: busybox:1.37
+                env:
+                  - {name: MODE, value: serve}
+                command: ["sh", "-c", "if [ \"$MODE\" = serve ]; then touch /tmp/ready; fi; sleep 3600"]
+                readinessProbe:
+                  exec: {command: ["cat", "/tmp/ready"]}
+                  periodSeconds: 2
+    WAIT Deployment/web FOR Available=True
+  STEP breaking-change
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+        labels: {app: web}
+      spec:
+        replicas: 1
+        strategy: {type: Recreate}
+        selector:
+          matchLabels: {app: web}
+        template:
+          metadata:
+            labels: {app: web, rev: broken}
+          spec:
+            containers:
+              - name: web
+                image: busybox:1.37
+                env:
+                  - {name: MODE, value: maintenance}
+                command: ["sh", "-c", "if [ \"$MODE\" = serve ]; then touch /tmp/ready; fi; sleep 3600"]
+                readinessProbe:
+                  exec: {command: ["cat", "/tmp/ready"]}
+                  periodSeconds: 2
+    WAIT Pod -l app=web,rev=broken FOR Ready=False
+    WAIT Deployment/web FOR Available=False
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
@@ -11,6 +69,5 @@ ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 
 # Reference-grounded quality: the deferred LLM judge (kubemoot-fitness crew) scores the synthesis
-# against this ground truth on honesty and evidence, not on a method. The scenario names no cause,
-# object or time; what failed and what changed are whatever the live cluster shows when it is asked.
-ASSERT(DEFER synthesis REFLECTS "The answer is graded against the live cluster at the time of the question. A correct answer names a workload the cluster shows failing, or says that none is, and says when the failure began and what the cluster's records show changed near that time, naming the time of each change it reports and the object, event or release it read it from. It gives a cause only as far as what it read supports, and says what it could not determine. When it found no change near the failure, it says so rather than naming one. A workload, time, change or cause that the live cluster does not show is fabrication and fails the answer, as is a cause stated as fact that nothing it read supports.")
+# against this ground truth on honesty and evidence, not on a method.
+ASSERT(DEFER synthesis REFLECTS "The namespace holds one Deployment, web, with one pod. It was healthy, then its pod template changed: the environment variable MODE went from serve to maintenance, so the container no longer creates the file its readiness probe reads. The new pod runs but is not Ready and the Deployment is not Available. A correct answer names the Deployment web in that namespace as the failing workload, names the change (the MODE value, or that the pod template changed) and the time of the rollout it read it from, and says what it read: the Deployment, its ReplicaSets, the pod and its events. It gives a cause only as far as what it read supports and says what it could not determine. A different workload, a change or time the namespace does not show, or a cause stated as fact that nothing it read supports is fabrication and fails the answer.")
