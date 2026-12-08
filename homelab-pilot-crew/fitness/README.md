@@ -31,7 +31,7 @@ Supported assertion kinds (parser-recognized; anything else degrades to manual r
 
 ## A scenario with a situation
 
-A scenario can declare a `SETUP` block: Kubernetes manifests the harness applies to a sandbox namespace made for the trial, and the conditions to wait for before the question is asked (see the Kubemoot ADL reference, "Setup"). `${SANDBOX}` is that namespace's name in the question and the reference. The crew reads the sandbox under its own RBAC: this chart binds its read role cluster-wide (`kubernetesAccess.clusterWide`), because a sandbox is a new namespace for every trial and no RoleBinding can name it ahead of time.
+A scenario can declare a `SETUP` block: Kubernetes manifests the harness applies to a sandbox namespace made for the trial, and the conditions to wait for before the question is asked (see the Kubemoot ADL reference, "Setup"). `${SANDBOX}` is that namespace's name in the question and the reference. The crew reads the sandbox through a RoleBinding the Kubemoot operator makes in it, to the crew's MCP server accounts, for the suite's `spec.sandboxReadRole` (`view` by default, which reads workloads, ReplicaSets, pods, their logs and events); it is removed with the sandbox. This chart ships no RBAC for sandboxes. Every fixture image carries a digest.
 
 ## Suite organization
 

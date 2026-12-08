@@ -274,9 +274,10 @@ check "homelab values: the whole release has 4 ClusterRoles and 4 ClusterRoleBin
   "$(yq -N 'select(.kind == "ClusterRole") | .kind' <<<"$h_all" | count) $(yq -N 'select(.kind == "ClusterRoleBinding") | .kind' <<<"$h_all" | count)"
 check "homelab values: the cluster release alone renders those 8 objects" "ClusterRole,ClusterRoleBinding" "$(kinds_of "$h_admin")"
 check "homelab values: the cluster release renders 8 objects (clusterWide is set)" "8" "$(yq -N '.kind' <<<"$h_admin" | count)"
-# A fitness scenario's SETUP builds a sandbox namespace per trial, which only a cluster-wide read binding
-# reaches, and a diagnosis there needs the workload objects, their history, events and logs.
-check "homelab values: the Kubernetes read role is bound cluster-wide, so a fitness sandbox is readable" "ClusterRoleBinding -" "$(bound "$h_admin" $hrel-kubernetes-mcp-read)"
+# A fitness scenario's SETUP builds a sandbox namespace per trial and the operator binds a read role there
+# (the suite's sandboxReadRole, "view" by default). The crew's own read role still covers the same objects,
+# so a diagnosis reads the same whichever binding reaches the sandbox: workloads, history, events and logs.
+check "homelab values: the Kubernetes read role is bound cluster-wide" "ClusterRoleBinding -" "$(bound "$h_admin" $hrel-kubernetes-mcp-read)"
 for res in deployments replicasets pods events pods/log; do
   check "homelab values: the Kubernetes read role reads $res, which a sandbox diagnosis needs" "yes" \
     "$([ "$(yq -N 'select(.kind == "ClusterRole" and .metadata.name == "'$hrel'-kubernetes-mcp-read") | .rules[].resources[] | select(. == "'$res'")' <<<"$h_admin" | count)" -ge 1 ] && echo yes || echo no)"
