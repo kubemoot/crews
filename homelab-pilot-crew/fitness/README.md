@@ -29,6 +29,10 @@ Supported assertion kinds (parser-recognized; anything else degrades to manual r
 - `synthesis CONTAINS "<term>" AND "<term>"...` (case-insensitive)
 - `synthesis does NOT CONTAIN "<term>"...` (case-insensitive)
 
+## A scenario with a situation
+
+A scenario can declare a `SETUP` block: Kubernetes manifests the harness applies to a sandbox namespace made for the trial, and the conditions to wait for before the question is asked (see the Kubemoot ADL reference, "Setup"). `${SANDBOX}` is that namespace's name in the question and the reference. The crew reads the sandbox under its own RBAC: this chart binds its read role cluster-wide (`kubernetesAccess.clusterWide`), because a sandbox is a new namespace for every trial and no RoleBinding can name it ahead of time.
+
 ## Suite organization
 
 | File | Layer | What it tests |
@@ -59,7 +63,7 @@ Supported assertion kinds (parser-recognized; anything else degrades to manual r
 | `internet-search-cilium.adl` | Single-agent | internet-search researcher role |
 | `k8s-concept-rag.adl` | Single-agent (RAG) | k8s-advisor; RAG retrieval quality |
 | `multi-tool-troubleshooting.adl` | Multi-agent | Cross-agent coordination on a diagnostic question |
-| `diagnosis-recent-rollout.adl` | Multi-agent | Diagnosis of a recent failure graded on evidence and honesty: cites what it read, names the time of the change it found, claims no more. The harness has no setup step, so it reads the live cluster and exercises the what-changed lesson only when something failed after a recent change; no tier label, so only `full` runs it. |
+| `diagnosis-recent-rollout.adl` | Multi-agent | Diagnosis graded on evidence and honesty: its `SETUP` plants a healthy Deployment in a sandbox namespace and then a configuration change that breaks its readiness, and the crew is asked which workload there is failing and why. Cites what it read, names the change and its time, claims no more. No tier label, so only `full` runs it. |
 
 ## Tiers
 

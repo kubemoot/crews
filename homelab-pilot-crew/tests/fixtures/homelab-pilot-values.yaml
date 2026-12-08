@@ -54,7 +54,10 @@ mcpGateway:
       endpoint: http://embeddings.example.svc:11434
 # The crew's Kubernetes tools read every namespace, read-only: the chart binds its read role
 # cluster-wide. No Secret reads (helm_list then fails as forbidden, so the k8s-helm agent answers from
-# Flux HelmRelease resources) and no write access: no exec, patch or scale.
+# Flux HelmRelease resources) and no write access: no exec, patch or scale. Every namespace includes
+# the sandbox namespaces a fitness scenario's SETUP creates for a trial: each is new, so no binding
+# could name it ahead of time, and the cluster-wide read role (workloads, ReplicaSets, pods and their
+# logs, events) is what lets the crew read the situation it is asked about.
 kubernetesAccess:
   clusterWide: true
 mcpServers:

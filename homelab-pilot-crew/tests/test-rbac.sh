@@ -274,6 +274,13 @@ check "homelab values: the whole release has 4 ClusterRoles and 4 ClusterRoleBin
   "$(yq -N 'select(.kind == "ClusterRole") | .kind' <<<"$h_all" | count) $(yq -N 'select(.kind == "ClusterRoleBinding") | .kind' <<<"$h_all" | count)"
 check "homelab values: the cluster release alone renders those 8 objects" "ClusterRole,ClusterRoleBinding" "$(kinds_of "$h_admin")"
 check "homelab values: the cluster release renders 8 objects (clusterWide is set)" "8" "$(yq -N '.kind' <<<"$h_admin" | count)"
+# A fitness scenario's SETUP builds a sandbox namespace per trial, which only a cluster-wide read binding
+# reaches, and a diagnosis there needs the workload objects, their history, events and logs.
+check "homelab values: the Kubernetes read role is bound cluster-wide, so a fitness sandbox is readable" "ClusterRoleBinding -" "$(bound "$h_admin" $hrel-kubernetes-mcp-read)"
+for res in deployments replicasets pods events pods/log; do
+  check "homelab values: the Kubernetes read role reads $res, which a sandbox diagnosis needs" "yes" \
+    "$([ "$(yq -N 'select(.kind == "ClusterRole" and .metadata.name == "'$hrel'-kubernetes-mcp-read") | .rules[].resources[] | select(. == "'$res'")' <<<"$h_admin" | count)" -ge 1 ] && echo yes || echo no)"
+done
 check "homelab values: the tenant release renders no RBAC object" "0" "$(yq -N 'select(.apiVersion == "rbac.authorization.k8s.io/v1") | .kind' <<<"$h_tenant" | count)"
 check "homelab values: the tenant release keeps both ServiceAccounts" "$hrel-k8sgpt-mcp,$hrel-kubernetes-mcp" \
   "$(yq -N 'select(.kind == "ServiceAccount") | .metadata.name' <<<"$h_tenant" | sort | paste -sd, -)"
