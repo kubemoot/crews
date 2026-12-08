@@ -35,7 +35,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
       DESCRIPTION Whether the message asks for something at a later time
       ASSERT the question is yours when the person wants something done at a future time, after a delay, on a recurring cadence, or an earlier step done again later
       ASSERT a request for an answer now, with no later time in it, is another agent's question
-  promptRefs: [crew-invariants, scheduler-advisor-system]
+  promptRefs: [crew-invariants, findings, scheduler-advisor-system]
   discussKeywords:
     - remind
     - reminder

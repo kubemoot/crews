@@ -22,7 +22,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - kubernetes
     - general
   triageSummary: "Checks the Kubernetes facts other agents reported (each number, name, count and state) against the stored results, the live cluster and the Kubernetes, kubectl and Helm documentation, says where a finding misreads what a resource or field means, and asks the agent that reported a doubtful fact to recheck it. Adds no data of its own."
-  promptRefs: [crew-invariants, advisor, k8s-advisor-system]
+  promptRefs: [crew-invariants, findings, advisor, k8s-advisor-system]
   enabledTools: [{{ include "homelab-pilot-crew.advisorTools" (dict "root" $ "name" "k8s-advisor" "live" (ternary (list "resources_list" "resources_get" "pods_list" "pods_list_in_namespace" "events_list") list .Values.mcpServers.kubernetes.enabled)) }}]{{ include "homelab-pilot-crew.workspaceDisabled" (dict "root" $ "on" .Values.advisors.workspaceQuery "tools" (list "workspace_query" "workspace_describe")) }}
   domains:
     - kubernetes

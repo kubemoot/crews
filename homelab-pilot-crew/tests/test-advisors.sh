@@ -34,7 +34,7 @@ allowed="$base ${live[*]}"
 for a in "${advisors[@]}"; do
   check "$a: an analyst, so it reviews and never gathers" analyst "$(agent "$out" "$a" .spec.discussRole)"
   check "$a: declares domains, so it reviews its own domain" yes "$([ -n "$(agent "$out" "$a" '.spec.domains // [] | .[]')" ] && echo yes || echo no)"
-  check "$a: loads the advisor contract" "crew-invariants,advisor,$a-system" "$(agent "$out" "$a" '.spec.promptRefs | join(",")')"
+  check "$a: loads the advisor contract" "crew-invariants,findings,advisor,$a-system" "$(agent "$out" "$a" '.spec.promptRefs | join(",")')"
   check "$a: workspace access is read" read "$(agent "$out" "$a" .spec.workspace.access)"
   check "$a: calls tools" "reasoning,tool-calling" "$(agent "$out" "$a" '.spec.capabilities | join(",")')"
   check "$a: its tools" "$base ${live[$a]}" "$(tools "$out" "$a")"

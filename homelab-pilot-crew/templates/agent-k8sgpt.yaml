@@ -21,7 +21,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   discussChannels:
     - kubernetes
   triageSummary: "Cluster-wide diagnostics: runs K8sGPT deterministic analyzers to detect misconfigurations (Pods, Services, Ingresses, Deployments, StatefulSets, PVCs, NetworkPolicies) AND surfaces Kubernetes Events/warnings from any object (kubelet, scheduler, nodes, storage, controllers)."
-  promptRefs: [crew-invariants, worker, k8sgpt-system]
+  promptRefs: [crew-invariants, findings, worker, k8sgpt-system]
   enabledTools: [analyze, cluster-info, events_list]
   domains:
     - kubernetes

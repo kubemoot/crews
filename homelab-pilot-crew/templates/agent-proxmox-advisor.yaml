@@ -22,7 +22,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - proxmox
     - general
   triageSummary: "Checks the Proxmox facts other agents reported (hosts, VMs, containers, storage) against the stored results, the live Proxmox API and the Proxmox VE documentation, says where a finding misreads what a host, VM or storage setting means, and asks the agent that reported a doubtful fact to recheck it. Adds no data of its own."
-  promptRefs: [crew-invariants, advisor, proxmox-advisor-system]
+  promptRefs: [crew-invariants, findings, advisor, proxmox-advisor-system]
   enabledTools: [{{ include "homelab-pilot-crew.advisorTools" (dict "root" $ "name" "proxmox-advisor" "live" (ternary (list "list_nodes" "list_vms" "get_cluster_resources") list .Values.mcpServers.proxmox.enabled)) }}]{{ include "homelab-pilot-crew.workspaceDisabled" (dict "root" $ "on" .Values.advisors.workspaceQuery "tools" (list "workspace_query" "workspace_describe")) }}
   domains:
     - proxmox

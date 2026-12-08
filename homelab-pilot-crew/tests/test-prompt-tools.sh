@@ -18,7 +18,7 @@ count() { grep -c . || true; }
 
 out="$(render)"
 out_all="$(render "${all_on[@]}")"
-shared=(crew-invariants worker advisor compute-system coordinator-convene coordinator-answer)
+shared=(crew-invariants findings worker advisor compute-system coordinator-convene coordinator-answer)
 
 # The modules the crew renders, and the ones the refactor removed.
 modules="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out_all" | sort | tr '\n' ' ' | sed 's/ $//')"
@@ -37,13 +37,13 @@ check "no module is left unloaded but ratify-prompt (a template while ratificati
 refs() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"$out_all"; }
 for agent in k8s-config k8s-helm k8s-metrics k8s-nodes k8s-scaling k8s-services k8s-storage k8s-workloads k8sgpt \
   nvidia-gpu-history nvidia-gpu-meta nvidia-gpu-now proxmox-pve proxmox-qm internet-search; do
-  check "refs: $agent is a worker" "crew-invariants,worker,$agent-system" "$(refs "$agent")"
+  check "refs: $agent is a worker" "crew-invariants,findings,worker,$agent-system" "$(refs "$agent")"
 done
-check "refs: obs-metrics is a worker" "crew-invariants,worker,obs-metrics-system" "$(refs obs-metrics)"
+check "refs: obs-metrics is a worker" "crew-invariants,findings,worker,obs-metrics-system" "$(refs obs-metrics)"
 for agent in k8s-advisor nvidia-gpu-advisor obs-advisor proxmox-advisor; do
-  check "refs: $agent is an advisor" "crew-invariants,advisor,$agent-system" "$(refs "$agent")"
+  check "refs: $agent is an advisor" "crew-invariants,findings,advisor,$agent-system" "$(refs "$agent")"
 done
-check "refs: compute is the calculator" "crew-invariants,compute-system" "$(refs compute)"
+check "refs: compute is the calculator" "crew-invariants,findings,compute-system" "$(refs compute)"
 check "refs: the coordinator" "coordinator-convene,coordinator-answer" "$(refs homelab-coordinator)"
 
 # The shared modules name no tool, no agent's prompt carries the old tool placeholder, and the
@@ -68,9 +68,11 @@ check "invariants: the crew never changes the systems it reads" yes "$(has "$inv
 check "invariants: no agent creates information" yes "$(has "$invariants" 'no agent creates information')"
 check "invariants: a calculated value says how it was made" yes "$(has "$invariants" '(calculated with code) or (inferred from <what>)')"
 check "invariants: an agent looks at what it got before acting on it" yes "$(has "$invariants" 'you look at what a tool gave you (format, fields, size) before acting on it')"
-check "invariants: a failure changes the assumption before a retry" yes "$(has "$invariants" 'a failure shows a wrong assumption; change it before you retry')"
-check "invariants: a finding claims no more than what was examined" yes "$(has "$invariants" 'a finding says what you examined and claims no more')"
-check "invariants: not being able to determine is a complete finding" yes "$(has "$invariants" 'I could not determine this, because ...')"
+check "invariants: a failure shows a wrong assumption" yes "$(has "$invariants" 'ASSERT a failure shows a wrong assumption')"
+check "invariants: the assumption changes before a retry" yes "$(has "$invariants" 'you change the assumption before you retry')"
+findings="$(module findings)"
+check "findings: a finding claims no more than what was examined" yes "$(has "$findings" 'a finding says what you examined and claims no more')"
+check "findings: not being able to determine is a complete finding" yes "$(has "$findings" 'I could not determine this, because ...')"
 check "coordinator: a value under a concern or block is disputed, not a fact" yes "$(has "$out" 'a value under an open concern or block is disputed, not a fact')"
 agents_total=$(grep -c '^kind: Agent$' <<<"$out")
 agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|fact-check|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
@@ -82,12 +84,15 @@ check "work: no agent names a model in its work" no "$(grep -qE '^  work: .*(qwe
 check "invariants: the lessons carry no test's numbers" no "$(has "$invariants" '1500')"
 check "tools: execute_code can read a call's working by its .call key" yes "$(has "$out" 'stored under its result key followed by .call')"
 check "tools: no tool description describes a test's data" no "$(has "$out" 'a ConfigMap with a CSV in data')"
-check "invariants: any data can be wrong sometimes, the agent's own included" yes "$(has "$invariants" "any data can be wrong sometimes, yours too; say how sure you are and why")"
+check "findings: any data can be wrong sometimes, the agent's own included" yes "$(has "$findings" "any data can be wrong sometimes, yours too")"
+check "findings: the agent says how sure it is and why" yes "$(has "$findings" "you say how sure you are and why")"
 check "invariants: no Secret contents" yes "$(has "$invariants" 'NEVER read or report a credential or the contents of a Secret')"
 check "invariants without the scheduler: no schedules mentioned" no "$(has "$invariants" 'reminders and follow-up discussions')"
 sched="$(render --set mcpServers.scheduling.enabled=true)"
-check "invariants with the scheduler: schedules are the one thing the crew keeps" yes \
-  "$(has "$(module_of crew-invariants "$sched")" "reminders and follow-up discussions are the one thing the crew keeps for them")"
+# The reminders belong to the scheduler's role: the shared contract no longer carries them.
+check "invariants with the scheduler: still no schedules mentioned" no "$(has "$(module_of crew-invariants "$sched")" 'reminders and follow-up discussions')"
+check "scheduler: reminders and follow-ups are the one thing the crew keeps" yes \
+  "$(has "$(module_of scheduler-advisor-system "$sched")" 'reminders and follow-up discussions for the person asking: the one thing this crew keeps for them')"
 write_on="$(render --set 'kubernetesAccess.write.namespaces={apps}')"
 check "invariants with write access: changes only on request, with a write tool" yes \
   "$(has "$(module_of crew-invariants "$write_on")" 'changes a system it reads only with a write tool it has, and only when the person asks')"
@@ -102,25 +107,32 @@ check "answer with the scheduler: a cancelled reminder is not a change to declin
   "$(has "$(module_of coordinator-answer "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"
 worker="$(module worker)"
 check "worker: a finding holds only tool results" yes "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
-check "worker: an empty result is a finding, not a failure" yes "$(has "$worker" 'an empty result from a call that ran is a finding, none; it is not a failure to retrieve')"
+check "worker: an empty result is a finding" yes "$(has "$worker" 'an empty result from a call that ran is a finding, none')"
+check "worker: an empty result is not a failure to retrieve" yes "$(has "$worker" 'an empty result is not a failure to retrieve')"
 check "worker: never counts by eye" yes "$(has "$worker" 'NEVER count, total or order a result yourself')"
+check "worker: never offers next steps" yes "$(has "$worker" 'NEVER offer next steps or ask leave to continue')"
 advisor="$(module advisor)"
 check "advisor: is the domain's fact-checker" yes "$(has "$advisor" "You are your domain's fact-checker")"
 check "advisor: checks against stored result, live source and documentation" yes \
   "$(has "$advisor" 'against its stored result, the live source and your documentation')"
 check "advisor: adds no data" yes "$(has "$advisor" 'you never change its data or add data of your own')"
+check "advisor: adds no data that no stored result holds" yes "$(has "$advisor" 'add data of your own that no stored result holds')"
+check "advisor: may reword or clarify a finding" yes "$(has "$advisor" 'you may reword or clarify a finding')"
+check "advisor: trust, and verify" yes "$(has "$advisor" 'Trust, and verify.')"
+check "advisor: a count over part of a result is not a count" yes "$(has "$advisor" 'a count over part of a stored result is not a count of it')"
+check "advisor: a failed read leaves a claim unverified" yes "$(has "$advisor" 'a failed read leaves it unverified')"
+check "advisor: a cut or partial result leaves a claim unverified" yes "$(has "$advisor" 'a cut or partial result leaves a claim unverified')"
 check "advisor: reviews the working behind a finding like a code review" yes "$(has "$advisor" "you review a finding's working like a code review")"
 check "advisor: runs a second method only to compare, and raises a difference" yes "$(has "$advisor" 'your own method only compares, and a difference is raised')"
 check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'agreeing answers are not confirmed until their working is read')"
 check "advisor: no longer recomputes every number on its own" no "$(has "$advisor" 'computed with code from the stored values')"
-check "advisor: a failed read leaves a claim unverified" yes "$(has "$advisor" 'a failed read leaves it unverified')"
 compute="$(module compute-system)"
 check "compute: every number is code output, marked" yes "$(has "$compute" 'the output of code you ran in this discussion, marked (calculated with code)')"
 check "compute: fetches nothing" yes "$(has "$compute" 'you fetch nothing')"
 check "compute-system does not differ between the workspace_query arms" "$compute" "$(module_of compute-system "$(render --set compute.workspaceQuery=false)")"
 
 # The scheduler has its own role: it keeps the person's schedules and gathers nothing.
-check "scheduler: no worker contract" "crew-invariants,scheduler-advisor-system" \
+check "scheduler: no worker contract" "crew-invariants,findings,scheduler-advisor-system" \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "scheduler-advisor") | .spec.promptRefs | join(",")' <<<"$sched")"
 scheduler="$(module_of scheduler-advisor-system "$sched")"
 check "scheduler: a confirmation question is its reply" yes "$(has "$scheduler" 'your reply is the question that confirms it')"
@@ -134,7 +146,7 @@ check "scheduler: the threadId rule lives in the tool's own description" 0 "$(gr
 # worker's reply, CONCERN: at the start of an advisor's, NOTHING_TO_ADD anywhere. There is no
 # recheck round then, so a questioned value is reported as unverified.
 replywords='NOTHING_TO_ADD|NO_DATA|TOOL_GAP|CONCERN'
-for name in crew-invariants worker advisor compute-system coordinator-convene coordinator-answer; do
+for name in crew-invariants findings worker advisor compute-system coordinator-convene coordinator-answer; do
   check "signal arm (default): $name teaches no reply word" 0 "$(module "$name" | grep -cE "$replywords" || true)"
 done
 check "signal arm (default): the scheduler teaches no reply word" 0 "$(grep -cE "$replywords" <<<"$scheduler" || true)"
@@ -451,6 +463,58 @@ check "removed values: the notes say factChecker was removed" yes "$(has "$old_n
 check "removed values: no note without them" no "$(has "$(notes)" 'REMOVED:')"
 check "removed values: the notes say kubernetesLegacy was removed" yes "$(has "$(notes --set mcpServers.kubernetesLegacy.enabled=true)" 'REMOVED: mcpServers.kubernetesLegacy')"
 check "removed values: kubernetesLegacy renders no second server" "$out" "$(render --set mcpServers.kubernetesLegacy.enabled=true)"
+
+# One idea per line. A prompt line carries one idea. Joining ideas with a semicolon packs more into
+# the character budget and gives the model a harder line to read, so the budget stops being a
+# measure of what the prompt asks. The mechanical proxy is two rules: no semicolon in a line, and no
+# line longer than idea_cap characters. idea_violations reads prompt lines on stdin and prints one
+# line per violation; no output means the lines pass. This is a mechanical proxy, not a judge of
+# ideas: it cannot catch a line packed with commas or conjunctions, and a short line can still hold
+# two ideas. It stops the packing the sweep found (semicolons) and keeps lines short enough to read.
+idea_cap=200
+idea_violations() {
+  awk -v cap="$idea_cap" 'NF { if (index($0, ";")) print "semicolon: " substr($0, 1, 70); else if (length($0) > cap) print "long (" length($0) "): " substr($0, 1, 70) }'
+}
+# The check's own cases: a clean line, a semicolon, the cap itself, one over the cap, blank lines, a
+# violation after a clean line, and two violations.
+line_of() { printf "%${1}s" '' | tr ' ' x; }
+check "one idea: a clean line passes" "" "$(printf '%s\n' 'ASSERT you give one reply per phase' | idea_violations)"
+check "one idea: blank lines pass" "" "$(printf '\n\n' | idea_violations)"
+check "one idea: a semicolon fails" "semicolon: ASSERT a; b" "$(printf '%s\n' 'ASSERT a; b' | idea_violations)"
+check "one idea: a line at the cap passes" "" "$(line_of "$idea_cap" | idea_violations)"
+check "one idea: a line one over the cap fails" "long ($((idea_cap + 1))): $(line_of 70)" "$(line_of "$((idea_cap + 1))" | idea_violations)"
+check "one idea: the violation after a clean line is found" 1 "$(printf '%s\n%s\n' 'ASSERT fine' 'ASSERT one; two' | idea_violations | wc -l)"
+check "one idea: two violations are two lines" 2 "$(printf '%s\n%s\n' 'ASSERT one; two' 'NEVER three; four' | idea_violations | wc -l)"
+# The prompts of every rendering that changes their text: no line carries more than one idea. The
+# chart has no switch for ratification: ratify-prompt renders in every variant as the module an
+# agent loads when its promptRefs add it for ratification, so it is checked with the rest.
+for variant in "default:" "all on:${all_on[*]}" "words arm:--set discussion.signalTool.enabled=false" \
+  "write and scheduler:--set kubernetesAccess.write.namespaces={apps} --set mcpServers.scheduling.enabled=true" \
+  "documentation tool:--set ragSources.enabled=true --set ragSources.retrieval=tool"; do
+  # shellcheck disable=SC2086  # the variant's flags are separate words
+  rendered="$(render ${variant#*:})"
+  check "one idea: no prompt line in the $(printf '%s' "${variant%%:*}") rendering joins ideas" "" \
+    "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$rendered" | idea_violations | sort -u | tr '\n' '|')"
+done
+
+# The lessons sit with the agents whose work they belong to, in the agents' role words.
+holders() { yq -N 'select(.kind == "PromptModule") | select(.spec.content | contains("'"$1"'")) | .metadata.name' <<<"$out_all" | sort | paste -sd, -; }
+check "assumption: the agents that answer an open question name theirs" "compute-system,worker" "$(holders 'you name the assumption you made and answer under it')"
+check "assumption: the coordinator keeps a stated assumption visible" coordinator-answer "$(holders 'an assumption an agent stated stays visible in the answer')"
+check "what changed: the agents that diagnose report when it began" \
+  "k8s-helm-system,k8s-workloads-system,k8sgpt-system,nvidia-gpu-history-system,proxmox-pve-system,proxmox-qm-system" "$(holders 'when it began')"
+check "what changed: the coordinator's diagnosis names what changed" coordinator-answer "$(holders 'a diagnosis names what changed when the failure began')"
+check "what changed: no module checks a failure against an object's age" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out_all" | grep -c "object's age" || true)"
+check "what changed: the shared contract, findings, worker, advisor, compute and scheduler hold no diagnosis line" 0 \
+  "$({ module crew-invariants; module findings; module worker; module advisor; module compute-system; module_of scheduler-advisor-system "$sched"; } | grep -ci 'what changed' || true)"
+check "signal meanings: a worker stands aside, records no data and records a tool gap, each its own WHEN line" 3 \
+  "$(grep -cE '^WHEN (your tools do not reach what the question asks THEN stand aside with the signal tool|your tools reach it but cannot return it THEN record no data with the signal tool|the crew needs a tool it does not have THEN record a tool gap with the signal tool)' <<<"$worker")"
+check "signal meanings: the no-data line does not say nothing usable" 0 "$(grep -ci 'nothing usable' <<<"$worker" || true)"
+check "signal meanings: an advisor asks for a recheck, agrees and stands aside, each its own WHEN line" 3 \
+  "$(grep -cE '^WHEN (you doubt a finding THEN ask the agent that made it, with the signal tool|every claim you checked matched THEN agree with the signal tool|nothing in the findings is yours to check THEN stand aside with the signal tool)' <<<"$advisor")"
+check "signal meanings: compute records no data and stands aside, each its own WHEN line" 2 \
+  "$(grep -cE '^WHEN (the values you need are in neither the question nor a stored result THEN record no data with the signal tool|there is nothing to compute THEN stand aside with the signal tool)' <<<"$compute")"
+check "read only: the read-only default keeps its NEVER line" yes "$(has "$invariants" 'NEVER propose or run a command that changes a system the crew reads')"
 
 # The tool names themselves are checked against what each server lists (CI runs this script).
 bash "$chart/tests/test-server-tools.sh" || failures=$((failures + 1))
