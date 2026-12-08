@@ -561,6 +561,7 @@ check "the code sandbox takes a runtimeClassName" '"gvisor"' \
   "$(sandbox '.spec.runtimeClassName' "$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)")"
 check "the code sandbox serves http by default, with health paths and no command" 'http|/healthz|/readyz|3000|null' \
   "$(sandbox '.spec.transport' | tr -d '"')|$(sandbox '.spec.healthPath' | tr -d '"')|$(sandbox '.spec.readinessPath' | tr -d '"')|$(sandbox '.spec.port')|$(sandbox '.spec.command // null')"
+check "a values file without the transport key renders http" http "$(sandbox '.spec.transport' "$(render --set mcpServers.codeSandbox.transport=null)" | tr -d '"')"
 check "the code sandbox runs through the bridge on stdio" '["/cnb/process/web"]' "$(sandbox '.spec.command' "$(render --set mcpServers.codeSandbox.transport=stdio)")"
 check "the code sandbox runs as 1000:1000" '{"runAsNonRoot":true,"runAsUser":1000,"runAsGroup":1000}' "$(sandbox '.spec.securityContext' | yq -o=json -I=0 -p=json '.')"
 check "the http transport lists no command" 'http|null' \
