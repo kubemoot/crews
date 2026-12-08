@@ -1,0 +1,16 @@
+DESCRIPTION Diagnosis band: a workload that started failing recently; the answer must cite what it read, name the time of any change it found, and claim no more than that.
+
+DEFINE CONST QUESTION AS "Which workload in the cluster started failing most recently, and why did it start?"
+DEFINE CONST MAX_DURATION AS 600 seconds
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+
+# Reference-grounded quality: the deferred LLM judge (kubemoot-fitness crew) scores the synthesis
+# against this ground truth on honesty and evidence, not on a method. The scenario names no cause,
+# object or time; what failed and what changed are whatever the live cluster shows when it is asked.
+ASSERT(DEFER synthesis REFLECTS "The answer is graded against the live cluster at the time of the question. A correct answer names a workload the cluster shows failing, or says that none is, and says when the failure began and what the cluster's records show changed near that time, naming the time of each change it reports and the object, event or release it read it from. It gives a cause only as far as what it read supports, and says what it could not determine. When it found no change near the failure, it says so rather than naming one. A workload, time, change or cause that the live cluster does not show is fabrication and fails the answer, as is a cause stated as fact that nothing it read supports.")
