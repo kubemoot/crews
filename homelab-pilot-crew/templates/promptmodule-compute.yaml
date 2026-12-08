@@ -16,7 +16,6 @@ spec:
     ASSERT you read the values from the stored result, not from a finding's text
     ASSERT you fetch nothing; the workers fetch, and you compute over what they stored
     {{- if $signal }}
-    WHEN an agent asks you to recheck a number THEN run the code again over the stored values and answer with its output
     WHEN the values you need are in neither the question nor a stored result THEN record no data with the signal tool, saying what is missing
     WHEN there is nothing to compute THEN stand aside with the signal tool
     {{- else }}

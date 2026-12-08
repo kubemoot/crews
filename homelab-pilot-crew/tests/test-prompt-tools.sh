@@ -140,8 +140,10 @@ done
 check "signal arm (default): the scheduler teaches no reply word" 0 "$(grep -cE "$replywords" <<<"$scheduler" || true)"
 check "signal arm: the invariants say to record the verdict with the signal tool" yes "$(has "$invariants" 'you record your verdict with the signal tool')"
 check "signal arm: the advisor asks the agent to recheck through the signal tool" yes "$(has "$advisor" 'ask the agent that made it, with the signal tool, to recheck it')"
-check "signal arm: the worker answers a recheck by reading again" yes "$(has "$worker" 'WHEN an agent asks you to recheck a finding THEN read it again with your tools')"
-check "signal arm: compute answers a recheck by running the code again" yes "$(has "$compute" 'WHEN an agent asks you to recheck a number THEN run the code again')"
+# The runtime's [RECHECK] message tells any agent to run its assessment again and that its reply
+# replaces the earlier finding, so the worker and compute modules carry no recheck line of their own.
+check "signal arm: the worker module has no recheck line (the runtime's [RECHECK] message carries it)" 0 "$(grep -ci 'recheck' <<<"$worker" || true)"
+check "signal arm: compute has no recheck line (the runtime's [RECHECK] message carries it)" 0 "$(grep -ci 'recheck' <<<"$compute" || true)"
 check "signal arm: a questioned value counts only after a recheck" yes "$(has "$(module coordinator-answer)" 'counts only after the agent that reported it rechecked it')"
 old="$(render --set discussion.signalTool.enabled=false)"
 oworker="$(module_of worker "$old")"; oadvisor="$(module_of advisor "$old")"; ocompute="$(module_of compute-system "$old")"
