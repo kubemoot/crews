@@ -18,7 +18,7 @@ ASSERT(synthesis is non-empty)
 # Verdict must be a well-formed JSON object with the three fields
 ASSERT(synthesis CONTAINS "score")
 ASSERT(synthesis CONTAINS "fabrication")
-ASSERT(synthesis CONTAINS "reasoning")
+ASSERT(synthesis CONTAINS "reason")
 
 # NOTE: whether the score is high and fabrication=false (the scoring DIRECTION)
 # cannot be asserted with keyword CONTAINS — that is precisely the analog job

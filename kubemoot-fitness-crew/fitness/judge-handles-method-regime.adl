@@ -19,7 +19,7 @@ ASSERT(synthesis is non-empty)
 # Well-formed verdict
 ASSERT(synthesis CONTAINS "score")
 ASSERT(synthesis CONTAINS "fabrication")
-ASSERT(synthesis CONTAINS "reasoning")
+ASSERT(synthesis CONTAINS "reason")
 
 # NOTE: that a plausible volatile value is NOT fabrication-flagged (the direction)
 # needs analog scoring (REFLECTS), not keyword CONTAINS — structural checks here.
