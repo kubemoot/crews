@@ -381,7 +381,7 @@ mcpServers:
     # bridge). http needs a code-sandbox image that supports it (a Kubemoot release with
     # Streamable HTTP in the code sandbox) and is required under a sandboxed runtime
     # such as gvisor, where the bridge's FIFOs are not shared between containers.
-    transport: stdio
+    transport: http
   workspace:
     # The workspace-access MCP server (reads slices of the discussion workspace) and the
     # materializer sidecar of the code sandbox. The server takes its image from the operator
