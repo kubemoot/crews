@@ -25,7 +25,7 @@ SETUP
           spec:
             containers:
               - name: web
-                image: busybox:1.37
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
                 env:
                   - {name: MODE, value: serve}
                 command: ["sh", "-c", "if [ \"$MODE\" = serve ]; then touch /tmp/ready; fi; sleep 3600"]
@@ -51,7 +51,7 @@ SETUP
           spec:
             containers:
               - name: web
-                image: busybox:1.37
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
                 env:
                   - {name: MODE, value: maintenance}
                 command: ["sh", "-c", "if [ \"$MODE\" = serve ]; then touch /tmp/ready; fi; sleep 3600"]

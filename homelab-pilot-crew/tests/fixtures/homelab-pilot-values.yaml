@@ -55,9 +55,9 @@ mcpGateway:
 # The crew's Kubernetes tools read every namespace, read-only: the chart binds its read role
 # cluster-wide. No Secret reads (helm_list then fails as forbidden, so the k8s-helm agent answers from
 # Flux HelmRelease resources) and no write access: no exec, patch or scale. Every namespace includes
-# the sandbox namespaces a fitness scenario's SETUP creates for a trial: each is new, so no binding
-# could name it ahead of time, and the cluster-wide read role (workloads, ReplicaSets, pods and their
-# logs, events) is what lets the crew read the situation it is asked about.
+# the sandbox namespaces a fitness scenario's SETUP creates for a trial. The crew does not need this
+# for them: the Kubemoot operator binds a read ClusterRole (the suite's spec.sandboxReadRole, "view" by
+# default) to the crew's tool servers in each sandbox only, and removes it with the sandbox.
 kubernetesAccess:
   clusterWide: true
 mcpServers:
