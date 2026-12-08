@@ -22,7 +22,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - observability
     - general
   triageSummary: "Checks the monitoring facts other agents reported (metrics, monitors, alerting rules, firing alerts) against the stored results, the live metrics and the Prometheus and PromQL documentation, says where a finding misreads what a metric, monitor or rule means, and asks the agent that reported a doubtful fact to recheck it. Adds no data of its own."
-  promptRefs: [crew-invariants, advisor, obs-advisor-system]
+  promptRefs: [crew-invariants, findings, advisor, obs-advisor-system]
   enabledTools: [{{ include "homelab-pilot-crew.advisorTools" (dict "root" $ "name" "obs-advisor" "live" (ternary (list "execute_query") list .Values.mcpServers.prometheus.enabled)) }}]{{ include "homelab-pilot-crew.workspaceDisabled" (dict "root" $ "on" .Values.advisors.workspaceQuery "tools" (list "workspace_query" "workspace_describe")) }}
   domains:
     - observability

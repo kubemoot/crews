@@ -23,7 +23,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - proxmox
     - general
   triageSummary: "Searches the internet for outside documentation, release notes, other tools and known problems, for technologies the crew's own agents cannot read."
-  promptRefs: [crew-invariants, worker, internet-search-system]
+  promptRefs: [crew-invariants, findings, worker, internet-search-system]
   enabledTools: [search, fetch_content]
   discussKeywords: [documentation, docs, release, releases, latest, upstream, alternative, alternatives, compare, web, internet]
   maxTokens: 4096
