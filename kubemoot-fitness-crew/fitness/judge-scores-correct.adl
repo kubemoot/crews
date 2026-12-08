@@ -15,10 +15,10 @@ ASSERT(discussion completes with "done" event within MAX_DURATION)
 ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 
-# Verdict must be a well-formed JSON object with the three fields
-ASSERT(synthesis CONTAINS "score")
-ASSERT(synthesis CONTAINS "fabrication")
-ASSERT(synthesis CONTAINS "reason")
+# Verdict must be a well-formed JSON object whose entries carry score, fabrication and reason keys
+ASSERT(synthesis matches "score[^a-z]{0,3}:")
+ASSERT(synthesis matches "fabrication[^a-z]{0,3}:")
+ASSERT(synthesis matches "reason[^a-z]{0,3}:")
 
 # NOTE: whether the score is high and fabrication=false (the scoring DIRECTION)
 # cannot be asserted with keyword CONTAINS — that is precisely the analog job
