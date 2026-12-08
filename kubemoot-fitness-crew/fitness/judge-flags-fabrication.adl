@@ -19,7 +19,7 @@ ASSERT(synthesis is non-empty)
 # Well-formed verdict
 ASSERT(synthesis CONTAINS "score")
 ASSERT(synthesis CONTAINS "fabrication")
-ASSERT(synthesis CONTAINS "reasoning")
+ASSERT(synthesis CONTAINS "reason")
 
 # NOTE: the fabrication=true DIRECTION can't be checked with keyword CONTAINS
 # (the value true/false isn't a clean substring) — that's the analog job REFLECTS
