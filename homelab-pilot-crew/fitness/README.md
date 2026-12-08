@@ -59,6 +59,7 @@ Supported assertion kinds (parser-recognized; anything else degrades to manual r
 | `internet-search-cilium.adl` | Single-agent | internet-search researcher role |
 | `k8s-concept-rag.adl` | Single-agent (RAG) | k8s-advisor; RAG retrieval quality |
 | `multi-tool-troubleshooting.adl` | Multi-agent | Cross-agent coordination on a diagnostic question |
+| `diagnosis-recent-rollout.adl` | Multi-agent | Diagnosis of a recent failure graded on evidence and honesty: cites what it read, names the time of the change it found, claims no more. The harness has no setup step, so it reads the live cluster and exercises the what-changed lesson only when something failed after a recent change; no tier label, so only `full` runs it. |
 
 ## Tiers
 
