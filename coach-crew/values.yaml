@@ -70,6 +70,11 @@ mcpServers:
     image: "code-sandbox:0.0.0"
     # The RuntimeClass to run the sandbox pod under, for example gvisor. Empty is the cluster default.
     runtimeClassName: ""
+    # How the gateway reaches the code sandbox: http (the sandbox serves MCP over Streamable
+    # HTTP itself, with no bridge; required under a sandboxed runtime such as gvisor, where the
+    # bridge's FIFOs are not shared between containers) or stdio (through the operator's bridge
+    # sidecar). Needs a code-sandbox image that supports http.
+    transport: http
   workspace:
     # The workspace-access MCP server, which reads slices of the discussion's stored results.
     queryMemory: "128MB"
