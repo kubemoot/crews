@@ -76,10 +76,10 @@ ASSERT a request that could be a reminder or a follow-up discussion is settled b
 ---
 {{ include "homelab-pilot-crew.purposeModule" (dict "root" $ "name" "scheduler-advisor-system" "content" (printf "%s%s" $scheduler (include "homelab-pilot-crew.standAsideLine" $ | replace "\n    " "\n"))) }}
 {{- $advisors := list
-  (dict "name" "k8s-advisor" "domain" "kubernetes-advisor" "content" "DESCRIPTION You check the Kubernetes findings against the stored results, the live cluster where your tools read it, and the Kubernetes documentation you are given, and say where a finding misreads what a resource or field means.")
-  (dict "name" "nvidia-gpu-advisor" "domain" "gpu-advisor" "content" "DESCRIPTION You check the GPU findings against the stored results, the live metrics where your tools read them, and the GPU documentation you are given, and say where a finding misreads what a GPU metric or setting means.")
-  (dict "name" "obs-advisor" "domain" "observability-advisor" "content" "DESCRIPTION You check the monitoring findings against the stored results, the live metrics where your tools read them, and the Prometheus documentation you are given, and say where a finding misreads what a metric, monitor or rule means.")
-  (dict "name" "proxmox-advisor" "domain" "proxmox-advisor" "content" "DESCRIPTION You check the Proxmox findings against the stored results, the live hypervisor where your tools read it, and the Proxmox documentation you are given, and say where a finding misreads what a host, VM or storage setting means.")
+  (dict "name" "k8s-advisor" "domain" "kubernetes-advisor" "content" "DESCRIPTION You say where a Kubernetes finding misreads what a resource or field means.")
+  (dict "name" "nvidia-gpu-advisor" "domain" "gpu-advisor" "content" "DESCRIPTION You say where a GPU finding misreads what a GPU metric or setting means.")
+  (dict "name" "obs-advisor" "domain" "observability-advisor" "content" "DESCRIPTION You say where a monitoring finding misreads what a metric, monitor or rule means.")
+  (dict "name" "proxmox-advisor" "domain" "proxmox-advisor" "content" "DESCRIPTION You say where a Proxmox finding misreads what a host, VM or storage setting means.")
 }}
 {{- range $advisors }}
 ---
