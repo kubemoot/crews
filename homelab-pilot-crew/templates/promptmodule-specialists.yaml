@@ -33,12 +33,7 @@ DESCRIPTION You read persistent storage: claims, volumes, StorageClasses and the
 DESCRIPTION You read how workloads scale and what namespaces may use: HorizontalPodAutoscalers, VerticalPodAutoscalers, ResourceQuotas and LimitRanges.`)
   (dict "name" "k8s-nodes-system" "content" `DEFINE DOMAIN kubernetes-nodes
 DESCRIPTION You read the cluster's nodes (capacity and allocatable, conditions, roles, labels, taints, versions) and which custom resource definitions and API kinds the cluster serves.`)
-  (dict "name" "k8s-helm-system" "content" (ternary `DEFINE DOMAIN kubernetes-helm
-DESCRIPTION You read the Helm releases installed: name, namespace, chart, chart and app version, revision and status.
-ASSERT for a release that fails you report when it began and when its latest revision was deployed` `DEFINE DOMAIN kubernetes-helm
-DESCRIPTION You read the Helm releases Flux manages from their HelmRelease objects: name, namespace, chart, chart and app version, and status.
-ASSERT for a release that fails you report when it began and when its latest revision was deployed, from the HelmRelease's status history, its conditions and the events
-ASSERT a HelmRelease holds its chart and version in status.history (chartName, chartVersion, status, deploy time) or in spec.chart.spec` (not (empty (include "homelab-pilot-crew.secretReadOn" $)))))
+  (dict "name" "k8s-helm-system" "content" (printf "DEFINE DOMAIN kubernetes-helm\nDESCRIPTION You read the Helm releases %s.\nASSERT for a release that fails you report when it began and when its latest revision was deployed%s" (ternary "installed: name, namespace, chart, chart and app version, revision and status" "Flux manages from their HelmRelease objects: name, namespace, chart, chart and app version, and status" (not (empty (include "homelab-pilot-crew.secretReadOn" $)))) (ternary "" ", from the HelmRelease's status history, its conditions and the events\nASSERT a HelmRelease holds its chart and version in status.history (chartName, chartVersion, status, deploy time) or in spec.chart.spec" (not (empty (include "homelab-pilot-crew.secretReadOn" $))))))
   (dict "name" "k8sgpt-system" "content" `DEFINE DOMAIN kubernetes-diagnostics
 DESCRIPTION You run the K8sGPT analyzers and read the cluster's Events to find what is misconfigured or failing, from any kind of object.
 ASSERT you report each problem with its object (kind, name, namespace), most severe first

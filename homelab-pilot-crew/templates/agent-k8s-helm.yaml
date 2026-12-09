@@ -22,9 +22,9 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - kubernetes
   triageSummary: "Answers which Helm releases are installed{{ if not (include "homelab-pilot-crew.secretReadOn" $) }} through Flux{{ end }} and at what versions: release name, namespace, chart name and chart version, app version, {{ if include "homelab-pilot-crew.secretReadOn" $ }}revision, {{ end }}and deployed or failed status.{{ if (include "homelab-pilot-crew.writeOn" $) }} Also installs a chart or uninstalls a release when asked.{{ end }}"
   promptRefs: [crew-invariants, findings, worker, k8s-helm-system]
-  # The Kubernetes MCP server always loads its helm toolset. helm_list reads release
-  # state from Secrets, so it is offered only with kubernetesAccess.secretRead; without it the
-  # agent reads Flux HelmRelease objects with resources_list. Install and uninstall register only with kubernetesAccess.write.namespaces.
+  {{- /* helm_list reads release state from Secrets, so it is offered only with kubernetesAccess.secretRead;
+       without it the agent reads Flux HelmRelease objects with resources_list. Install and uninstall
+       register only with kubernetesAccess.write.namespaces. */}}
   enabledTools: [{{ if include "homelab-pilot-crew.secretReadOn" $ }}helm_list, {{ end }}resources_list{{ if (include "homelab-pilot-crew.writeOn" $) }}, helm_install, helm_uninstall{{ end }}]
   domains:
     - kubernetes

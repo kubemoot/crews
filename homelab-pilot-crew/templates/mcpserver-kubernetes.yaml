@@ -40,10 +40,10 @@ metadata:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
 type: Opaque
 stringData:
-  # core: pods, resources, events and API resource lookup. helm: helm_list, plus helm_install
-  # and helm_uninstall when read_only is false (kubernetesAccess.write.namespaces). read_only
-  # registers only the tools that do not change the cluster, and enabled_tools only the ones
-  # the agents use.
+  {{- /* core: pods, resources, events and API resource lookup. helm: helm_list with Secret read,
+       plus helm_install and helm_uninstall when read_only is false (kubernetesAccess.write.namespaces).
+       read_only registers only the tools that do not change the cluster, and enabled_tools only the
+       ones the agents use. */}}
   config.toml: |
     {{- $config | nindent 4 }}
 ---
@@ -55,7 +55,7 @@ metadata:
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
 spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" (printf "%s-kubernetes-mcp" .Release.Name)) }}
-  description: "Reads the cluster through the Kubernetes API: pods, resources, events, nodes, namespaces, and Helm releases. Changes the cluster only when write access is enabled."
+  description: "Reads the cluster through the Kubernetes API: pods, resources, events, nodes, namespaces{{ if include "homelab-pilot-crew.secretReadOn" . }}, and Helm releases{{ end }}. Changes the cluster only when write access is enabled."
   {{- include "homelab-pilot-crew.smokeInputs" (dict "root" $ "name" "kubernetes") }}
   image: {{ .Values.mcpServers.kubernetes.image }}
   transport: stdio
@@ -190,13 +190,13 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
           description: "ASSERT the exact namespace name; omitted lists every namespace.\n{{ $noWildcard }}"
         fieldSelector:
           description: "ASSERT a server-side filter on event fields. Accepted fields: type (Normal or Warning), reason, involvedObject.kind, involvedObject.name, involvedObject.namespace, involvedObject.uid, involvedObject.apiVersion, involvedObject.resourceVersion, involvedObject.fieldPath, reportingComponent, source. For example type=Warning,involvedObject.kind=Pod."
+    {{- if include "homelab-pilot-crew.secretReadOn" . }}
     # The server's own helm_list text says it lists all namespaces by default; it lists
     # only its own namespace unless all_namespaces is true. Only the k8s-helm agent has
     # helm_list, so the route for a cluster without Secret read lives here, not in the
     # resources_list text every Kubernetes agent sees. A Flux HelmRelease names its chart
     # in spec.chart.spec, or points at a source through spec.chartRef and then carries the
     # chart only in status.history, so the text names both.
-    {{- if include "homelab-pilot-crew.secretReadOn" . }}
     - name: helm_list
       description: |-
         DESCRIPTION Lists Helm releases as YAML: name, namespace, revision, status, chart, chart and app version, last deployed

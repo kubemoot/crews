@@ -18,6 +18,8 @@ count() { grep -c . || true; }
 
 out="$(render)"
 out_all="$(render "${all_on[@]}")"
+# all_on with Secret read off: the other optional tools stay on
+out_all_off="$(render "${all_on[@]/kubernetesAccess.secretRead.namespaces=\{kube-system\}/kubernetesAccess.secretRead.namespaces=null}")"
 shared=(crew-invariants findings worker advisor compute-system coordinator-convene coordinator-answer)
 
 # The modules the crew renders, and the ones the refactor removed.
@@ -56,11 +58,21 @@ for name in "${shared[@]}"; do
 done
 # shellcheck disable=SC2016  # the placeholder is literal text
 check "no module lists tools with the placeholder" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out_all" | grep -cF '${agent.tools}' || true)"
-check "no agent's prompt is over 3400 characters" "" \
-  "$(for agent in $(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$out_all"); do
-       n=0; for m in $(yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]" <<<"$out_all"); do
-         n=$((n + $(module_of "$m" "$out_all" | wc -c))); done
-       [ "$n" -le 3400 ] || echo "$agent=$n"; done | tr '\n' ' ' | sed 's/ $//')"
+# The budget is measured on both Secret read settings; each agent's size and headroom print so a
+# loosening shows in the output.
+prompt_budget=3400
+for variant in "secretRead off:$out_all_off" "secretRead on:$out_all"; do
+  label="${variant%%:*}"; rendered="${variant#*:}"
+  over=""
+  for agent in $(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$rendered"); do
+    n=0; for m in $(yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]" <<<"$rendered"); do
+      n=$((n + $(module_of "$m" "$rendered" | wc -c))); done
+    echo "     prompt size ($label): $agent $n of $prompt_budget, headroom $((prompt_budget - n))"
+    [ "$n" -le "$prompt_budget" ] || over="$over $agent=$n"
+  done
+  check "no agent's prompt is over $prompt_budget characters ($label)" "" "${over# }"
+done
+check "no helm_list anywhere in the render without Secret read" 0 "$(render | grep -c helm_list || true)"
 
 # The contracts: read only, no invented values, calculated values marked, rechecks answered.
 invariants="$(module crew-invariants)"
