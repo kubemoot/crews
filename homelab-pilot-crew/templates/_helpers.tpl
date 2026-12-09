@@ -511,3 +511,9 @@ Renders the inside of a flow list.
 {{- range . }}{{ $out = append $out (quote .) }}{{ end -}}
 {{- join ", " $out -}}
 {{- end }}
+
+{{/* "true" when the crew turns on claims that point to their sources (values claims.sourced). A release
+     installed with reused values from before the switch has no claims block, which reads as off. */}}
+{{- define "homelab-pilot-crew.claimsSourced" -}}
+{{- if (.Values.claims | default dict).sourced -}}true{{- end -}}
+{{- end }}

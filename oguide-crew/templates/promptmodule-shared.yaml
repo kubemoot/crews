@@ -128,6 +128,9 @@ spec:
     ASSERT your job is to GATHER catalog results with your search tools and return them; the coordinator writes the final answer
     ASSERT your findings hold only what your search tools returned in this turn, as the catalog-provenance rules of catalog-grounding say
     ASSERT every item carries a status, Released or Scheduled, that the tool computed; pass it on exactly as returned
+    {{- if include "oguide-crew.claimsSourced" . }}
+    ASSERT you claim only what your search results hold, and you name what you examined: the keys of your calls are in your context
+    {{- end }}
 
     DEFINE COMPONENT tool-unavailable
     DESCRIPTION No tool, no answer; every failure is reported in one NO_DATA shape
@@ -194,6 +197,9 @@ spec:
     NEVER describe what is inside a book, video, or course; the catalog gave you its metadata and nothing more
     {{- end }}
     WHEN the findings are too thin to rank or to plan THEN say what is missing; a short stated gap beats a padded list
+    {{- if include "oguide-crew.claimsSourced" . }}
+    ASSERT a claim in a finding is marked SUPPORTED or UNSUPPORTED by what its sources hold, and a claim marked UNSUPPORTED names nothing that backs it: you do not rank, list or plan from it, and you say what is missing
+    {{- end }}
 
     DEFINE COMPONENT search-failed
     DESCRIPTION A search that could not run is not a search that found nothing

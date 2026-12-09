@@ -12,3 +12,7 @@ spec:
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}
+{{- if include "oguide-crew.claimsSourced" . }}
+  claims:
+    sourced: true
+{{- end }}

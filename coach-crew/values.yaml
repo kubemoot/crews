@@ -4,6 +4,15 @@ global:
   # written. The 0.0.0 tag is stamped at build with Kubemoot's latest code-sandbox version.
   imageRegistry: ghcr.io/kubemoot
 
+# Claims that point to their sources. Off, the default, the crew works exactly as before. On, the
+# Crew sets Kubemoot's spec.claims.sourced, so each factual claim an agent states names what backs
+# it (a key of its own stored results, or a document it was given) and Kubemoot's runtime marks a
+# claim nothing backs as unsupported before the reviewers and the synthesis read it; and the
+# agents' roles gain the one idea that goes with it: claim only what you examined, and name what
+# you examined. Needs a Kubemoot that has the Crew field spec.claims.sourced.
+claims:
+  sourced: false
+
 crew:
   name: coach
   description: "The coach: scouts and invents questions for the crews in its Moot, runs one-variable experiments against them through the Moot's door, analyzes the results and the discussion traces, red-teams Kubemoot, and recommends improvements to people"

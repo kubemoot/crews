@@ -195,3 +195,9 @@ or account its per-person MCPServer takes the caller's token from. Renders nothi
 {{- end -}}
 {{- end }}
 
+
+{{/* "true" when the crew turns on claims that point to their sources (values claims.sourced). A release
+     installed with reused values from before the switch has no claims block, which reads as off. */}}
+{{- define "oguide-crew.claimsSourced" -}}
+{{- if (.Values.claims | default dict).sourced -}}true{{- end -}}
+{{- end }}
