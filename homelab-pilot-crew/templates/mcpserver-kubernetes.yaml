@@ -27,7 +27,8 @@
      second gate on kinds: what it can read is what its ServiceAccount's RBAC grants, and Secret
      read is granted only by kubernetesAccess.secretRead (helm_list reads releases from
      Secrets, and a count of Secrets lists them). */}}
-{{- $tools := list "resources_list" "resources_get" "pods_list" "pods_list_in_namespace" "pods_get" "pods_log" "pods_top" "events_list" "helm_list" "api_resources_list" }}
+{{- $tools := list "resources_list" "resources_get" "pods_list" "pods_list_in_namespace" "pods_get" "pods_log" "pods_top" "events_list" "api_resources_list" }}
+{{- if include "homelab-pilot-crew.secretReadOn" . }}{{ $tools = append $tools "helm_list" }}{{ end }}
 {{- if include "homelab-pilot-crew.writeOn" . }}{{ $tools = concat $tools (list "pods_exec" "resources_scale" "helm_install" "helm_uninstall") }}{{ end }}
 {{- $config := printf "toolsets = [\"core\", \"helm\"]\nread_only = %t\nenabled_tools = [%s]\n" (not (include "homelab-pilot-crew.writeOn" .)) (include "homelab-pilot-crew.quotedList" $tools) }}
 apiVersion: v1
@@ -195,6 +196,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
     # resources_list text every Kubernetes agent sees. A Flux HelmRelease names its chart
     # in spec.chart.spec, or points at a source through spec.chartRef and then carries the
     # chart only in status.history, so the text names both.
+    {{- if include "homelab-pilot-crew.secretReadOn" . }}
     - name: helm_list
       description: |-
         DESCRIPTION Lists Helm releases as YAML: name, namespace, revision, status, chart, chart and app version, last deployed
@@ -208,6 +210,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
           description: "ASSERT lists only this namespace."
         all_namespaces:
           description: "ASSERT boolean true lists releases in every namespace."
+    {{- end }}
   resources:
     {{- toYaml .Values.mcpServers.kubernetes.resources | nindent 4 }}
 {{- end }}

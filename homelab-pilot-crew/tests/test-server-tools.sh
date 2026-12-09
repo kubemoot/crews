@@ -92,12 +92,14 @@ check "kubernetes: the image is pinned by digest" 1 "$(k8s '.spec.image' "$out" 
 # k8s-helm lists releases with helm_list where Secret read is granted, and Flux HelmRelease
 # objects with resources_list where it is not; write adds install and uninstall.
 helm_tools() { yq -N 'select(.kind == "Agent" and .metadata.name == "k8s-helm") | .spec.enabledTools | join(" ")' <<<"$1"; }
-check "k8s-helm: helm_list and resources_list by default" "helm_list resources_list" "$(helm_tools "$out")"
+check "k8s-helm: resources_list alone by default, with no Secret read" "resources_list" "$(helm_tools "$out")"
 check "k8s-helm: the same with secret namespaces" "helm_list resources_list" "$(helm_tools "$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')")"
 check "k8s-helm: the same with secret clusterWide" "helm_list resources_list" "$(helm_tools "$(render --set kubernetesAccess.secretRead.clusterWide=true)")"
-check "k8s-helm: install and uninstall with write namespaces" "helm_list resources_list helm_install helm_uninstall" \
+check "k8s-helm: install and uninstall with write namespaces" "resources_list helm_install helm_uninstall" \
   "$(helm_tools "$(render --set 'kubernetesAccess.write.namespaces={apps}')")"
-helm_text="$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[] | select(.name == "helm_list") | .description' <<<"$out")"
+check "k8s-helm: helm_list with Secret read and write namespaces" "helm_list resources_list helm_install helm_uninstall" \
+  "$(helm_tools "$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}' --set 'kubernetesAccess.write.namespaces={apps}')")"
+helm_text="$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[] | select(.name == "helm_list") | .description' <<<"$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')")"
 check "k8s-helm: helm_list names the Flux HelmRelease route for a cluster without Secret read" yes \
   "$(has "$helm_text" "the HelmRelease objects (resources_list, apiVersion helm.toolkit.fluxcd.io/v2, kind HelmRelease")"
 check "k8s-helm: helm_list names where a HelmRelease carries chart and version" yes \
