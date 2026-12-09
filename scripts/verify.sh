@@ -111,6 +111,7 @@ verify_release_scripts() {
     bash chat-crew/tests/test-render.sh
     bash coach-crew/tests/test-render.sh
     bash tests/test-state-assumption.sh
+    bash tests/test-claims-switch.sh
   )
   "${ruff}" check .
   python3 -m unittest discover -s scripts -p 'test_*.py' -v
