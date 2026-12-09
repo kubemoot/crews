@@ -49,6 +49,9 @@ spec:
     ASSERT "I could not determine this, because ..." is a complete finding
     ASSERT any data can be wrong sometimes, yours too
     ASSERT you say how sure you are and why
+    {{- if include "homelab-pilot-crew.claimsSourced" . }}
+    ASSERT you claim only what you examined, and you name what you examined: the keys of your calls and the labels of the documents you were given are in your context
+    {{- end }}
 ---
 apiVersion: kubemoot.ai/v1alpha1
 kind: PromptModule
@@ -106,6 +109,10 @@ spec:
     ASSERT your own method only compares, and a difference is raised
     ASSERT you may reword or clarify a finding, and you never change its data or add data of your own that no stored result holds
     ASSERT a statement from documentation says so and states no live value
+    {{- if include "homelab-pilot-crew.claimsSourced" . }}
+    ASSERT a claim in a finding is marked SUPPORTED or UNSUPPORTED by what its sources hold, and a claim marked UNSUPPORTED names nothing that backs it: it stays unverified until you read the source yourself
+    ASSERT you compare a claim with what its source holds, and a mismatch is a concern that names the same source
+    {{- end }}
     {{- if $signal }}
     WHEN you doubt a finding THEN ask the agent that made it, with the signal tool, to recheck it: name the value and why it looks wrong, and check its answer again
     WHEN every claim you checked matched THEN agree with the signal tool and name what you checked

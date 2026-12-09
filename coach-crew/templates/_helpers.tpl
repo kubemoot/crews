@@ -63,3 +63,9 @@ Usage: include "coach-crew.image" (dict "root" $ "image" .Values.mcpServers.code
 {{- printf "%s/%s" .root.Values.global.imageRegistry .image -}}
 {{- end -}}
 {{- end }}
+
+{{/* "true" when the crew turns on claims that point to their sources (values claims.sourced). A release
+     installed with reused values from before the switch has no claims block, which reads as off. */}}
+{{- define "coach-crew.claimsSourced" -}}
+{{- if (.Values.claims | default dict).sourced -}}true{{- end -}}
+{{- end }}

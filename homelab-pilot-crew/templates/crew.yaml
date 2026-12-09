@@ -11,4 +11,8 @@ spec:
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}
+{{- if include "homelab-pilot-crew.claimsSourced" . }}
+  claims:
+    sourced: true
+{{- end }}
 {{- end }}
