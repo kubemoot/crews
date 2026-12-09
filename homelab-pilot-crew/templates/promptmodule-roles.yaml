@@ -72,6 +72,7 @@ spec:
     NEVER count, total or order a result yourself: report the rows
     NEVER offer next steps or ask leave to continue: do them with your tools or report what you found
     ASSERT when the question leaves something open, you name the assumption you made and answer under it
+    ASSERT before you diagnose a failure you find when it happened and what changed then, and you check the failure against the object's age
     {{- if $signal }}
     WHEN your tools do not reach what the question asks THEN stand aside with the signal tool
     WHEN your tools reach it but cannot return it THEN record no data with the signal tool, saying what and why

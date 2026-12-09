@@ -56,11 +56,11 @@ for name in "${shared[@]}"; do
 done
 # shellcheck disable=SC2016  # the placeholder is literal text
 check "no module lists tools with the placeholder" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out_all" | grep -cF '${agent.tools}' || true)"
-check "no agent's prompt is over 3000 characters" "" \
+check "no agent's prompt is over 3400 characters" "" \
   "$(for agent in $(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$out_all"); do
        n=0; for m in $(yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]" <<<"$out_all"); do
          n=$((n + $(module_of "$m" "$out_all" | wc -c))); done
-       [ "$n" -le 3000 ] || echo "$agent=$n"; done | tr '\n' ' ' | sed 's/ $//')"
+       [ "$n" -le 3400 ] || echo "$agent=$n"; done | tr '\n' ' ' | sed 's/ $//')"
 
 # The contracts: read only, no invented values, calculated values marked, rechecks answered.
 invariants="$(module crew-invariants)"
@@ -504,9 +504,9 @@ check "assumption: the coordinator keeps a stated assumption visible" coordinato
 check "what changed: the agents that diagnose report when it began" \
   "k8s-helm-system,k8s-workloads-system,k8sgpt-system,nvidia-gpu-history-system,proxmox-pve-system,proxmox-qm-system" "$(holders 'when it began')"
 check "what changed: the coordinator's diagnosis names what changed" coordinator-answer "$(holders 'a diagnosis names what changed when the failure began')"
-check "what changed: no module checks a failure against an object's age" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out_all" | grep -c "object's age" || true)"
-check "what changed: the shared contract, findings, worker, advisor, compute and scheduler hold no diagnosis line" 0 \
-  "$({ module crew-invariants; module findings; module worker; module advisor; module compute-system; module_of scheduler-advisor-system "$sched"; } | grep -ci 'what changed' || true)"
+check "what changed: the workers check a failure against the object's age before diagnosing" worker "$(holders "object's age")"
+check "what changed: the shared contract, findings, advisor, compute and scheduler hold no diagnosis line" 0 \
+  "$({ module crew-invariants; module findings; module advisor; module compute-system; module_of scheduler-advisor-system "$sched"; } | grep -ci 'what changed' || true)"
 check "signal meanings: a worker stands aside, records no data and records a tool gap, each its own WHEN line" 3 \
   "$(grep -cE '^WHEN (your tools do not reach what the question asks THEN stand aside with the signal tool|your tools reach it but cannot return it THEN record no data with the signal tool|the crew needs a tool it does not have THEN record a tool gap with the signal tool)' <<<"$worker")"
 check "signal meanings: the no-data line does not say nothing usable" 0 "$(grep -ci 'nothing usable' <<<"$worker" || true)"
