@@ -34,5 +34,5 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "coach
       # Experiments are many calls to other crews; synthesis waits on them.
       - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
         value: "300"
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"

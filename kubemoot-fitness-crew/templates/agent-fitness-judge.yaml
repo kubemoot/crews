@@ -31,7 +31,7 @@ spec:{{ include "kubemoot-fitness-crew.egress" (dict "root" $ "kind" "agents" "n
     env:
       - name: KUBEMOOT_DISCUSS_SPECIALIST
         value: "true"
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"
       # Every call runs on the model the operator bound, or on one that scores
       # the same under the policy, never on a lower-scoring model that happens

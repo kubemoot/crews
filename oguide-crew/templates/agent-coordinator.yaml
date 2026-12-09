@@ -35,5 +35,5 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "agents" "name" "ogui
       - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
         value: "180"
       # Tolerate model swaps and accelerator queues.
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"
