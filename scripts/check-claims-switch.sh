@@ -12,12 +12,15 @@
 #   - off, the Crew has no spec.claims; on, it has spec.claims.sourced: true;
 #   - on only adds: no line of the off render is removed or changed, every added line is the
 #     Crew's two lines or a prompt line (ASSERT, NEVER, ALWAYS) that names a claim, a source or a
-#     reference, and at least MIN_PROMPT_LINES (default 2) prompt lines are added.
+#     reference;
+#   - every agent role that should carry the idea gains at least one prompt line: CLAIMS_ROLES names
+#     the PromptModules (space separated), and each must gain a line. It is required, so a chart
+#     cannot pass by adding every line to one module.
 # Exit 0 = all hold; 1 = one fails (printed as FAIL lines); 2 = the render failed. Needs helm and yq.
 set -euo pipefail
 chart="$1"
 shift
-min="${MIN_PROMPT_LINES:-2}"
+roles="${CLAIMS_ROLES:?set CLAIMS_ROLES to the PromptModules that carry the idea}"
 fail=0
 no() { echo "FAIL $*" >&2; fail=1; }
 
@@ -34,17 +37,21 @@ delta="$(diff <(printf '%s\n' "$off") <(printf '%s\n' "$on") || true)"
 removed="$(grep -E '^< ' <<<"$delta" || true)"
 [ -z "$removed" ] || no "turning claims on removes or changes a line of the render: $(head -3 <<<"$removed" | tr '\n' '|')"
 added="$(sed -n 's/^> //p' <<<"$delta")"
-prompt=0
 while IFS= read -r line; do
   [ -n "$line" ] || continue
   trimmed="${line#"${line%%[![:space:]]*}"}"
   case "$trimmed" in
     "claims:"|"sourced: true") ;;
     ASSERT\ *|NEVER\ *|ALWAYS\ *)
-      prompt=$((prompt + 1))
       grep -qiE 'claim|source|reference|examined|document' <<<"$trimmed" || no "on adds a prompt line that does not speak of claims or their sources: $trimmed" ;;
     *) no "on adds a line that is neither the Crew's claims field nor a prompt rule: $trimmed" ;;
   esac
 done <<<"$added"
-[ "$prompt" -ge "$min" ] || no "on adds $prompt prompt lines; the agents' role must carry the idea (at least $min)"
+module_lines() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$2\") | .spec.content" <<<"$1" | grep -c . || true; }
+for role in $roles; do
+  before="$(module_lines "$off" "$role")"
+  after="$(module_lines "$on" "$role")"
+  [ "$before" -gt 0 ] || no "role $role is not a PromptModule of the chart"
+  [ "$after" -gt "$before" ] || no "role $role gains no prompt line when claims are on: its agents do not carry the idea"
+done
 exit "$fail"

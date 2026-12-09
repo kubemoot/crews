@@ -15,25 +15,34 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-# verdict CHART [helm args]: 0 when the check passes, "1 FAIL" when it fails and says why, else the exit code.
+# The roles of each chart that carry the idea (PromptModule names).
+pilot_roles="findings advisor coordinator-answer"
+oguide_roles="tooler-discipline analyst-review-protocol synthesis-prompt"
+coach_roles="discussion-protocol analyst-system synthesis-prompt"
+# verdict ROLES CHART [helm args]: 0 when the check passes; else the first FAIL line it printed, or the exit code.
 verdict() {
-  local err rc=0
-  err="$(bash "$check" "$@" 2>&1 >/dev/null)" || rc=$?
-  if [ "$rc" = 1 ] && grep -q '^FAIL ' <<<"$err"; then echo "1 FAIL"; else echo "$rc"; fi
+  local roles="$1" err rc=0
+  shift
+  err="$(CLAIMS_ROLES="$roles" bash "$check" "$@" 2>&1 >/dev/null)" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL ' <<<"$err"; then grep -m1 '^FAIL ' <<<"$err"; else echo "$rc"; fi
+}
+# expect_fail LABEL TEXT VERDICT: the check failed, and for the reason TEXT names.
+expect_fail() {
+  if [[ "$3" == FAIL*"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1: want a failure saying [$2] got [$3]"; failures=$((failures + 1)); fi
 }
 
-check "homelab-pilot-crew: off by default, on only adds" 0 "$(verdict "$root/homelab-pilot-crew" --set ragSources.enabled=false)"
-check "oguide-crew: off by default, on only adds" 0 "$(verdict "$root/oguide-crew")"
-check "coach-crew: off by default, on only adds" 0 "$(verdict "$root/coach-crew")"
+check "homelab-pilot-crew: off by default, on only adds" 0 "$(verdict "$pilot_roles" "$root/homelab-pilot-crew" --set ragSources.enabled=false)"
+check "oguide-crew: off by default, on only adds" 0 "$(verdict "$oguide_roles" "$root/oguide-crew")"
+check "coach-crew: off by default, on only adds" 0 "$(verdict "$coach_roles" "$root/coach-crew")"
 
 # Off renders the same with the claims block absent, as a release installed with reused values from
 # before the switch has it.
 for c in homelab-pilot-crew oguide-crew coach-crew; do
   extra=()
   [ "$c" != homelab-pilot-crew ] || extra=(--set ragSources.enabled=false)
-  check "$c: no claims block in the values reads as off" "$(helm template t "$root/$c" "${extra[@]}")" \
-    "$(helm template t "$root/$c" "${extra[@]}" --set claims=null)"
-  check "$c: the Crew has no claims field by default" "" "$(helm template t "$root/$c" "${extra[@]}" | yq -N 'select(.kind == "Crew") | .spec.claims // ""' | grep . || true)"
+  check "$c: no claims block in the values reads as off" "$(helm template t "$root/$c" ${extra[@]+"${extra[@]}"})" \
+    "$(helm template t "$root/$c" ${extra[@]+"${extra[@]}"} --set claims=null)"
+  check "$c: the Crew has no claims field by default" "" "$(helm template t "$root/$c" ${extra[@]+"${extra[@]}"} | yq -N 'select(.kind == "Crew") | .spec.claims // ""' | grep . || true)"
 done
 
 # The crews whose agents gather no fact carry no switch: chat-crew calls no tool, and the fitness
@@ -48,7 +57,7 @@ plant() {
   probe="$(mktemp -d)"
   cp -r "$root/coach-crew/." "$probe/"
   "$@" "$probe"
-  rc="$(verdict "$probe")"
+  rc="$(verdict "$coach_roles" "$probe")"
   rm -rf "$probe"
   echo "$rc"
 }
@@ -56,12 +65,14 @@ on_by_default() { sed -i 's/^  sourced: false/  sourced: true/' "$1/values.yaml"
 crew_ignores_switch() { sed -i '/claimsSourced/,/{{- end }}/d' "$1/templates/crew.yaml"; }
 no_prompt_lines() { sed -i '/UNSUPPORTED\|you claim only/d' "$1/templates/promptmodules.yaml"; }
 off_topic_line() { sed -i 's/^    ASSERT a claim marked UNSUPPORTED has no source.*/    ASSERT be kind/' "$1/templates/promptmodules.yaml"; }
+one_role_missing() { sed -i '/^    ASSERT a claim marked UNSUPPORTED has no source/d' "$1/templates/promptmodules.yaml"; }
 changes_a_line() { sed -i 's/^    ASSERT one concise contribution per phase$/    {{- if include "coach-crew.claimsSourced" . }}\n    ASSERT one concise contribution per claim\n    {{- else }}\n    ASSERT one concise contribution per phase\n    {{- end }}/' "$1/templates/promptmodules.yaml"; }
-check "the check catches a switch that is on by default" "1 FAIL" "$(plant on_by_default)"
-check "the check catches a Crew that ignores the switch" "1 FAIL" "$(plant crew_ignores_switch)"
-check "the check catches a role with no new idea" "1 FAIL" "$(plant no_prompt_lines)"
-check "the check catches an added line that is not about claims" "1 FAIL" "$(plant off_topic_line)"
-check "the check catches a line the switch changes" "1 FAIL" "$(plant changes_a_line)"
+expect_fail "the check catches a switch that is on by default" "the default render differs" "$(plant on_by_default)"
+expect_fail "the check catches a Crew that ignores the switch" "the Crew does not set spec.claims.sourced" "$(plant crew_ignores_switch)"
+expect_fail "the check catches roles with no new idea" "gains no prompt line" "$(plant no_prompt_lines)"
+expect_fail "the check catches one role left without it" "role synthesis-prompt gains no prompt line" "$(plant one_role_missing)"
+expect_fail "the check catches an added line that is not about claims" "does not speak of claims" "$(plant off_topic_line)"
+expect_fail "the check catches a line the switch changes" "removes or changes a line" "$(plant changes_a_line)"
 
 [ "$failures" = 0 ] || exit 1
 echo "all passed"
