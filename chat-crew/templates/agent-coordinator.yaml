@@ -32,5 +32,5 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "chat-c
       # A CPU model is slow; the default timeouts are for an accelerator.
       - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
         value: "180"
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"

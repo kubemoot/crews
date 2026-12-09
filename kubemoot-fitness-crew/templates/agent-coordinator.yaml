@@ -39,7 +39,7 @@ spec:{{ include "kubemoot-fitness-crew.egress" (dict "root" $ "kind" "agents" "n
         value: "false"
       - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
         value: "120"
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"
       # Same model on every run, as for the fitness-judge.
       - name: KUBEMOOT_MODEL_CANDIDATE_TOLERANCE

@@ -108,6 +108,7 @@ verify_release_scripts() {
     bash homelab-pilot-crew/tests/test-bus-access.sh
     bash kubemoot-fitness-crew/tests/test-render.sh
     bash oguide-crew/tests/test-render.sh
+    bash tests/test-model-env.sh
     bash chat-crew/tests/test-render.sh
     bash coach-crew/tests/test-render.sh
     bash tests/test-state-assumption.sh

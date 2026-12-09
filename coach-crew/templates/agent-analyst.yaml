@@ -26,5 +26,5 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "analy
     replicas: 1
     port: 8080
     env:
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"

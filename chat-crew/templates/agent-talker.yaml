@@ -24,5 +24,5 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "talker
         value: "false"
       - name: KUBEMOOT_DISCUSS_SPECIALIST
         value: "true"
-      - name: QUARKUS_LANGCHAIN4J_OLLAMA_TIMEOUT
+      - name: KUBEMOOT_MODEL_TIMEOUT
         value: "300s"
