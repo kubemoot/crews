@@ -13,7 +13,7 @@ global:
 # Claims that point to their sources. Off, the default, the crew works exactly as before. On, the
 # Crew sets Kubemoot's spec.claims.sourced, so each factual claim an agent states names what backs
 # it (a key of its own stored results, or a document it was given) and Kubemoot's runtime marks a
-# claim nothing backs as unsupported before the reviewers and the synthesis read it; and the
+# claim nothing backs as unsupported before the curator and the coordinator read it; and the
 # agents' roles gain the one idea that goes with it: claim only what you examined, and name what
 # you examined. Needs a Kubemoot that has the Crew field spec.claims.sourced.
 claims:
