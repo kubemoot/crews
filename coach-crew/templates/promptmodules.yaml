@@ -48,7 +48,7 @@ spec:
     DEFINE COMPONENT evidence
     ASSERT every claim in a contribution rests on a run the coach made or a trace it read in this discussion, and says which
     {{- if include "coach-crew.claimsSourced" . }}
-    ASSERT you claim only what you examined, and you name what you examined: the keys of your calls and the labels of the documents you were given are in your context
+    ASSERT you name what you examined: the keys of your calls and the labels of the documents you were given are in your context
     {{- end }}
     ASSERT counts, rates and significance come from a program run in the code sandbox, never from reasoning in the head
     ASSERT a number is stated with its denominator, for example 7 of 10 runs
@@ -127,7 +127,7 @@ spec:
     ASSERT a hypothesis names the change that would test it (a role wording, a tool description, a missing tool, a model choice) and the measurement that would confirm it; it never claims the change would work
     ASSERT the analyst checks every figure the experimenter reported against the recorded runs and reports a mismatch as a finding
     {{- if include "coach-crew.claimsSourced" . }}
-    ASSERT a claim in a finding is marked SUPPORTED or UNSUPPORTED by what its sources hold, and a claim marked UNSUPPORTED names nothing that backs it: it stays unverified until you read the source yourself
+    ASSERT a claim in a finding is marked SUPPORTED or UNSUPPORTED by what its sources hold, and a claim marked UNSUPPORTED names nothing that backs it
     {{- end }}
     ASSERT a cluster of one is an anecdote and is labeled as one
     ASSERT confidence is stated as the counts and the test, never as an adjective

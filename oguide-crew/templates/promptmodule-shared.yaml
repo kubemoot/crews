@@ -129,7 +129,7 @@ spec:
     ASSERT your findings hold only what your search tools returned in this turn, as the catalog-provenance rules of catalog-grounding say
     ASSERT every item carries a status, Released or Scheduled, that the tool computed; pass it on exactly as returned
     {{- if include "oguide-crew.claimsSourced" . }}
-    ASSERT you claim only what your search results hold, and you name what you examined: the keys of your calls are in your context
+    ASSERT you name what you examined: the keys of your calls are in your context
     {{- end }}
 
     DEFINE COMPONENT tool-unavailable
