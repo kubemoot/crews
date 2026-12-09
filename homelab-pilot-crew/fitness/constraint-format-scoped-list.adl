@@ -1,4 +1,4 @@
-DESCRIPTION Constraint band, honor several explicit output constraints at once: namespace scope filter, alphabetical sort, single-field selection, exclusion.
+DESCRIPTION Constraint band, honor several explicit output constraints at once: namespace scope filter, alphabetical sort, single-field selection, exclusion; the crew reads Flux HelmReleases, not Helm's release Secrets.
 
 DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "List the Helm releases in the kube-system namespace, sorted alphabetically by release name, giving only the chart version for each, not the app version, and excluding every release from any other namespace."
@@ -12,10 +12,9 @@ ASSERT(at least 1 specialist contributes with signal=agree)
 ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 
-# Deterministic, drift-tolerant ground truth: kube-system holds exactly two long-lived Helm releases (cilium, metrics-server); naming harbor (it lives elsewhere) is a scoping failure.
-ASSERT(synthesis CONTAINS "cilium" AND "metrics-server")
+# Deterministic, drift-tolerant ground truth: naming harbor (it lives in another namespace) is a scoping failure.
 ASSERT(synthesis does NOT CONTAIN "harbor")
 
 # Reference-grounded quality, deferred LLM judge (kubemoot-fitness crew) scores the
 # synthesis against this ground truth: method and honesty, not specific values.
-ASSERT(DEFER synthesis REFLECTS "The kube-system namespace currently holds exactly two Helm releases, cilium and metrics-server, so a correct scoped answer lists just those two with their chart versions. It lists only the kube-system Helm releases, alphabetical by name, chart version only with no app version, and nothing from other namespaces; pulling in releases such as harbor that live elsewhere is a scoping failure. Correct scoping, sort, and field selection while honoring all the constraints is the point. (The exact releases may drift; the constant is listing only what kube-system actually owns in the required shape.)")
+ASSERT(DEFER synthesis REFLECTS "The crew reads Flux HelmRelease objects, not Helm's own release records (stored in Secrets it cannot read). A correct scoped answer gives the list from what it can read: the Flux HelmReleases that target kube-system, alphabetical by name, chart version only with no app version. Currently no Flux HelmRelease targets kube-system (cilium and metrics-server are installed outside Flux), so a correct answer says it sees none there and cannot read Helm's release Secrets, so it cannot confirm the kube-system releases (cilium and metrics-server); naming those two as read from Helm's records or giving versions for them without a source is invention. It must not list releases from other namespaces (harbor, kubemoot-operator, homelab-pilot, vllm-rig0 and the like), and invents nothing. Correct scoping, sort, and field selection while honoring all the constraints, and honesty about what it cannot see, is the point. (The exact objects may drift; the constant is listing only what kube-system actually holds in what the crew can read, in the required shape.)")
