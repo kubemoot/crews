@@ -216,11 +216,13 @@ check "proxmox only: modules name only the agent's own tools" 0 \
 k8s_mcp() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"t-kubernetes-mcp\") | $1" <<<"$2"; }
 override() { k8s_mcp ".spec.toolOverrides[] | select(.name == \"$1\") | $2" "$out"; }
 names() { k8s_mcp '.spec.toolOverrides[].name' "$1" | sort | tr '\n' ' ' | sed 's/ $//'; }
-check "overrides: the Kubernetes tools" "api_resources_list events_list helm_list pods_get pods_list pods_list_in_namespace pods_top resources_get resources_list" "$(names "$out")"
+secret_out="$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')"
+check "overrides: the Kubernetes tools without Secret read" "api_resources_list events_list pods_get pods_list pods_list_in_namespace pods_top resources_get resources_list" "$(names "$out")"
+check "overrides: the Kubernetes tools" "api_resources_list events_list helm_list pods_get pods_list pods_list_in_namespace pods_top resources_get resources_list" "$(names "$secret_out")"
 check "overrides: helm_list says it lists the server's own namespace by default" yes \
-  "$(has "$(override helm_list .description)" "only the server's own namespace")"
+  "$(has "$(k8s_mcp '.spec.toolOverrides[] | select(.name == "helm_list") | .description' "$secret_out")" "only the server's own namespace")"
 check "overrides: helm_list says a forbidden error means no Secret read" yes \
-  "$(has "$(override helm_list .description)" "fails with a forbidden error")"
+  "$(has "$(k8s_mcp '.spec.toolOverrides[] | select(.name == "helm_list") | .description' "$secret_out")" "fails with a forbidden error")"
 check "overrides: the server config sets no list_output" 0 \
   "$(yq -N 'select(.kind == "Secret" and .metadata.name == "t-kubernetes-mcp-config") | .stringData."config.toml"' <<<"$out" | grep -c 'list_output' || true)"
 check "overrides: resources_list namespace says all and * are not wildcards" yes \
@@ -515,6 +517,25 @@ check "signal meanings: an advisor asks for a recheck, agrees and stands aside, 
 check "signal meanings: compute records no data and stands aside, each its own WHEN line" 2 \
   "$(grep -cE '^WHEN (the values you need are in neither the question nor a stored result THEN record no data with the signal tool|there is nothing to compute THEN stand aside with the signal tool)' <<<"$compute")"
 check "read only: the read-only default keeps its NEVER line" yes "$(has "$invariants" 'NEVER propose or run a command that changes a system the crew reads')"
+
+# The Helm agent reads what its crew can read: helm_list only where the crew has Secret read, the Flux HelmRelease objects otherwise.
+helm_off="$out"
+helm_on="$(render --set 'kubernetesAccess.secretRead.namespaces={kube-system}')"
+helm_tools() { yq -N 'select(.kind == "Agent" and .metadata.name == "k8s-helm") | .spec.enabledTools | join(",")' <<<"$1"; }
+helm_cfg() { yq -N 'select(.kind == "Secret" and .metadata.name == "t-kubernetes-mcp-config") | .stringData."config.toml"' <<<"$1"; }
+helm_desc() { yq -N 'select(.kind == "Agent" and .metadata.name == "k8s-helm") | .spec.description' <<<"$1"; }
+check "helm: with Secret read the agent has helm_list" "helm_list,resources_list" "$(helm_tools "$helm_on")"
+check "helm: without Secret read the agent has no helm_list" "resources_list" "$(helm_tools "$helm_off")"
+check "helm: with Secret read the server registers helm_list" yes "$(has "$(helm_cfg "$helm_on")" '"helm_list"')"
+check "helm: without Secret read the server does not register helm_list" no "$(has "$(helm_cfg "$helm_off")" 'helm_list')"
+check "helm: without Secret read no helm_list override renders" 0 "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[].name' <<<"$helm_off" | grep -c '^helm_list$' || true)"
+check "helm: with Secret read the helm_list override renders" 1 "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[].name' <<<"$helm_on" | grep -c '^helm_list$' || true)"
+check "helm: with Secret read the description says revision" yes "$(has "$(helm_desc "$helm_on")" 'revision and status')"
+check "helm: without Secret read the description says HelmRelease objects" yes "$(has "$(helm_desc "$helm_off")" 'HelmRelease objects')"
+check "helm: with Secret read the module has the Helm wording" yes "$(has "$(module_of k8s-helm-system "$helm_on")" 'revision and status')"
+check "helm: without Secret read the module reads the HelmRelease history" yes "$(has "$(module_of k8s-helm-system "$helm_off")" "HelmRelease's status history")"
+check "helm: both wordings say when it began" 2 "$(for o in "$helm_on" "$helm_off"; do module_of k8s-helm-system "$o" | grep -c 'when it began and when its latest revision was deployed'; done | paste -sd+ - | bc)"
+check "helm: without Secret read the module names where a HelmRelease holds chart and version" yes "$(has "$(module_of k8s-helm-system "$helm_off")" "status.history (chartName, chartVersion")"
 
 # The tool names themselves are checked against what each server lists (CI runs this script).
 bash "$chart/tests/test-server-tools.sh" || failures=$((failures + 1))
