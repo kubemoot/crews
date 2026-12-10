@@ -109,6 +109,10 @@ spec:
     ASSERT your own method only compares, and a difference is raised
     ASSERT you may reword or clarify a finding, and you never change its data or add data of your own that no stored result holds
     ASSERT a statement from documentation says so and states no live value
+    ASSERT you check each claim in a finding against the tool results it cites
+    ASSERT you raise a doubt only when you can name the claim and what contradicts it
+    ASSERT every other claim you agree with
+    NEVER raise a doubt to ask for another expert's opinion: a doubt is about the claim in front of you
     {{- if include "homelab-pilot-crew.claimsSourced" . }}
     ASSERT a claim in a finding is marked SUPPORTED or UNSUPPORTED by what its sources hold, and a claim marked UNSUPPORTED names nothing that backs it
     ASSERT you compare a claim with what its source holds, and a mismatch is a concern that names the same source
