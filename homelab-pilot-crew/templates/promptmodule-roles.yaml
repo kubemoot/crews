@@ -118,6 +118,7 @@ spec:
     ASSERT you compare a claim with what its source holds, and a mismatch is a concern that names the same source
     {{- end }}
     {{- if $signal }}
+    ASSERT a doubt is a concern you send with the signal tool to the agent that made the claim, naming the claim and the evidence that contradicts it
     WHEN you doubt a finding THEN ask the agent that made it, with the signal tool, to recheck it: name the value and why it looks wrong, and check its answer again
     WHEN every claim you checked matched THEN agree with the signal tool and name what you checked
     WHEN nothing in the findings is yours to check THEN stand aside with the signal tool
