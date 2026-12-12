@@ -182,7 +182,7 @@ check "dry run plans signing each chart" 2 "$(grep -cE '^sign ghcr.test/kubemoot
 check "dry run signs nothing" 0 "$(grep -cE '^cosign (sign|login)' "$LOG" || true)"
 check "dry run records no signed subject" "[]" "$(sed -n 's/^subjects=//p' "${root}/gh-dry")"
 check "dry run maps no provenance" 0 "$(wc -l < "${root}/out-dry/provenance.tsv" | tr -d ' ')"
-check "dry run outputs each published crew's candidate commit" "$(git rev-list -n 1 alpha-v0.5.0-rc.0) $(git rev-list -n 1 beta-v0.30.1-rc.0)" "$(sed -n 's/^commits=//p' "${root}/gh-dry" | tail -n 1)"
+check "dry run outputs the start point, then each published crew's candidate commit" "$(git rev-parse origin/main) $(git rev-list -n 1 alpha-v0.5.0-rc.0) $(git rev-list -n 1 beta-v0.30.1-rc.0)" "$(sed -n 's/^commits=//p' "${root}/gh-dry" | tail -n 1)"
 GITHUB_ACTIONS=true ACTIONS_ID_TOKEN_REQUEST_URL='' DRY_RUN=true run_publish nooidc && status=0 || status=$?
 check "a dry run in GitHub Actions without an OIDC token fails" "1|1" "${status}|$(grep -c 'needs permissions id-token: write' "${root}/run-nooidc.log")"
 : > "$LOG"
