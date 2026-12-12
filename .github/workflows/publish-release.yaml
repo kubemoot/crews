@@ -67,6 +67,7 @@ jobs:
       statuses: read # the Staging verdict recorded on the commit being published
     outputs:
       subjects: ${{ steps.publish.outputs.subjects }}
+      commits: ${{ steps.publish.outputs.commits }} # each published crew's candidate commit
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -242,3 +243,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/create-github-releases.sh release-files provenance
+
+  # A dry run records its verdict on every candidate commit it covers (one per crew chart it
+  # would publish) as the release/dry-run commit status, for the release preflight. A real
+  # publish records nothing. When the run failed before it resolved a commit, nothing is recorded.
+  record-dry-run:
+    needs: publish
+    if: ${{ always() && inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write # set the release/dry-run status on the candidate commits, this job only
+    steps:
+      - name: Record the dry run on the candidate commits
+        # Pinned to the record-status commit; repin to the release-actions tag that holds it.
+        uses: kubemoot/release-actions/record-status@d03342b3401d6fa6cd33fea30f97fc5468cd123b # record-status
+        with:
+          commits: ${{ needs.publish.outputs.commits }}
+          needs: ${{ toJSON(needs) }}

@@ -17,7 +17,9 @@
 # the tags are pushed together (atomic). Each published crew gets its own release
 # notes (${OUT_DIR}/<crew>.md) and a line in ${OUT_DIR}/releases.tsv, and
 # ${OUT_DIR}/provenance.tsv maps each signed chart to its crew's release, which carries the
-# chart's provenance as <crew>_X.Y.Z.intoto.jsonl (create-github-releases.sh).
+# chart's provenance as <crew>_X.Y.Z.intoto.jsonl (create-github-releases.sh). The `commits`
+# output lists the candidate commit of every crew this run publishes, for the dry run's
+# release/dry-run commit status (the record-dry-run job).
 #
 # A tested candidate chart may run Kubemoot release candidate images. Each such pin
 # maps to its final (rl_map_rc_images): the Kubemoot tag <image>-vX.Y.Z must exist, and
@@ -178,6 +180,14 @@ write_notes() {
   } > "${OUT_DIR}/${crew}.md"
 }
 
+# record_commit SHA: the candidate commits this run covers, written to the `commits` output as soon
+# as each is known (a later refusal still leaves them), for the dry run's release/dry-run status.
+PUBLISH_COMMITS=()
+record_commit() {
+  PUBLISH_COMMITS+=("$1")
+  [ -z "${GITHUB_OUTPUT:-}" ] || echo "commits=${PUBLISH_COMMITS[*]}" >> "$GITHUB_OUTPUT"
+}
+
 # publish_crew CREW POINT: package the crew's latest unreleased candidate, if any, and
 # record its final tag and release. Nothing is pushed here.
 publish_crew() {
@@ -190,6 +200,7 @@ publish_crew() {
   src=$(git rev-list -n 1 "$rc_tag")
   prev=$(rl_latest_final "$prefix" "$src")
   echo "${crew}: ${rc_tag} -> ${prefix}${final}"
+  record_commit "$src"
   package_crew "$crew" "$rc_tag" "$final"
   rl_make_tag "${prefix}${final}" "$rc_tag"
   write_notes "$crew" "$final" "$src" "$prev"
