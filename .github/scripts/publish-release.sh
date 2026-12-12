@@ -19,7 +19,7 @@
 # ${OUT_DIR}/provenance.tsv maps each signed chart to its crew's release, which carries the
 # chart's provenance as <crew>_X.Y.Z.intoto.jsonl (create-github-releases.sh). The `commits`
 # output lists the candidate commit of every crew this run publishes, for the dry run's
-# release/dry-run commit status (the record-dry-run job).
+# release/dry-run commit status (the record-dry-run job): the start point first, then each crew's.
 #
 # A tested candidate chart may run Kubemoot release candidate images. Each such pin
 # maps to its final (rl_map_rc_images): the Kubemoot tag <image>-vX.Y.Z must exist, and
@@ -180,7 +180,7 @@ write_notes() {
   } > "${OUT_DIR}/${crew}.md"
 }
 
-# record_commit SHA: the candidate commits this run covers, written to the `commits` output as soon
+# record_commit SHA: the commits this run covers (the start point, each crew's candidate), written to the `commits` output as soon
 # as each is known (a later refusal still leaves them), for the dry run's release/dry-run status.
 PUBLISH_COMMITS=()
 record_commit() {
@@ -227,6 +227,8 @@ write_provenance_map() {
 main() {
   local point crew tgz
   point=$(rl_resolve_point "$RC_TAG")
+  # The start point is the commit the Staging gate checks, so the dry run is recorded there too.
+  record_commit "$point"
   echo "Publishing crew charts from ${RC_TAG} (commit ${point}); dry run: ${DRY_RUN:-true}"
   rl_sign_preflight "${OUT_DIR}"
   : > "${OUT_DIR}/releases.tsv"

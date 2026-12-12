@@ -260,3 +260,4 @@ jobs:
         with:
           commits: ${{ needs.publish.outputs.commits }}
           needs: ${{ toJSON(needs) }}
+          required: publish # a skipped job never counts as passed
