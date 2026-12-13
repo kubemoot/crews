@@ -98,6 +98,7 @@ jobs:
       # tip of main for "latest", else the commit of the given candidate tag. This also runs in a
       # dry run, so the approval to publish comes with the verdict.
       - name: Require a green Staging run on the commit being published
+        id: staging
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -109,6 +110,16 @@ jobs:
             commit="$(git rev-list -n 1 "${RC_TAG}")"
           fi
           bash .github/scripts/require-staging.sh "${commit}"
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+
+      # The read-only gate: the commit carries the evidence the release preflight checks
+      # (Staging, the dry run, the walkthrough verdict) as commit statuses. A real run is refused
+      # without them; a dry run only reports what is missing.
+      - name: Require the release evidence recorded on the commit
+        uses: kubemoot/release-actions/require-release-evidence@25091a1dbd49a56f0da022076fb3e986a77529c6 # release-actions agent/release-preflight-gate, repin to main once merged
+        with:
+          commit: ${{ steps.staging.outputs.commit }}
+          dry-run: ${{ inputs.dry_run }}
 
       - name: Test the release scripts
         run: |
