@@ -49,6 +49,8 @@
 #                     RL_DIGEST_CMD (default "crane digest --insecure") reads digests there
 #   CREWS             crew chart directories (default below)
 #   OUT_DIR           where packaged charts and notes land (default: release-files)
+#   HIGHLIGHTS_DIR    holds the optional hand-written highlights of each crew's release notes,
+#                     <crew>.md (default: .github/release-highlights; see rl_highlights)
 #   RELEASE_LIB       release-lib.sh of kubemoot/release-actions (its actions set it)
 set -euo pipefail
 # The release token leaves the environment before any other command runs (see push-token.sh).
@@ -60,6 +62,7 @@ source "${RELEASE_LIB:?RELEASE_LIB must point to release-lib.sh from kubemoot/re
 
 RC_TAG="${RC_TAG:-latest}"
 CREWS="${CREWS:-homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew}"
+HIGHLIGHTS_DIR="${HIGHLIGHTS_DIR:-.github/release-highlights}"
 OUT_DIR="$(mkdir -p "${OUT_DIR:-release-files}" && cd "${OUT_DIR:-release-files}" && pwd)"
 : "${REGISTRY:?REGISTRY required}"
 : "${RELEASE_REGISTRY:?RELEASE_REGISTRY required}"
@@ -174,7 +177,7 @@ write_notes() {
     echo "helm install ${crew} oci://${RELEASE_REGISTRY}/charts/${crew} --version ${final}"
     echo '```'
     echo
-    rl_notes_document "$prev" "$src" "${crew}-v${final}" "$crew"
+    RL_HIGHLIGHTS_FILE="${HIGHLIGHTS_DIR}/${crew}.md" rl_notes_document "$prev" "$src" "${crew}-v${final}" "$crew"
     awk -F'\t' -v c="$crew" -v r="$RELEASE_REGISTRY" '$1 == c { printf "\nImage: `%s/%s@%s`, signed and attested; the chart pins it by digest.\n", r, $2, $3 }' \
       "${OUT_DIR}/images.tsv"
   } > "${OUT_DIR}/${crew}.md"
