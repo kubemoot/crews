@@ -1,0 +1,4 @@
+# gitleaks findings reviewed as test fixtures and constants, none a credential (public-safety, Staging).
+# One fingerprint per line: COMMIT:FILE:RULE:LINE.
+1c81de4943f9edb8b0b281cef4bc15714a5095b4:oguide-crew/search-server-go/internal/server/credential_test.go:generic-api-key:22
+5c758397a4ebfe86c485afcda3b88984b8fa3f2f:oguide-crew/search-server-go/internal/server/credential_test.go:generic-api-key:22
