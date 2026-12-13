@@ -175,18 +175,13 @@ check "leaves out later work" 0 "$(tar -xzOf "${root}/out-dry/alpha-0.5.0.tgz" a
 check "alpha notes are alpha only" 0 "$(grep -c 'beta' "${root}/out-dry/alpha.md" || true)"
 check "alpha notes list its feature" 1 "$(grep -c '^- New scenario (' "${root}/out-dry/alpha.md")"
 # A crew's highlights lead its notes only.
-# The pinned release-lib answers this only once it has rl_highlights (TODO pin).
-if grep -q "^rl_highlights()" "$RELEASE_LIB"; then
-  mkdir -p .github/release-highlights
-  printf '<!-- release: 0.5.0 -->\nAlpha learns a scenario.\n\n### New\n\n- The new scenario.\n' > .github/release-highlights/alpha.md
-  DRY_RUN=true run_publish hl && status=0 || status=$?
-  check "a dry run with a crew highlights file succeeds" 0 "$status"
-  check "alpha notes carry its highlights before the list" 1 "$(awk '/^- The new scenario\./{h=NR} /^## Changes since/{c=NR} END{print (h && c && h < c) ? 1 : 0}' "${root}/out-hl/alpha.md")"
-  check "beta notes carry no highlights" 0 "$(grep -c 'Alpha learns' "${root}/out-hl/beta.md" || true)"
-  rm -rf .github/release-highlights
-else
-  echo "skip highlights: the pinned release-lib has no rl_highlights"
-fi
+mkdir -p .github/release-highlights
+printf '<!-- release: 0.5.0 -->\nAlpha learns a scenario.\n\n### New\n\n- The new scenario.\n' > .github/release-highlights/alpha.md
+DRY_RUN=true run_publish hl && status=0 || status=$?
+check "a dry run with a crew highlights file succeeds" 0 "$status"
+check "alpha notes carry its highlights before the list" 1 "$(awk '/^- The new scenario\./{h=NR} /^## Changes since/{c=NR} END{print (h && c && h < c) ? 1 : 0}' "${root}/out-hl/alpha.md")"
+check "beta notes carry no highlights" 0 "$(grep -c 'Alpha learns' "${root}/out-hl/beta.md" || true)"
+rm -rf .github/release-highlights
 check "dry run pushes nothing" 0 "$(grep -c '^helm push' "$LOG" || true)"
 check "dry run tags nothing" "" "$(git tag -l alpha-v0.5.0)"
 check "dry run checks cosign and the signing identity" 1 \
