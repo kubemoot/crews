@@ -34,7 +34,7 @@ servers:
   k8sgpt:
     # k8sgpt serving MCP: the image's tools/list.
     mcpServer: k8sgpt-mcp
-    image: ghcr.io/k8sgpt-ai/k8sgpt:v0.4.26
+    image: ghcr.io/k8sgpt-ai/k8sgpt:v0.4.26@sha256:f4d26115de8e5eb175aa3ee0447d7605e8439a5912bfa0f81b303538f2fedbbf
     tools: [analyze, cluster-info, config]
   web-search:
     # The DuckDuckGo MCP server: the image's tools/list.
