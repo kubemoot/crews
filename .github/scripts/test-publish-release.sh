@@ -284,7 +284,7 @@ HELM_NO_DIGEST=1 DRY_RUN=false run_publish nodigest && status=0 || status=$?
 check "a push that reports no digest fails" "1|1" "${status}|$(grep -c 'refusing to sign ghcr.test/kubemoot/charts/alpha without a sha256 digest' "${root}/run-nodigest.log")"
 check "and signs nothing" 0 "$(grep -c '^cosign sign' "$LOG" || true)"
 # Forget the signatures of the failed runs: a repackaged chart can have the same digest.
-rm -f "$SIGNED_STATE"/*
+rm -f "${SIGNED_STATE:?}"/*
 : > "$LOG"
 
 # A real release.
@@ -350,10 +350,10 @@ printf '%s\n' "oguide-search@${img_digest}=sha256:$(printf 'e%.0s' {1..64})" > "
 DRY_RUN=true run_publish ownother && status=0 || status=$?
 check "refuses an image whose digest Harbor reports differently" 1 "$status"
 printf '%s\n' "oguide-search@${img_digest}=${img_digest}" > "$DIGESTS"
-rm -f "$SIGNED_STATE"/*; : > "$LOG"
+rm -f "${SIGNED_STATE:?}"/*; : > "$LOG"
 CRANE_COPY_FAIL=1 DRY_RUN=false run_publish ownfail && status=0 || status=$?
 check "a failed image copy fails the release before any chart is pushed" "1|0" "${status}|$(grep -c '^helm push' "$LOG" || true)"
-rm -f "$SIGNED_STATE"/*; : > "$LOG"
+rm -f "${SIGNED_STATE:?}"/*; : > "$LOG"
 DRY_RUN=false run_publish ownreal && status=0 || status=$?
 check "the release with an own image succeeds" 0 "$status"
 [ "$status" -eq 0 ] || sed 's/^/    /' "${root}/run-ownreal.log"

@@ -63,7 +63,7 @@ check "the old toggle renders no fitness run" 0 \
 check "the old toggle is gone from values" "" "$(grep -rn deployBaselineScenarios "${repo}"/*/values.yaml "${repo}"/*/templates || true)"
 
 # A prose scenario (.md) is carried like an ADL one; other files are not.
-cp -r "${repo}/homelab-pilot-crew" "${root}/chart"
+cp -R "${repo}/homelab-pilot-crew" "${root}/chart"
 printf 'DESCRIPTION A prose scenario.\n' > "${root}/chart/fitness/prose-check.md"
 printf 'not a scenario\n' > "${root}/chart/fitness/notes.txt"
 maps="$(scenario_maps "$(render "${root}/chart")")"
@@ -83,7 +83,7 @@ check "an empty fitness/ holds no scenario" 0 "$(yq -N '.data // {} | length' <<
 tier_members() {
   local key
   while read -r key; do
-    if yq -N ".data.\"${key}\"" <<<"$(scenario_maps "$1")" | grep -E '^DEFINE CONST TIERS AS ' | grep -qwF -- "$2"; then
+    if grep -qwF -- "$2" < <(yq -N ".data.\"${key}\"" <<<"$(scenario_maps "$1")" | grep -E '^DEFINE CONST TIERS AS '); then
       echo "${key%.*}"
     fi
   done < <(yq -N '.data | keys | .[]' <<<"$(scenario_maps "$1")") | sort

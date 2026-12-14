@@ -65,7 +65,7 @@ git clone -q --bare "${root}/kubemoot" "${root}/kubemoot.git"
 export KUBEMOOT_REMOTE="${root}/kubemoot.git"
 
 stamp() { bash "${here}/stamp-crew.sh" "$@" > "${root}/stamp.log" 2>&1; }
-copy_crew() { rm -rf "${root:?}/${1:?}"; cp -r "${repo}/$1" "${root}/$1"; }
+copy_crew() { rm -rf "${root:?}/${1:?}"; cp -R "${repo}/$1" "${root}/$1"; }
 # rendered_images CREW: the images the stamped copy renders. The pilot needs its database
 # host, and its scheduling server enabled so all three Kubemoot images render.
 rendered_images() {

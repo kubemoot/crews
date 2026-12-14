@@ -19,7 +19,7 @@ check "no refused Crew field renders" "0" \
   "$(crew | yq -p=json "[$refused | select(. != null)] | length")"
 # Old values that fed the refused fields no longer render, even when an old values file sets them.
 stale() { crew --set crew.discussion.access.allowAnonymous=true \
-  --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=x' "$@"; }
+  --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=x'; }
 check "stale access and network values render nothing" "0" \
   "$(stale | yq -p=json "[$refused | select(. != null)] | length")"
 check "the chart renders no Moot" "0" \

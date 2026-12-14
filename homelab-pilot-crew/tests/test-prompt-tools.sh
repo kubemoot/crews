@@ -54,7 +54,7 @@ vocab="$(yq -N '.servers[] | (.tools // []) + (.write // []) | .[]' "$chart/test
 for name in "${shared[@]}"; do
   check "$name names no tool" 0 "$(module "$name" | grep -cEw "$vocab" || true)"
   check "$name has no Markdown headings" 0 "$(module "$name" | grep -c '^#' || true)"
-  check "$name is ADL: opens with DEFINE DOMAIN" yes "$(module "$name" | head -1 | grep -q '^DEFINE DOMAIN ' && echo yes || echo no)"
+  check "$name is ADL: opens with DEFINE DOMAIN" yes "$(grep -q '^DEFINE DOMAIN ' < <(module "$name" | head -1) && echo yes || echo no)"
 done
 # shellcheck disable=SC2016  # the placeholder is literal text
 check "no module lists tools with the placeholder" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out_all" | grep -cF '${agent.tools}' || true)"
@@ -277,6 +277,7 @@ first_rule() { # the index of the first rendered rule that rejects the selector,
 }
 check "rules: the rendered patterns equal the fixture's, in order" "$(yq -p=json -o=y -N '.rules[].reject' "$fixture")" "$(rule_patterns)"
 check "rules: resources_list fieldSelector has four rules" 4 "$(rule_patterns | wc -l | tr -d ' ')"
+# shellcheck disable=SC2016 # the jq program is single-quoted on purpose: $t is a jq variable, not a shell one
 check "rules: only resources_list fieldSelector carries rules" "resources_list.fieldSelector" \
   "$(k8s_mcp '.spec.toolOverrides[] | select(.parameters) | .name as $t | .parameters | to_entries[] | select(.value.rules) | $t + "." + .key' "$out" | tr '\n' ' ' | sed 's/ $//')"
 check "rules: every rule has a pattern and an ASSERT message" 4 \
@@ -431,7 +432,7 @@ check "descriptions: without Secret reads k8s-config claims no Secrets" 0 \
 check "keywords: the advisors carry no teaching words" 0 \
   "$(for a in k8s-advisor proxmox-advisor; do keywords "$a"; done | grep -cxE 'concept|explain|tutorial|howto|cli|guide|setup|configure|recommend|troubleshoot|debug|pvesh|qm|pct' || true)"
 check "keywords: the scheduler does not claim the recheck words" 0 "$(keywords scheduler-advisor | grep -cxE 'recheck|check again' || true)"
-check "nvidia-gpu-now can list the metric names" yes "$(agent_field nvidia-gpu-now 'enabledTools | join(" ")' | grep -qw list_metrics && echo yes || echo no)"
+check "nvidia-gpu-now can list the metric names" yes "$(grep -qw list_metrics < <(agent_field nvidia-gpu-now 'enabledTools | join(" ")') && echo yes || echo no)"
 for other in k8s-helm k8sgpt; do
   check "descriptions: $other does not claim ConfigMap contents" 0 \
     "$({ agent_field "$other" description; agent_field "$other" triageSummary; } | grep -ci 'configmap' || true)"
@@ -454,7 +455,7 @@ check "keywords: the scheduler names no weekday" 0 "$(keywords scheduler-advisor
 check "keywords: internet-search does not match every question" 0 "$(keywords internet-search | grep -cxF '*' || true)"
 check "keywords: k8s-helm does not claim install" 0 "$(keywords k8s-helm | grep -cxE 'install|uninstall|values' || true)"
 check "relevance: the scheduler's hint is ADL" yes \
-  "$(agent_field scheduler-advisor discussRelevance.promptHint | head -1 | grep -q '^DEFINE COMPONENT ' && echo yes || echo no)"
+  "$(grep -q '^DEFINE COMPONENT ' < <(agent_field scheduler-advisor discussRelevance.promptHint | head -1) && echo yes || echo no)"
 check "triage: no agent overrides the runtime's triage prompt" 0 \
   "$(yq -N 'select(.kind == "Agent") | .spec.deployment.env // [] | .[] | select(.name == "KUBEMOOT_DISCUSS_TRIAGE_PROMPT") | .name' <<<"$out_all" | count)"
 # The texts the resume embeds: each agent's description and summary, and each module's DESCRIPTION lines.

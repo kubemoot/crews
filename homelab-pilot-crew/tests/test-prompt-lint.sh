@@ -24,7 +24,7 @@ check "on-demand documentation: no prompt names a tool or defers" 0 "$(runs --se
 plant() {
   local probe
   probe="$(mktemp -d)"
-  cp -r "$chart/." "$probe/"
+  cp -R "$chart/." "$probe/"
   printf '%s\n' 'apiVersion: kubemoot.ai/v1alpha1' 'kind: PromptModule' 'metadata:' '  name: planted' 'spec:' '  order: 99' '  content: |' "    $1" >"$probe/templates/planted.yaml"
   verdict "$probe" "$fixture"
   rm -rf "$probe"

@@ -47,4 +47,4 @@ fi
 deferring="$(grep -iE $'\t.*defer to' <<<"$lines" | sed 's/^/defers to another agent: /' || true)"
 naming="$(grep -E $'\t'".*${toolword}" <<<"$lines" | sed 's/^/names a tool: /' || true)"
 report="$(printf '%s\n%s\n' "$deferring" "$naming" | grep . || true)"
-[ -z "$report" ] || { sed 's/^/FAIL /' <<<"$report" >&2; exit 1; }
+[ -z "$report" ] || { while IFS= read -r line; do printf 'FAIL %s\n' "$line"; done <<<"$report" >&2; exit 1; }

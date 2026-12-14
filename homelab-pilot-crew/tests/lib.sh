@@ -30,7 +30,7 @@ notes() {
   local probe
   probe="$(mktemp -d)"
   trap 'rm -rf "$probe"' RETURN
-  cp -r "$chart/." "$probe/"
+  cp -R "$chart/." "$probe/"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ include "homelab-pilot-crew.accessNotes" . | toJson }}' >"$probe/templates/notes-probe.yaml"
   helm template t "$probe" --set ragSources.enabled=false "$@" \
@@ -43,7 +43,7 @@ notes_full() {
   local probe
   probe="$(mktemp -d)"
   trap 'rm -rf "$probe"' RETURN
-  cp -r "$chart/." "$probe/"
+  cp -R "$chart/." "$probe/"
   cp "$chart/templates/NOTES.txt" "$probe/notes-src.txt"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
