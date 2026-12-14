@@ -1,6 +1,6 @@
 # Fitness Suite, homelab-pilot-crew
 
-Curated CrewFitness scenarios for the pilot crew, covering single-agent, multi-agent, RAG, and out-of-scope behavior. Run one with `kmctl fitness run`, or put its text in a `CrewFitness` resource's `spec.testContent`.
+Curated CrewFitness scenarios for the pilot crew, covering single-agent, multi-agent, RAG, and out-of-scope behavior. Run one with `kubectl kmoot fitness run`, or put its text in a `CrewFitness` resource's `spec.testContent`.
 
 Each `.adl` file is plain ADL text. The parser is `kubemoot/fitness-runner/parser.go`.
 
@@ -73,7 +73,7 @@ A scenario names the tiers it belongs to with one constant, placed before the qu
 DEFINE CONST TIERS AS "smoke standard"
 ```
 
-`kmctl fitness run --tier smoke|standard|full --crew homelab-pilot` (or a `CrewFitnessSuite` with `spec.tier`) runs the scenarios that name the tier; `full` runs every scenario, labelled or not. The label belongs to the scenario, so a change to a tier is reviewed in the diff of that scenario. A test in `.github/scripts/test-fitness-scenarios.sh` pins the standard tier to the list below and checks the smoke tier's shape.
+`kubectl kmoot fitness run --tier smoke|standard|full --crew homelab-pilot` (or a `CrewFitnessSuite` with `spec.tier`) runs the scenarios that name the tier; `full` runs every scenario, labelled or not. The label belongs to the scenario, so a change to a tier is reviewed in the diff of that scenario. A test in `.github/scripts/test-fitness-scenarios.sh` pins the standard tier to the list below and checks the smoke tier's shape.
 
 **Standard** is the 16 gate scenarios, as they were before tiers existed, so earlier results stay comparable: `constraint-exclude-system-ns`, `constraint-format-scoped-list`, `constraint-topn-table`, `constraint-units-and-rounding`, `gotcha-false-attribution-restart`, `k8s-configmap-secret-inventory`, `k8s-daemonset-coverage`, `k8s-helm-releases`, `k8s-jobs-cronjobs`, `k8s-metrics-top-consumers`, `k8s-networkpolicy-coverage`, `k8s-nodes-capacity`, `k8s-pod-errors-clusterwide`, `k8s-pod-status`, `proxmox-vm-list`, `smoke-cluster-namespaces`.
 
@@ -94,7 +94,7 @@ The crew names no model and no model server: the scheduler places each call by i
 
 ## How to run
 
-**One scenario:** `kmctl fitness run`, or apply a `CrewFitness` resource with the scenario text in `spec.testContent`.
+**One scenario:** `kubectl kmoot fitness run`, or apply a `CrewFitness` resource with the scenario text in `spec.testContent`.
 
 **Suite runs for measurement:** a `CrewFitnessSuite` runs a set of scenarios N times each against one crew and exports per-run results as XLSX. See the Kubemoot fitness documentation (`docs/user-guides/define-fitness-functions.md` in the kubemoot repository).
 

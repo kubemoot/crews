@@ -28,7 +28,7 @@ The reference crew was built for the maintainer's homelab: a Talos Kubernetes cl
 - Kubernetes 1.30 or later and Helm 3.8 or later (OCI chart support).
 - The Kubemoot operator chart, `oci://ghcr.io/kubemoot/charts/kubemoot-operator`. `homelab-pilot-crew` and `kubemoot-fitness-crew` need an operator that registers model servers as the `ModelServer` kind and selects models from the cluster's model catalog, `homelab-pilot-crew` one that treats `preferFaster` on a scheduling rule as an explicit preference, and one that binds an `EmbeddingModel` with no `serverRef` to a model server from the cluster's catalog; see the [installation guide](https://github.com/kubemoot/kubemoot/blob/main/docs/introduction/installation.md).
 - NATS JetStream, which carries the discussions. The operator docs and the quickstart install it as release `nats` in namespace `nats`; if yours differs, set `nats.url` and `nats.namespace`.
-- At least one model server registered as a `ModelServer` (created through the operator chart's `modelServers` values). The Kubemoot quickstart creates one called `ollama-local`. The embedding model (`nomic-embed-text`) must be on a server, or a Model must ask for it on one (`kmctl model add`); the crews name the model, never the server. `homelab-pilot-crew` and `kubemoot-fitness-crew` ship no Model objects: they select chat models from the cluster's model catalog (the Model objects in the operator namespace plus the models each ModelServer reports). `homelab-pilot-crew` needs at least one chat model with tool-calling there, and the fitness judge at least one with reasoning.
+- At least one model server registered as a `ModelServer` (created through the operator chart's `modelServers` values). The Kubemoot quickstart creates one called `ollama-local`. The embedding model (`nomic-embed-text`) must be on a server, or a Model must ask for it on one (`kubectl kmoot model add`); the crews name the model, never the server. `homelab-pilot-crew` and `kubemoot-fitness-crew` ship no Model objects: they select chat models from the cluster's model catalog (the Model objects in the operator namespace plus the models each ModelServer reports). `homelab-pilot-crew` needs at least one chat model with tool-calling there, and the fitness judge at least one with reasoning.
 - For `homelab-pilot-crew`: a Kubemoot installation with its vector store configured (PostgreSQL with pgvector, set in the operator chart's `vectorStore` values). The operator gives each crew namespace its own schema and credentials; the crew charts name no database.
 - For `oguide-crew`: an O'Reilly subscription and a Secret with your own O'Reilly key in the crew namespace; see [Add your O'Reilly key](./oguide-crew/README.md#add-your-oreilly-key).
 
@@ -113,7 +113,7 @@ Each crew chart is independently versioned. CI runs per crew:
 
 - **[Kubemoot operator](https://github.com/kubemoot/kubemoot)** reconciles the Crew resource and its child resources.
 - **CrewForge**, the Kubemoot VS Code extension, lists crews in a cluster and opens a chat with them from the editor.
-- **kmctl**, the Kubemoot CLI, runs fitness scenarios against a crew (`kmctl fitness run`).
+- **kmoot**, the Kubemoot CLI (a kubectl plugin), runs fitness scenarios against a crew (`kubectl kmoot fitness run`).
 - **Homelab Pilot**, the maintainer's homelab web app, talks to the reference crew through the crew's discussion gateway.
 
 ## Community and contributing

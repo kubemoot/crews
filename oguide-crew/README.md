@@ -71,7 +71,7 @@ kubectl get mcpserver oreilly-mcp -n crew-oguide \
 It prints the condition's status and reason. `True` means the key was read and the server is registered with the gateway. The reason `SecretNotFound` means no Secret by that name is in the crew namespace (with replication, check the annotation); `KeyMissing` means the Secret has neither a `bearer-token` nor an `api-key` key; `InvalidHeader` means `oreilly.auth.header` is not a valid header name or the key spans several lines. A key that O'Reilly rejects shows as failed searches. Then ask a first question:
 
 ```bash
-kmctl conversation ask oguide "What has Neal Ford published recently on O'Reilly?" -n crew-oguide
+kubectl kmoot conversation ask oguide "What has Neal Ford published recently on O'Reilly?" -n crew-oguide
 ```
 
 A working key gives an answer that lists items with `learning.oreilly.com` links; an answer that says the catalog could not be searched points to the key.
@@ -99,7 +99,7 @@ With it on:
 - The agents reach O'Reilly through the search server as before. The server's MCPServer sets `callerCredential.relayContext`, so the gateway passes the asker's `conversationId` and `principalId` in the call's `_meta`, and the search server passes the same two keys back on its gateway calls. The five `find_*` searches and the Expert tools therefore run as the asking person too. Nothing else from `_meta` is passed on, and a model cannot set them (they are not tool arguments).
 - The Expert tools are offered whatever `oreilly.expert.enabled` says, and the Expert fitness scenarios deploy.
 
-**No shared-key server in per-person mode** (`perPerson.keepShared`, default `false`). The chart registers only `oreilly-person-mcp`. Fitness runs and `kmctl` have no O'Reilly sign-in and get "connect your O'Reilly account"; run the O'guide fitness suites with `perPerson` off. The search server then declares no smoke input, because no person is asking.
+**No shared-key server in per-person mode** (`perPerson.keepShared`, default `false`). The chart registers only `oreilly-person-mcp`. Fitness runs and `kubectl kmoot` have no O'Reilly sign-in and get "connect your O'Reilly account"; run the O'guide fitness suites with `perPerson` off. The search server then declares no smoke input, because no person is asking.
 
 **`perPerson.keepShared` stays `false` by default**, the secure choice: with per-person access on, no shared-key server is registered at all. **A per-person call never falls back to the shared key**, with `keepShared` on or off.
 
@@ -365,7 +365,7 @@ Neither engine holds a key. The server process has no credential variable, Secre
 | `localDateTime` | the requester's local date and time, ISO 8601 without an offset, for example `2026-10-24T09:15:00` | its date part |
 | `timeZone` | an IANA zone name, for example `America/Los_Angeles` | the date now in that zone |
 
-Kubemoot sends all three on every tool call when the client (the dashboard, `kmctl conversation ask`, or an API caller) sent the person's time zone and local time; the gateway forwards them unchanged. `requestDate` wins over `localDateTime`, which wins over `timeZone`, which wins over the default zone (`oreilly.defaultTimeZone`, default `UTC`). A value that is missing or malformed is ignored. The date is never a tool argument, so the model cannot set it. Every result names the date and where it came from (`today` and `dateSource`). The date matters here, not the time of day: a request at 23:30 in `America/Los_Angeles` is still that date although UTC has rolled over.
+Kubemoot sends all three on every tool call when the client (the dashboard, `kubectl kmoot conversation ask`, or an API caller) sent the person's time zone and local time; the gateway forwards them unchanged. `requestDate` wins over `localDateTime`, which wins over `timeZone`, which wins over the default zone (`oreilly.defaultTimeZone`, default `UTC`). A value that is missing or malformed is ignored. The date is never a tool argument, so the model cannot set it. Every result names the date and where it came from (`today` and `dateSource`). The date matters here, not the time of day: a request at 23:30 in `America/Los_Angeles` is still that date although UTC has rolled over.
 
 The chart ships no Model objects. The coordinator and the curator declare `reasoning` and lean to the largest chat model in the cluster's model catalog; the search agents declare `tool-calling` and land on a medium one. One chat model with tool-calling is enough to run it.
 
