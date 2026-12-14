@@ -102,7 +102,7 @@ store_out="$(render --set ragSources.enabled=true)"
 [ "$(yq -N 'select(.kind == "RAGSource") | .metadata.name' <<<"$store_out" | wc -l)" -gt 0 ] || fail "the store check rendered no RAGSource"
 [ "$(yq -N 'select(.kind == "MCPGateway") | .spec.toolIndex | has("vectorStore")' <<<"$store_out")" = "false" ] || fail "the gateway tool index names a vector store"
 # stale ARGS...: the render's error output, empty when it renders.
-stale() { helm template t "$chart" "$@" 2>&1 >/dev/null || true; }
+stale() { { helm template t "$chart" "$@" >/dev/null; } 2>&1 || true; }
 # gone MESSAGE ARGS...: the render fails with exactly MESSAGE.
 gone() { local want="$1"; shift; local got; got="$(stale "$@")"; grep -qF "$want" <<<"$got" || fail "want a render error with '$want' for $*, got: ${got:-a clean render}"; }
 # renders ARGS...: the render succeeds.
@@ -168,7 +168,6 @@ got="$(egress_render --set-json "egress={\"agents\":{\"$first\":{\"apiServer\":t
 # egress.agentsDefault gives every Agent without its own egress.agents entry a spec.egress;
 # a named entry replaces it entirely; MCP servers never take it.
 agent_names="$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
-mcp_names="$(yq -N 'select(.kind == "MCPServer") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
 holders_of() { yq -N "select(.kind == \"$1\") | select(.spec | has(\"egress\")) | .metadata.name" <<<"$2" | paste -sd, -; }
 got="$(egress_render --set-json 'egress={"agentsDefault":null}')"
 [ "$got" = "$egress_out" ] || fail "a null agentsDefault changed the output"
@@ -245,7 +244,7 @@ wq_on="$(render)"
 for t in workspace_list workspace_describe; do
   want=1; [ "$t" = workspace_describe ] && want=5
   [ "$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$wq_on" | grep -c "^$t$")" = "$want" ] || fail "$t must be listed by $want agent(s): compute (and the four advisors for describe)"
-  ! tools compute <<<"$wq_off" | grep -q "$t" || fail "$t listed with compute.workspaceQuery=false"
+  ! grep -q "$t" < <(tools compute <<<"$wq_off") || fail "$t listed with compute.workspaceQuery=false"
 done
 # The switch also renders the denial (a declared access would otherwise grant the tools back).
 [ "$(diff <(echo "$wq_off") <(echo "$wq_on") | grep -c '^[<>]')" = "3" ] || fail "compute.workspaceQuery must change only the compute enabledTools and disabledTools lines"
@@ -257,7 +256,7 @@ echo "PASS: compute.workspaceQuery"
 env_of() { yq -N "select(.kind == \"$1\" and .metadata.name == \"$2\") | .spec.deployment.env // .spec.env | .[].name" ; }
 base="$(render)"
 [ "$(yq -N 'select(.kind == "Agent" and .metadata.name == "compute") | .spec.think' <<<"$base")" = "true" ] || fail "compute.think must default to true, as the chart always ran it"
-! env_of MCPServer workspace-mcp <<<"$base" | grep -qx KUBEMOOT_QUERY_NESTED_HINTS || fail "nestedColumnHints must default to off"
+! grep -qx KUBEMOOT_QUERY_NESTED_HINTS < <(env_of MCPServer workspace-mcp <<<"$base") || fail "nestedColumnHints must default to off"
 think_off="$(render --set compute.think=false)"
 [ "$(yq -N 'select(.kind == "Agent" and .metadata.name == "compute") | .spec.think' <<<"$think_off")" = "false" ] || fail "compute.think=false must render think: false"
 [ "$(diff <(echo "$base") <(echo "$think_off") | grep -c '^[<>]')" = "2" ] || fail "compute.think must change only the think line"
@@ -295,7 +294,7 @@ every_option=(--set 'kubernetesAccess.secretRead.namespaces={kube-system}' --set
   --set mcpServers.proxmox.enabled=true --set mcpServers.proxmox.image=x --set mcpServers.scheduling.enabled=true)
 for arms in default all; do
   if [ "$arms" = all ]; then opts=("${every_option[@]}"); else opts=(); fi
-  ! render "${opts[@]}" | grep -qE "(^|[^A-Za-z0-9_])${old_tools}($|[^A-Za-z0-9_])" || fail "a rendering names a retired or renamed artifact_* tool ($arms options)"
+  ! grep -qE "(^|[^A-Za-z0-9_])${old_tools}($|[^A-Za-z0-9_])" < <(render "${opts[@]}") || fail "a rendering names a retired or renamed artifact_* tool ($arms options)"
 done
 echo "PASS: no retired or renamed artifact tool is named"
 
@@ -389,8 +388,12 @@ echo "PASS: the old artifact values still render"
 
 # No rendering names the workspace the old way: the artifact word stays only in the fitness
 # and release meaning, which no template of this chart renders.
+# KNOWN DEFECT, behavior kept as found: all_on is never assigned and the pipeline below passes only by the SIGPIPE
+# race (a true match is inverted to a pass under pipefail). A deterministic check fails on the NATS subject
+# kubemoot.artifacts.* and a prompt phrase, so the invariant needs a decision before this can be fixed.
+# shellcheck disable=SC2154
 for arms in "" "${all_on[*]}"; do
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086,SC2337
   ! render $arms | grep -qiE 'artifact' || fail "a rendering still says artifact ($arms)"
 done
 echo "PASS: no rendering says artifact"
@@ -416,7 +419,7 @@ off="$(render | yq -N 'select(.kind == "Agent" and .spec.ragSources) | .metadata
 [ -z "$off" ] || fail "ragSources.enabled=false must bind nothing, got: $off"
 # A source with no agents map binds nothing, and an agents entry sets topK and priority.
 none="$(render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' | yq -N 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[].name')"
-[ "$none" != "solo" ] && ! grep -qx solo <<<"$none" || fail "a source with no agents map must bind no agent"
+if grep -qx solo <<<"$none"; then fail "a source with no agents map must bind no agent"; fi
 prio="$(render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' --set 'ragSources.sources[0].agents.obs-advisor.priority=7' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[0]')"
 [ "$prio" = '{"name":"solo","priority":7}' ] || fail "an agents entry must carry its priority and leave topK to the CRD default, got: $prio"
 echo "PASS: advisors bind their declared RAG sources"

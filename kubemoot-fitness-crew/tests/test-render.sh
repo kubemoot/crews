@@ -91,14 +91,14 @@ stale=(--set crew.discussion.access.allowAnonymous=true --set 'network.allowedIn
 [ "$(crew_spec "${stale[@]}" | yq -p=json '[(.discussion.access, .discussion.identity, .connectedAccounts, .network) | select(. != null)] | length')" = "0" ] \
   || fail "an old access or network value renders a refused Crew field"
 [ -z "$(render "${stale[@]}" | yq -N 'select(.kind == "Moot") | .metadata.name')" ] || fail "the chart renders a Moot"
-! render "${stale[@]}" | grep -qE 'tokenReview|allowAnonymous|allowedIngress' || fail "an access or network rule renders"
+! grep -qE 'tokenReview|allowAnonymous|allowedIngress' < <(render "${stale[@]}") || fail "an access or network rule renders"
 [ "$(yq '.crew.discussion.access' "$chart/values.yaml")|$(yq '.network' "$chart/values.yaml")" = "null|null" ] || fail "values.yaml still holds access or network"
 echo "PASS: no refused Crew field and no Moot"
 
 # The install notes tell the installer to apply the Moot. NOTES.txt is copied out of templates/ and
 # run through tpl in a ConfigMap that helm template keeps (helm install --dry-run needs a cluster).
 probe="$(mktemp -d)"
-cp -r "$chart/." "$probe/"
+cp -R "$chart/." "$probe/"
 cp "$chart/templates/NOTES.txt" "$probe/notes-src.txt"
 printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
   '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
@@ -155,7 +155,6 @@ got="$(egress_render --set-json "egress={\"agents\":{\"$first\":{\"apiServer\":t
 # egress.agentsDefault gives every Agent without its own egress.agents entry a spec.egress;
 # a named entry replaces it entirely; MCP servers never take it.
 agent_names="$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
-mcp_names="$(yq -N 'select(.kind == "MCPServer") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
 holders_of() { yq -N "select(.kind == \"$1\") | select(.spec | has(\"egress\")) | .metadata.name" <<<"$2" | paste -sd, -; }
 got="$(egress_render --set-json 'egress={"agentsDefault":null}')"
 [ "$got" = "$egress_out" ] || fail "a null agentsDefault changed the output"
@@ -188,7 +187,7 @@ echo "PASS: judge prompt names evidenceTrimmed and its markers"
 
 # No agent or prompt names a retired or renamed workspace tool (the artifact_* read tools), and no
 # agent declares workspace access: the judge reads no discussion workspace.
-! render | grep -qE '(^|[^A-Za-z0-9_])artifact_(head|tail|grep|count|rows|select|jq)($|[^A-Za-z0-9_])' || fail "the chart names a retired or renamed artifact_* tool"
+! grep -qE '(^|[^A-Za-z0-9_])artifact_(head|tail|grep|count|rows|select|jq)($|[^A-Za-z0-9_])' < <(render) || fail "the chart names a retired or renamed artifact_* tool"
 [ "$(render | grep -c 'workspace:' || true)" = "0" ] || fail "the chart declares workspace access"
 echo "PASS: no retired artifact tool and no workspace access"
 

@@ -55,7 +55,7 @@ done
 plant() {
   local probe rc
   probe="$(mktemp -d)"
-  cp -r "$root/coach-crew/." "$probe/"
+  cp -R "$root/coach-crew/." "$probe/"
   "$@" "$probe"
   rc="$(verdict "$coach_roles" "$probe")"
   rm -rf "$probe"

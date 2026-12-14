@@ -67,7 +67,7 @@ fi
 
 if sync check >/dev/null; then pass "check passes on fresh copies"; else fail "check passes on fresh copies"; fi
 
-if head -1 "$work/component/brand.lock" | grep -q "a comment that refresh keeps"; then
+if grep -q "a comment that refresh keeps" < <(head -1 "$work/component/brand.lock"); then
   pass "refresh keeps the lock's comments"
 else
   fail "refresh keeps the lock's comments"

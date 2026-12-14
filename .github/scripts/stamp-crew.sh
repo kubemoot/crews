@@ -69,7 +69,7 @@ own_digest_ref() {
 stamp_own_images() {
   local values="$1" name ref stamped_own=""
   for name in ${CREW_OWN_IMAGES:-oguide-search}; do
-    rl_image_placeholders "${values}" | grep -qxF -- "${name}" || continue
+    grep -qxF -- "${name}" < <(rl_image_placeholders "${values}") || continue
     ref="$(own_digest_ref "${name}")" || exit 1
     sed -E -i "s#${RL_IMAGE_BEFORE}${name}:0\.0\.0${RL_IMAGE_AFTER}#\1${ref}\2#g" "${values}"
     echo "Stamped ${values}: ${ref}" >&2

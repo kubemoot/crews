@@ -18,7 +18,7 @@ domains_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | 
 # The agents of a role (spec.discussRole), one per line.
 agents_of() { yq -N "select(.kind == \"Agent\" and .spec.discussRole == \"$1\") | .metadata.name" <<<"$out" | sort; }
 # 1 when the two agents share a domain.
-shares() { if comm -12 <(tr ',' '\n' <<<"$(domains_of "$1")") <(tr ',' '\n' <<<"$(domains_of "$2")") | grep -q .; then echo yes; else echo no; fi; }
+shares() { if grep -q . < <(comm -12 <(tr ',' '\n' <<<"$(domains_of "$1")") <(tr ',' '\n' <<<"$(domains_of "$2")")); then echo yes; else echo no; fi; }
 count() { grep -c . || true; }
 
 # The crew's shape, so an agent added without a decision here fails this test.
@@ -32,9 +32,9 @@ check "coordinators in the all-on rendering" 1 "$(agents_of coordinator | count)
 # review) may.
 undeclared="$(for a in $(agents_of tooler) $(agents_of analyst); do if [ -z "$(domains_of "$a")" ]; then echo "$a"; fi; done | sort | paste -sd' ' -)"
 check "only compute and scheduler-advisor declare no domain" "compute scheduler-advisor" "$undeclared"
-check "compute is an analyst that declares work: calculate" yes "$(yq -N 'select(.kind == "Agent" and .metadata.name == "compute") | .spec.work' <<<"$out" | grep -qx calculate && echo yes || echo no)"
-check "compute is an analyst, so it reviews as a generalist" yes "$(agents_of analyst | grep -qx compute && echo yes || echo no)"
-check "scheduler-advisor is a tooler, so it never reviews" yes "$(agents_of tooler | grep -qx scheduler-advisor && echo yes || echo no)"
+check "compute is an analyst that declares work: calculate" yes "$(grep -qx calculate < <(yq -N 'select(.kind == "Agent" and .metadata.name == "compute") | .spec.work' <<<"$out") && echo yes || echo no)"
+check "compute is an analyst, so it reviews as a generalist" yes "$(grep -qx compute < <(agents_of analyst) && echo yes || echo no)"
+check "scheduler-advisor is a tooler, so it never reviews" yes "$(grep -qx scheduler-advisor < <(agents_of tooler) && echo yes || echo no)"
 
 # Which analysts each tooler's data reaches. An analyst with a domain of its own is convened only
 # when a domain matches; the expected reach is written out per tooler family.

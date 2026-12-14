@@ -244,7 +244,7 @@ notes_for() {
   local probe
   probe="$(mktemp -d)"
   trap 'rm -rf "$probe"' RETURN
-  cp -r "$chart/." "$probe/"
+  cp -R "$chart/." "$probe/"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ include "oguide-crew.workspaceDeprecations" . | toJson }}' >"$probe/templates/notes-probe.yaml"
   helm template t "$probe" "$@" | yq -N 'select(.metadata.name == "notes-probe") | .data.notes'
@@ -279,7 +279,7 @@ lint_rc() { local rc=0; bash "$lint" "$chart" "$chart/tests/server-tools.yaml" "
 check "no prompt names a tool or defers: default values" 0 "$(lint_rc)"
 check "no prompt names a tool or defers: expert and sandbox on" 0 "$(lint_rc --set oreilly.expert.enabled=true --set mcpServers.codeSandbox.enabled=true)"
 probe="$(mktemp -d)"
-cp -r "$chart/." "$probe/"
+cp -R "$chart/." "$probe/"
 printf '%s\n' 'apiVersion: kubemoot.ai/v1alpha1' 'kind: PromptModule' 'metadata:' '  name: planted' 'spec:' '  order: 99' '  content: |' '    WHEN the question names an author THEN call find_by_author' >"$probe/templates/planted.yaml"
 planted_rc=0
 bash "$lint" "$probe" "$chart/tests/server-tools.yaml" >/dev/null 2>&1 || planted_rc=$?
@@ -503,7 +503,6 @@ got="$(egress_render --set-json "egress={\"agents\":{\"$first\":{\"apiServer\":t
 # egress.agentsDefault gives every Agent without its own egress.agents entry a spec.egress;
 # a named entry replaces it entirely; MCP servers never take it.
 agent_names="$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
-mcp_names="$(yq -N 'select(.kind == "MCPServer") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
 holders_of() { yq -N "select(.kind == \"$1\") | select(.spec | has(\"egress\")) | .metadata.name" <<<"$2" | paste -sd, -; }
 got="$(egress_render --set-json 'egress={"agentsDefault":null}')"
 [ "$got" = "$egress_out" ] || egress_fail "a null agentsDefault changed the output"
@@ -585,7 +584,7 @@ crewspec() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | .spec"; }
 full_notes() {
   local probe
   probe="$(mktemp -d)"
-  cp -r "${chart}/." "$probe/"
+  cp -R "${chart}/." "$probe/"
   cp "${chart}/templates/NOTES.txt" "$probe/notes-src.txt"
   printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-probe' 'data:' \
     '  notes: {{ tpl (.Files.Get "notes-src.txt") . | toJson }}' >"$probe/templates/notes-probe.yaml"
@@ -731,19 +730,24 @@ check "perPerson on, keepShared true: the search server keeps its smoke input" 1
   "$(search '.spec.smokeInputs | length' <<<"$person_both")"
 check "perPerson on: the chart lints" 0 "$(helm lint "$chart" --set perPerson.enabled=true >/dev/null 2>&1; echo $?)"
 check "perPerson on, keepShared true: the chart lints" 0 "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.keepShared=true >/dev/null 2>&1; echo $?)"
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README documents each person's own access and its values" "1|1|1" \
   "$(grep -c '^## Each person.s own O.Reilly access' "${chart}/README.md")|$(grep -cF '| `perPerson.enabled` | `false` |' "${chart}/README.md")|$(grep -cF '| `perPerson.keepShared` | `false` |' "${chart}/README.md")"
 
 # The README documents the values and the Expert option.
 readme_row() { grep -cF -- "$1" "${chart}/README.md" || true; }
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README row for oreilly.endpoint shows the Search MCP default" 1 \
   "$(grep -cF '| `oreilly.endpoint` | `https://api.oreilly.com/api/search/v1/mcp` |' "${chart}/README.md" || true)"
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README row for oreilly.expert.enabled says it is off" 1 "$(grep -cF '| `oreilly.expert.enabled` | `false` |' "${chart}/README.md" || true)"
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README row for oreilly.expert.endpoint shows the Expert MCP" 1 \
   "$(grep -cF '| `oreilly.expert.endpoint` | `https://api.oreilly.com/api/expert/v1/mcp` |' "${chart}/README.md" || true)"
 check "the README names the entitlement and the 403 behavior" "1|1" \
   "$(readme_row 'Expert MCP entitlement' | awk '{print ($1 >= 1) ? 1 : 0}')|$(readme_row 'does not include Expert Intelligence')"
 check "the README no longer names the unlisted content-discovery endpoint" 0 "$(readme_row 'content-discovery')"
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README says the three expert scenarios are in fitness/expert" "$(find "${chart}/fitness/expert" -name '*.adl' | wc -l | tr -d ' ')" \
   "$(grep -cF 'three more are in `fitness/expert/`' "${chart}/README.md" | awk '{print ($1 == 1) ? 3 : 0}')"
 
@@ -765,6 +769,7 @@ check "connectedAccount without perPerson fails the render" 1 \
   "$(render_err --set perPerson.connectedAccount.enabled=true | grep -c 'needs perPerson.enabled' || true)"
 check "connectedAccount on: the chart lints" 0 \
   "$(helm lint "$chart" --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true >/dev/null 2>&1; echo $?)"
+# shellcheck disable=SC2016 # the backticks are literal markdown in a fixed-string grep, not command substitution
 check "the README documents connected accounts and their values" "1|1" \
   "$(grep -c '^### Connected accounts' "${chart}/README.md")|$(grep -cF '| `perPerson.connectedAccount.enabled` | `false` |' "${chart}/README.md")"
 
