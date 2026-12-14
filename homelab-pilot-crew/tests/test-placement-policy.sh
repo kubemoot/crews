@@ -388,13 +388,15 @@ echo "PASS: the old artifact values still render"
 
 # No rendering names the workspace the old way: the artifact word stays only in the fitness
 # and release meaning, which no template of this chart renders.
-# KNOWN DEFECT, behavior kept as found: all_on is never assigned and the pipeline below passes only by the SIGPIPE
-# race (a true match is inverted to a pass under pipefail). A deterministic check fails on the NATS subject
-# kubemoot.artifacts.* and a prompt phrase, so the invariant needs a decision before this can be fixed.
-# shellcheck disable=SC2154
-for arms in "" "${all_on[*]}"; do
-  # shellcheck disable=SC2086,SC2337
-  ! render $arms | grep -qiE 'artifact' || fail "a rendering still says artifact ($arms)"
+# The two allowed mentions are dropped by yq, not by a broad grep -v: the fitness reference ConfigMap
+# (grading text) and the WORKSPACE_SUBJECT value (kubemoot.artifacts.<ns>.<crew>.> is the bus contract).
+without_allowed() {
+  yq -N 'select(.kind != "ConfigMap" or .metadata.name != "homelab-pilot-fitness")
+    | del(.. | select(tag == "!!map" and .name == "WORKSPACE_SUBJECT") | .value)' <<<"$1"
+}
+for arms in "" "${every_option[*]}"; do
+  # shellcheck disable=SC2086
+  ! grep -qi artifact <<<"$(without_allowed "$(render $arms)")" || fail "a rendering still says artifact (${arms:-default options})"
 done
 echo "PASS: no rendering says artifact"
 
