@@ -162,7 +162,7 @@ The chart ships no Model objects and names no model server for its chat models. 
 
 One chat model with tool-calling is enough to run the crew: every phase falls back to it. The policy's status condition `CatalogMode` reports `Cluster` once the crew selects from the catalog. After an upgrade from a release that shipped Models, the upgrade removes them; if `CatalogMode` still reads `CrewLocal`, Models remain in the crew namespace and the crew uses only those. See the Kubemoot scheduler documentation, sections "Quality bias", "Selecting from the model catalog", and "Preferring the faster model".
 
-The embedding model names its model and vector size (`embeddingModel.modelId`, `embeddingModel.dimensions`) and no server. Stored vectors match only the model that made them, so the crew pins the model; the cluster supplies a ModelServer that has it, and the operator binds the EmbeddingModel to one (`status.boundServer`, condition `Bound`). Moving the embeddings to another server is a change to the cluster, never to the crew. If no server has the model the `Bound` condition says `NoServer` and names the model; the cluster owner pulls it onto an Ollama server or adds a Model for it (`kmctl model add`). Set `embeddingModel.serverRef` only to pin the model to one ModelServer. The gateway tool index names that EmbeddingModel resource in `mcpGateway.toolIndex.embeddingModelRef` (default: `embeddingModel.name`) and reads its server from it; `mcpGateway.toolIndex.embeddingModel.endpoint` is an optional override.
+The embedding model names its model and vector size (`embeddingModel.modelId`, `embeddingModel.dimensions`) and no server. Stored vectors match only the model that made them, so the crew pins the model; the cluster supplies a ModelServer that has it, and the operator binds the EmbeddingModel to one (`status.boundServer`, condition `Bound`). Moving the embeddings to another server is a change to the cluster, never to the crew. If no server has the model the `Bound` condition says `NoServer` and names the model; the cluster owner pulls it onto an Ollama server or adds a Model for it (`kubectl kmoot model add`). Set `embeddingModel.serverRef` only to pin the model to one ModelServer. The gateway tool index names that EmbeddingModel resource in `mcpGateway.toolIndex.embeddingModelRef` (default: `embeddingModel.name`) and reads its server from it; `mcpGateway.toolIndex.embeddingModel.endpoint` is an optional override.
 
 ## Layout
 
@@ -249,7 +249,7 @@ The chart deploys the scenarios with the crew as one ConfigMap, `homelab-pilot-f
 
 An opt-in tier, `fitness-peer-errors/`, holds seven scenarios built to make one agent mislead the others (a planted wrong fact, conflicting sources, an oversized result, a plausible wrong answer, arithmetic), so a measurement of the crew's checking has something to catch. It is off by default: `--set fitness.peerErrors.enabled=true` renders its scenarios as the ConfigMap `homelab-pilot-fitness-peer-errors` and the deliberately wrong test fixtures (`peer-errors-fixture-*`) they read. The standard and full tiers never include it. See [fitness-peer-errors/README.md](fitness-peer-errors/README.md).
 
-Run a scenario with `kmctl fitness run`, or apply a `CrewFitness` resource with `kubectl`. To run all of them as one `CrewFitnessSuite`, assemble it with [`scripts/build-suite.py`](../scripts/build-suite.py):
+Run a scenario with `kubectl kmoot fitness run`, or apply a `CrewFitness` resource with `kubectl`. To run all of them as one `CrewFitnessSuite`, assemble it with [`scripts/build-suite.py`](../scripts/build-suite.py):
 
 ```bash
 python3 scripts/build-suite.py homelab-pilot-crew/fitness \
@@ -262,7 +262,7 @@ To run only the node-health grounding scenario (before and after a Kubemoot rele
 mkdir -p /tmp/one && cp homelab-pilot-crew/fitness/k8s-nodes-health-grounded.adl /tmp/one/
 python3 scripts/build-suite.py /tmp/one --namespace crew-homelab-pilot --crew-ref homelab-pilot \
   --name nodes-grounded --iterations 10 > /tmp/nodes-grounded.yaml
-kubectl apply -f /tmp/nodes-grounded.yaml && kmctl fitness run nodes-grounded -n crew-homelab-pilot
+kubectl apply -f /tmp/nodes-grounded.yaml && kubectl kmoot fitness run nodes-grounded -n crew-homelab-pilot
 ```
 
 The inline guards fail an iteration that names `crew-node` or counts `15 nodes`; the deferred judge fails any node name the cluster does not have and any count other than the live one. Compare the fail rate of the two runs, and read the failing iterations' syntheses, not only the score.

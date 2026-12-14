@@ -10,7 +10,7 @@ Apply a Moot to the namespace (the manifest is in the README, "The Moot for this
     door:
       access: {tokenReview: true, allowAnonymous: false}
 
-Then ask it through the door: kmctl ask {{ .Values.crew.name }} "What is the capital of Australia?"
+Then ask it through the door: kubectl kmoot conversation ask {{ .Values.crew.name }} "What is the capital of Australia?"
 
 The crew names no model: it runs on whatever chat model the cluster's catalog holds, a small CPU model
 included, and answers better on a larger one.
