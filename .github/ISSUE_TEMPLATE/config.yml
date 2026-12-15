@@ -10,8 +10,8 @@ contact_links:
     url: "https://github.com/kubemoot/kubemoot/issues/new/choose"
     about: The operator, agent runtime, dashboard, MCP bridge and gateway, crew liaison, fitness runner, and the quickstart.
   - name: Report a kmoot plugin bug
-    url: "https://github.com/kubemoot/kmctl/issues/new/choose"
-    about: "A `kubectl kmoot` command misbehaves? File it in kubemoot/kmctl."
+    url: "https://github.com/kubemoot/kmoot/issues/new/choose"
+    about: "A `kubectl kmoot` command misbehaves? File it in kubemoot/kmoot."
   - name: Report a CrewForge bug
     url: "https://github.com/kubemoot/vscode-crewforge/issues/new/choose"
     about: "The CrewForge VS Code extension misbehaves? File it in kubemoot/vscode-crewforge."
