@@ -106,5 +106,25 @@ check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=
 notes="$(<"$chart/templates/NOTES.txt")"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
 
+# The request_help specialist: absent by default, one tooling agent with two tools when recruitment is on.
+on="$(render --set recruitment.enabled=true)"
+agent_on() { yq -N -o=json -I=0 "select(.kind == \"Agent\" and .metadata.name == \"help-requester\") | $1" <<<"$on"; }
+check "recruitment is off by default" "" "$(yq -N 'select(.metadata.name == "help-requester") | .kind' <<<"$out")"
+check "recruitment on adds the specialist" "chat-coordinator,explainer,help-requester,talker" "$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$on" | sort | paste -sd, -)"
+check "the specialist holds request_help and ask_crew" '["request_help","ask_crew"]' "$(agent_on '.spec.enabledTools')"
+check "no other agent lists a tool" "help-requester" "$(yq -N 'select(.kind == "Agent") | select(.spec | has("enabledTools")) | .metadata.name' <<<"$on")"
+check "the specialist declares tool-calling" '["tool-calling"]' "$(agent_on '.spec.capabilities')"
+check "the liaison server projects the peers token" '"kubemoot-peers/recursive-dogfooding"' "$(yq -N -o=json -I=0 'select(.kind == "MCPServer") | .spec.registry.projectedToken.audience' <<<"$on")"
+check "the liaison server holds no Secret" "" "$(yq -N 'select(.kind == "MCPServer") | .spec.registry.authSecretRef' <<<"$on" | grep -v '^null$' || true)"
+rprompt="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "request-help-system") | .spec.content' <<<"$on")"
+check "the specialist prompt is ADL" "DEFINE DOMAIN" "$(sed -n 1p <<<"$rprompt" | cut -c1-13)"
+check "the specialist prompt has a DESCRIPTION" "1" "$(grep -c '^DESCRIPTION ' <<<"$rprompt")"
+check "the specialist prompt has no WHEN or THEN rule" "0" "$(grep -cE '^(WHEN|THEN) ' <<<"$rprompt" || true)"
+check "the specialist prompt names no tool" "0" "$(grep -cE 'request_help|ask_crew' <<<"$rprompt" || true)"
+check "the specialist weighs the shared cost of another agent" "1" "$(grep -c 'only when its answer would change the outcome' <<<"$rprompt")"
+check "the specialist says help refused is said plainly" "1" "$(grep -c 'refused or fails is said plainly' <<<"$rprompt")"
+shipped="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$on")"
+check "the specialist's promptRefs are shipped" "" "$(for r in $(agent_on '.spec.promptRefs[]' | tr -d '"'); do grep -qx "$r" <<<"$shipped" || echo "$r"; done)"
+
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi

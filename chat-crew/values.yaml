@@ -26,3 +26,28 @@ egress:
   # agentsDefault: {}
   mcpServers: {}
   agents: {}
+
+# The request_help specialist. Off, the default, the crew is exactly as above and calls no tools. On,
+# the crew gains one specialist that brings in help from outside the crew (a seat that joins it, or
+# an independent sub-crew) and asks the sub-crew through the Moot's door. It needs a Kubemoot that
+# has Recruitment and a Moot in this namespace that allows peers; see the Kubemoot recruitment
+# reference. Its model must support tool-calling.
+recruitment:
+  enabled: false
+  # Where the crew liaison's /mcp endpoint is reached from this namespace.
+  liaisonEndpoint: "http://crew-liaison.kubemoot-system.svc.cluster.local/mcp"
+  # The gateway the specialist calls its two tools through.
+  gateway:
+    name: chat-gateway
+    port: 8080
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 768Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+# Pull secrets for the gateway, for a cluster that mirrors the Kubemoot images in a private registry.
+imagePullSecrets: []
