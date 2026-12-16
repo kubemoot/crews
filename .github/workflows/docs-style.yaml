@@ -4,6 +4,8 @@ name: Docs Style
 # in kubemoot/kubemoot-docs (.vale/), and are read from the commit pinned in STYLE_REF; a finding
 # at level error fails the check, and the adopted Google and Microsoft rules and the judgment
 # rules are warnings. To take newer rules, set STYLE_REF to a newer kubemoot-docs commit.
+# Only the paths named here are checked. docs-review-crew/fixtures/ holds pages copied verbatim for
+# the fitness scenarios (with their seeded passages); Vale never reads them.
 on:
   pull_request:
     paths:
