@@ -111,6 +111,7 @@ verify_release_scripts() {
     bash tests/test-model-env.sh
     bash chat-crew/tests/test-render.sh
     bash coach-crew/tests/test-render.sh
+    bash docs-review-crew/tests/test-render.sh
     bash tests/test-state-assumption.sh
     bash tests/test-claims-switch.sh
   )

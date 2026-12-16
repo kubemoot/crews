@@ -7,7 +7,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 command -v helm >/dev/null || { echo "helm is required"; exit 1; }
 
 failures=0
-for crew in oguide-crew coach-crew chat-crew kubemoot-fitness-crew homelab-pilot-crew; do
+for crew in oguide-crew coach-crew chat-crew docs-review-crew kubemoot-fitness-crew homelab-pilot-crew; do
   out="$(helm template t "$root/$crew" -n x --set ragSources.enabled=false)"
   if grep -qi 'QUARKUS_LANGCHAIN4J_OLLAMA' <<<"$out"; then
     echo "FAIL $crew renders a QUARKUS_LANGCHAIN4J_OLLAMA variable"; failures=$((failures + 1))

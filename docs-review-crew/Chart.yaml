@@ -1,0 +1,12 @@
+apiVersion: v2
+name: docs-review-crew
+description: "An advisory reviewer of documentation prose: flags passages that read as machine-generated, names what gives each away and offers a plain rewrite. No tools. Judges best on a larger model."
+type: application
+version: 0.0.0
+appVersion: 0.0.0
+home: https://github.com/kubemoot/crews
+sources:
+  - https://github.com/kubemoot/crews/tree/main/docs-review-crew
+maintainers:
+  - name: Kubemoot maintainers
+    email: moot@kubemoot.org

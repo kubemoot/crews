@@ -22,6 +22,7 @@ body:
         - kubemoot-fitness-crew
         - chat-crew
         - coach-crew
+        - docs-review-crew
         - Other
     validations:
       required: true
