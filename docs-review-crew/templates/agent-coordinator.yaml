@@ -1,0 +1,36 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: docs-review-coordinator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "docs-review-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: coordinator
+spec:{{ include "docs-review-crew.egress" (dict "root" $ "kind" "agents" "name" "docs-review-coordinator") }}
+  type: chat
+  description: "Docs review coordinator: reads the ask (a page to review or a list of items to check), hands it to the page reviewer, and writes the review from what the reviewer said"
+  discussRole: coordinator
+  work: answer
+  discussChannels:
+    - general
+  promptRefs:
+    - advisory-prompt
+    - coordinator-decision-logic
+    - synthesis-prompt
+  temperature: "0.2"
+  maxTokens: 2048
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      # The crew has no tools, so there is no gateway to start.
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      # The coordinator facilitates and writes the review; it takes no part as a specialist.
+      - name: KUBEMOOT_DISCUSS_SPECIALIST
+        value: "false"
+      # A review reads a whole page and a modest model is slow; the default timeouts are for an accelerator.
+      - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
+        value: "180"
+      - name: KUBEMOOT_MODEL_TIMEOUT
+        value: "300s"

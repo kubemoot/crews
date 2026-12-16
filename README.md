@@ -18,6 +18,7 @@ Each subdirectory is an independently versioned Helm chart for a Kubemoot agent 
 | [oguide-crew](./oguide-crew/) | O'guide finds, ranks, and links O'Reilly library material for subscribers, as catalog metadata with reader links; bring your own O'Reilly key. | `oci://ghcr.io/kubemoot/charts/oguide-crew` |
 | [chat-crew](./chat-crew/) | A basic conversation crew for general questions, explanations and follow-ups, with no tools; runs on small CPU models and improves on larger ones. | `oci://ghcr.io/kubemoot/charts/chat-crew` |
 | [coach-crew](./coach-crew/) | The coach: scouts and invents questions, runs one-variable experiments against other crews in its Moot, analyzes the results, red-teams Kubemoot, and recommends improvements to people. | `oci://ghcr.io/kubemoot/charts/coach-crew` |
+| [docs-review-crew](./docs-review-crew/) | An advisory reviewer that reads a docs page or a README and flags passages that read as machine-generated, with a plain rewrite for each, and checks a list of items the docs must cover; calls no tools and judges best on a larger model. | `oci://ghcr.io/kubemoot/charts/docs-review-crew` |
 
 The reference crew was built for the maintainer's homelab: a Talos Kubernetes cluster on Proxmox VE with two GPU nodes, each serving Ollama. The chart defaults are generic, but read [Before you install](./homelab-pilot-crew/README.md#before-you-install) in its README for what you have to supply.
 

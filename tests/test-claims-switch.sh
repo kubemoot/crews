@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render tests for the claims switch (values claims.sourced, Kubemoot's spec.claims.sourced): every
 # crew chart whose agents gather facts has it, off by default, and on only adds the Crew field and
-# the prompt lines of the agents' roles (scripts/check-claims-switch.sh). chat-crew calls no tool,
+# the prompt lines of the agents' roles (scripts/check-claims-switch.sh). chat-crew and docs-review-crew call no tool,
 # so it has no claims to point to a source and carries no switch. The check must also catch planted
 # faults, so a check that passes everything fails here. Needs helm and yq.
 # Run from anywhere: tests/test-claims-switch.sh   (exit 0 = all passed)
@@ -47,7 +47,7 @@ done
 
 # The crews whose agents gather no fact carry no switch: chat-crew calls no tool, and the fitness
 # crew's judge scores answers against references.
-for c in chat-crew kubemoot-fitness-crew; do
+for c in chat-crew docs-review-crew kubemoot-fitness-crew; do
   check "$c carries no switch value" "null" "$(helm show values "$root/$c" | yq '.claims')"
 done
 

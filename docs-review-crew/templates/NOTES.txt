@@ -1,0 +1,18 @@
+The docs review crew "{{ .Values.crew.name }}" is installed in {{ .Release.Namespace }}. It renders no Moot and no access fields: a Moot
+holds the door, and a crew is asked through its Moot's door. A namespace with no Moot gets no door for this crew.
+
+Apply a Moot to the namespace (the manifest is in the README, "The Moot for this crew"), for example:
+
+  apiVersion: kubemoot.ai/v1alpha1
+  kind: Moot
+  metadata: {name: moot, namespace: {{ .Release.Namespace }}}
+  spec:
+    door:
+      access: {tokenReview: true, allowAnonymous: false}
+
+Then ask it through the door, with the page text in the ask:
+
+  kubectl kmoot conversation ask {{ .Values.crew.name }} "Review this docs page: $(cat docs/install.md)"
+
+The crew is advisory: it reports and never edits a page or fails a build. It names no model: it runs on whatever chat model
+the cluster's catalog holds, and judges prose better on a larger one in a planned accelerator window.

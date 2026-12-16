@@ -1,0 +1,30 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: page-reviewer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "docs-review-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: specialist
+spec:{{ include "docs-review-crew.egress" (dict "root" $ "kind" "agents" "name" "page-reviewer") }}
+  type: chat
+  description: "Page reviewer: a skeptical engineer reading a documentation page for a colleague who dislikes prose that sounds machine-generated; quotes each such passage, says what a reader notices and offers a plain rewrite, or says it found nothing; also checks a list of items the docs must cover"
+  work: answer
+  discussChannels:
+    - general
+  triageSummary: "Reads a documentation page as a skeptical engineer, quotes passages that read as generated with what a reader notices and a plain rewrite; checks a list of items for presence in the pages."
+  promptRefs: [discussion-protocol, page-reviewer-system, must-cover-system]
+  temperature: "0.3"
+  maxTokens: 2048
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      - name: KUBEMOOT_DISCUSS_SPECIALIST
+        value: "true"
+      # A review reads a whole page and a modest model is slow; the default timeouts are for an accelerator.
+      # They are a safety net: the review settles when the reviewer answers.
+      - name: KUBEMOOT_MODEL_TIMEOUT
+        value: "300s"
