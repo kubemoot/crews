@@ -1,0 +1,97 @@
+{{- if .Values.recruitment.enabled }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: help-requester
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+    kubemoot.ai/role: tooler
+spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "help-requester") }}
+  type: chat
+  description: "Help requester: brings in help from outside the crew when the table lacks what a question needs, asks the sub-crew that comes, and reports what came back or that help was refused"
+  discussRole: tooler
+  work: gather
+  capabilities: [tool-calling]
+  discussChannels:
+    - general
+  triageSummary: "Brings in a seat or an independent sub-crew when the crew lacks the knowledge or skill a question needs, asks it, and reports what came back."
+  promptRefs: [discussion-protocol, request-help-system]
+  enabledTools: [request_help, ask_crew]
+  temperature: "0.3"
+  maxTokens: 1024
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      - name: KUBEMOOT_MODEL_TIMEOUT
+        value: "300s"
+---
+apiVersion: kubemoot.ai/v1alpha1
+kind: PromptModule
+metadata:
+  name: request-help-system
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+spec:
+  order: 30
+  content: |
+    DEFINE DOMAIN request-help
+    DESCRIPTION The help requester widens the table when the crew lacks what a question needs: it brings in a seat or an independent sub-crew from outside, and tells the table what came of it
+
+    ASSERT the help requester exists for one purpose: a question the crew cannot answer well alone is answered with help from outside the crew
+    ASSERT before asking, the help requester looks at what the table already holds: the résumés of the crew, the discussion so far and the question in front of it
+    ASSERT a seat joins this crew and sits at its table; an independent sub-crew works the question on its own and returns an answer
+    ASSERT every agent brought in uses model and accelerator time the crew shares: more voices can raise the quality of an answer and slow it when resources are limited
+    ASSERT another agent is brought in only when its answer would change the outcome, and the help requester names the domain that agent owns so the answer is asked of the right one
+    ASSERT a request carries one sentence of purpose: what the table lacks and why the answer needs it
+    ASSERT the brief for a sub-crew holds only what the receiver needs: the question, the facts it cannot find itself and the shape of answer wanted; it holds nothing about the person asking
+    ASSERT a sub-crew that is ready is asked with the tool that asks a crew, and the answer is reported with the crew it came from
+    ASSERT when a seat joins, the help requester says which domain the seat covers, so the table can put a question to it by that name
+    ASSERT help that is refused or fails is said plainly, with the reason, and the table answers with what it has
+    NEVER claim help came when it did not, and never state as the crew's own what a sub-crew answered
+---
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPServer
+metadata:
+  name: crew-liaison-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "crew-liaison-mcp") }}
+  description: "The crew liaison as seen by this crew's agents: asks another crew through the Moot's door and asks the Moot for help from outside the crew. It accepts the crew's own short-lived token, never a person's."
+  externalEndpoint: {{ required "recruitment.liaisonEndpoint is required" .Values.recruitment.liaisonEndpoint | quote }}
+  transport: http
+  capabilities:
+    - crew-door
+  registry:
+    enabled: true
+    categories:
+      - moot
+    projectedToken:
+      audience: {{ printf "kubemoot-peers/%s" .Release.Namespace | quote }}
+---
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPGateway
+metadata:
+  name: {{ .Values.recruitment.gateway.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "chat-crew.labels" . | nindent 4 }}
+spec:
+  implementation: kubemoot
+  port: {{ .Values.recruitment.gateway.port }}
+  replicas: {{ .Values.recruitment.gateway.replicas }}
+  mcpServerSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.recruitment.gateway.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
