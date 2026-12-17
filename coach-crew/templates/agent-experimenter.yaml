@@ -18,7 +18,7 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "exper
     - coaching
     - general
   triageSummary: "Runs a question, and variants of it that differ in exactly one thing, against a crew through the Moot's door, repeated, and records each run and its counts."
-  promptRefs: [discussion-protocol, experimenter-system]
+  promptRefs: [coach-crew, experimenter]
   enabledTools: [list_crews, ask, get_answer{{ if .Values.mcpServers.codeSandbox.enabled }}, execute_code, validate_code{{ end }}]
   maxTokens: 4096
   think: false

@@ -18,7 +18,7 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "scout
     - coaching
     - general
   triageSummary: "Finds and invents questions and requests for the crews of the Moot, from what the crews are for and from its own invention, and picks the ones worth asking."
-  promptRefs: [discussion-protocol, scout-system]
+  promptRefs: [coach-crew, scout]
   enabledTools: [list_crews]
   maxTokens: 4096
   think: false

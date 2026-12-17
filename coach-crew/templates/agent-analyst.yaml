@@ -18,7 +18,7 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "analy
     - coaching
     - general
   triageSummary: "Reads the discussion traces and scores of the runs, clusters failures into hypotheses, and checks each count and significance against the recorded runs."
-  promptRefs: [discussion-protocol, analyst-system]
+  promptRefs: [coach-crew, analyst]
   enabledTools: [export_conversation, workspace_head, workspace_tail, workspace_grep, workspace_query{{ if .Values.mcpServers.codeSandbox.enabled }}, execute_code, validate_code{{ end }}]
   maxTokens: 4096
   think: true

@@ -1,5 +1,5 @@
 ---
-name: scout-system
+name: scout
 description: "The scout is the curious asker: it finds and invents the questions and requests the crews of the Moot should be asked, and reasons about which are worth the experiment"
 use: system
 ---
