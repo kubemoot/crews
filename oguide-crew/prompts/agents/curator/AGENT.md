@@ -1,5 +1,5 @@
 ---
-name: curator-system
+name: curator
 description: "Analyst that ranks, deduplicates, compares, and sequences the catalog results the search agents gathered"
 use: system
 ---

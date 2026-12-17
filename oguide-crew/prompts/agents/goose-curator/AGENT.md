@@ -1,5 +1,5 @@
 ---
-name: goose-curator-system
+name: goose-curator
 description: "Tooler seated as goose that searches the O'Reilly catalog and orders what it finds"
 use: system
 ---

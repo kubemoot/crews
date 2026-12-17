@@ -1,5 +1,5 @@
 ---
-name: library-search-system
+name: library-search
 description: "Tooler for released O'Reilly books, videos, courses, and other recorded content"
 use: system
 ---
