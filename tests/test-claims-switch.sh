@@ -63,10 +63,12 @@ plant() {
 }
 on_by_default() { sed -i 's/^  sourced: false/  sourced: true/' "$1/values.yaml"; }
 crew_ignores_switch() { sed -i '/claimsSourced/,/{{- end }}/d' "$1/templates/crew.yaml"; }
-no_prompt_lines() { sed -i '/UNSUPPORTED\|you claim only/d' "$1/templates/promptmodules.yaml"; }
-off_topic_line() { sed -i 's/^    ASSERT a claim marked UNSUPPORTED has no source.*/    ASSERT be kind/' "$1/templates/promptmodules.yaml"; }
-one_role_missing() { sed -i '/^    ASSERT a claim marked UNSUPPORTED has no source/d' "$1/templates/promptmodules.yaml"; }
-changes_a_line() { sed -i 's/^    ASSERT one concise contribution per phase$/    {{- if include "coach-crew.claimsSourced" . }}\n    ASSERT one concise contribution per claim\n    {{- else }}\n    ASSERT one concise contribution per phase\n    {{- end }}/' "$1/templates/promptmodules.yaml"; }
+# The prompt files of the probe: the markdown the chart renders its PromptModules from.
+prompt_files() { find "$1/prompts" -name '*.md'; }
+no_prompt_lines() { prompt_files "$1" | xargs sed -i '/UNSUPPORTED\|you claim only/d'; }
+off_topic_line() { prompt_files "$1" | xargs sed -i 's/^ASSERT a claim marked UNSUPPORTED has no source.*/ASSERT be kind/'; }
+one_role_missing() { prompt_files "$1" | xargs sed -i '/^ASSERT a claim marked UNSUPPORTED has no source/d'; }
+changes_a_line() { prompt_files "$1" | xargs sed -i 's/^ASSERT one concise contribution per phase$/{{- if include "coach-crew.claimsSourced" . }}\nASSERT one concise contribution per claim\n{{- else }}\nASSERT one concise contribution per phase\n{{- end }}/'; }
 expect_fail "the check catches a switch that is on by default" "the default render differs" "$(plant on_by_default)"
 expect_fail "the check catches a Crew that ignores the switch" "the Crew does not set spec.claims.sourced" "$(plant crew_ignores_switch)"
 expect_fail "the check catches roles with no new idea" "gains no prompt line" "$(plant no_prompt_lines)"

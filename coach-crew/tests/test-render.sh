@@ -13,13 +13,16 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" -n recursive-dogfooding "$@"; }
+render() { helm template t "$chart" -n recursive-dogfooding "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 render_err() { { render "$@" >/dev/null; } 2>&1 || true; }
 agent() { yq -N -o=json -I=0 "select(.kind == \"Agent\" and .metadata.name == \"$1\") | $2" <<<"$out"; }
 csp() { yq -N -o=json -I=0 "select(.kind == \"CrewSchedulingPolicy\") | $1" <<<"$out"; }
 prompt() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$1\") | .spec.content" <<<"$out"; }
 
 check "the chart lints" 0 "$(helm lint "$chart" >/dev/null 2>&1; echo $?)"
+# The prompts are markdown files under prompts/: frontmatter, orders and layers agree with the rendering.
+check "the prompt files agree with the rendering" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" >/dev/null 2>&1; echo $?)"
+check "the prompt files agree with the rendering, gates on" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" --set claims.sourced=true >/dev/null 2>&1; echo $?)"
 out="$(render)"
 
 # The crew: a coordinator and four specialists with declared roles and kinds of work.
