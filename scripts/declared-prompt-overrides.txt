@@ -3,6 +3,9 @@
 # file entirely, so each replacement is declared here.
 # The fitness judge never stands aside and answers only in its JSON verdict format, which the
 # panel archetype's participation rules forbid. Its coordinator returns that JSON verdict as the
-# answer, which the panel archetype's synthesis rules forbid.
+# answer, which the panel archetype's synthesis rules forbid. The base careful-worker file's
+# assumption and unsure lines conflict with a verdict that is one JSON object, and the judge is
+# measured without them, so the crew replaces that file too.
 kubemoot-fitness-crew/prompts/crew/participation.md
 kubemoot-fitness-crew/prompts/crew/synthesis.md
+kubemoot-fitness-crew/prompts/crew/careful-worker.md

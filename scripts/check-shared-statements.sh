@@ -21,6 +21,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="${CREWS_ROOT:-$(cd "$here/.." && pwd)}"
 chart_subdir="operator/chart/kubemoot-operator"
+layers="the archetype or base files"
 failures=0
 no() { echo "FAIL $*" >&2; failures=$((failures + 1)); }
 
@@ -35,7 +36,10 @@ chart_dir() {
     rm -rf "$dir"
     mkdir -p "$dir"
     git -C "$dir" init -q
-    git -C "$dir" fetch -q --depth 1 --filter=blob:none https://github.com/kubemoot/kubemoot.git "$sha"
+    if ! git -C "$dir" fetch -q --depth 1 --filter=blob:none https://github.com/kubemoot/kubemoot.git "$sha"; then
+      echo "the pinned kubemoot commit $sha is unreachable; bump scripts/kubemoot-chart.ref to a commit on kubemoot main" >&2
+      return 1
+    fi
     git -C "$dir" sparse-checkout set "$chart_subdir/archetypes" "$chart_subdir/prompts"
     git -C "$dir" checkout -q FETCH_HEAD
   fi
@@ -75,19 +79,25 @@ overrides="$work/overrides"
 # A declared replacement must exist and must replace a file, or the declaration is stale.
 while IFS= read -r declared; do
   [ -f "$repo/$declared" ] || { no "$declared is declared as a replacement but does not exist"; continue; }
-  grep -qxF "$(basename "$declared")" "$shared_names" || no "$declared is declared as a replacement but no archetype or base file has its name"
+  grep -qxF "$(basename "$declared")" "$shared_names" || no "$declared is declared as a replacement but none of $layers has its name"
 done <"$overrides"
 
-crew_files() { find "$repo"/*/prompts/crew "$repo"/*/prompts/agents -name '*.md' 2>/dev/null | sort; }
+# crew_files: the prompt files whose names are checked; statement_files adds the prompt text that
+# lives in the chart helpers and in the Skills.
+crew_files() { { find "$repo"/*/prompts/crew "$repo"/*/prompts/agents -name '*.md' 2>/dev/null || true; } | sort; }
+statement_files() { { crew_files; find "$repo"/*/prompts/skills -name SKILL.md 2>/dev/null || true; ls "$repo"/*/templates/_helpers.tpl 2>/dev/null || true; } | sort; }
+[ -n "$(crew_files)" ] || { echo "no crew prompt file found under $repo" >&2; exit 2; }
 while IFS= read -r file; do
   rel="${file#"$repo"/}"
   if grep -qxF "$(basename "$file")" "$shared_names" && ! grep -qxF "$rel" "$overrides"; then
-    no "$rel: its name is the name of an archetype or base file, which it would replace; rename it or declare the replacement"
+    no "$rel: its name is the name of one of $layers, which it would replace; rename it or declare the replacement"
   fi
-  while IFS= read -r hit; do
-    no "$rel: repeats a statement the archetype or base layer already says: $hit"
-  done < <(grep -Fx -f "$shared_statements" < <(statements "$file") || true)
 done < <(crew_files)
+while IFS= read -r file; do
+  while IFS= read -r hit; do
+    no "${file#"$repo"/}: repeats a statement $layers already say: $hit"
+  done < <(grep -Fx -f "$shared_statements" < <(statements "$file") || true)
+done < <(statement_files)
 
 [ "$failures" -eq 0 ] || exit 1
-echo "no crew prompt repeats a statement or a file name of an archetype or the base layer"
+echo "no crew prompt repeats a statement or a file name of $layers"

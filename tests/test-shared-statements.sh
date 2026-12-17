@@ -48,7 +48,7 @@ expect_fail "fails a base statement written with other whitespace" "repeats a st
 
 repo="$(crew_repo named)"
 printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the crew has its own rule about the weather' >"$repo/demo-crew/prompts/agents/talker/careful-worker.md"
-expect_fail "fails a crew file named like a base file" "its name is the name of an archetype or base file" "$(verdict "$repo")"
+expect_fail "fails a crew file named like a base file" "its name is the name of one of the archetype or base files" "$(verdict "$repo")"
 
 repo="$(crew_repo declared)"
 printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the judge never stands aside and answers only in its verdict' >"$repo/demo-crew/prompts/crew/participation.md"
@@ -57,7 +57,7 @@ check "a declared replacement with its own words passes" 0 "$(verdict "$repo")"
 
 repo="$(crew_repo undeclared)"
 printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the judge never stands aside and answers only in its verdict' >"$repo/demo-crew/prompts/crew/participation.md"
-expect_fail "fails the same replacement when it is not declared" "its name is the name of an archetype or base file" "$(verdict "$repo")"
+expect_fail "fails the same replacement when it is not declared" "its name is the name of one of the archetype or base files" "$(verdict "$repo")"
 
 repo="$(crew_repo stale)"
 echo 'demo-crew/prompts/crew/gone.md' >"$repo/scripts/declared-prompt-overrides.txt"
@@ -65,7 +65,28 @@ expect_fail "fails a declared replacement that does not exist" "does not exist" 
 
 repo="$(crew_repo nothing-replaced)"
 echo 'demo-crew/prompts/crew/CREW.md' >"$repo/scripts/declared-prompt-overrides.txt"
-expect_fail "fails a declared replacement of no archetype or base file" "no archetype or base file has its name" "$(verdict "$repo")"
+expect_fail "fails a declared replacement of no archetype or base file" "none of the archetype or base files has its name" "$(verdict "$repo")"
+
+# The pinned commit cannot be fetched: exit 2 with a message that says to bump the pin.
+mkdir -p "$work/pinned/scripts"
+cp "$check_script" "$work/pinned/scripts/"
+printf '%s\n' 0000000000000000000000000000000000000000 >"$work/pinned/scripts/kubemoot-chart.ref"
+pin_rc=0
+pin_err="$(CREWS_ROOT="$work/clean" XDG_CACHE_HOME="$work/cache" bash "$work/pinned/scripts/check-shared-statements.sh" 2>&1 >/dev/null)" || pin_rc=$?
+check "an unreachable pinned commit exits 2" 2 "$pin_rc"
+check "an unreachable pinned commit says to bump the pin" 1 "$(grep -c 'is unreachable; bump scripts/kubemoot-chart.ref' <<<"$pin_err")"
+mkdir -p "$work/empty"
+check "a root with no crew prompt file exits 2" 2 "$(CREWS_ROOT="$work/empty" KUBEMOOT_CHART_DIR="$fixture_chart" bash "$check_script" >/dev/null 2>&1; echo $?)"
+
+# Prompt text in a chart helper and in a Skill is scanned too.
+repo="$(crew_repo helper)"
+mkdir -p "$repo/demo-crew/templates"
+printf '%s\n' '{{- define "demo.line" -}}' 'ALWAYS say so when you do not know or are unsure; a claim you could not examine is not stated as fact' '{{- end }}' >"$repo/demo-crew/templates/_helpers.tpl"
+expect_fail "fails a base statement repeated in a chart helper" "repeats a statement" "$(verdict "$repo")"
+repo="$(crew_repo skill)"
+mkdir -p "$repo/demo-crew/prompts/skills/s"
+printf '%s\n' '---' 'description: a skill' '---' 'ASSERT an agent whose lane the request is not in says NOTHING_TO_ADD' >"$repo/demo-crew/prompts/skills/s/SKILL.md"
+expect_fail "fails an archetype statement repeated in a Skill" "repeats a statement" "$(verdict "$repo")"
 
 check "the check cannot run without an operator chart" 2 "$(CREWS_ROOT="$work/clean" KUBEMOOT_CHART_DIR="$work/missing" bash "$check_script" >/dev/null 2>&1; echo $?)"
 

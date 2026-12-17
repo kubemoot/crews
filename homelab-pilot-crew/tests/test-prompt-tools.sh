@@ -179,7 +179,10 @@ check "words arm: the reply words are upper case as the runtime matches them" 0 
   "$(printf '%s\n%s\n%s\n' "$oworker" "$oadvisor" "$ocompute" | grep -ciE "$replywords" | awk -v u="$(printf '%s\n%s\n%s\n' "$oworker" "$oadvisor" "$ocompute" | grep -cE "$replywords")" '{print $1 - u}')"
 check "words arm: no recheck line anywhere" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$old" | grep -ci 'recheck' || true)"
 check "words arm: a questioned value is reported as unverified" yes "$(has "$(module_of homelab-coordinator "$old")" 'you report it as unverified')"
-check "words arm: no module mentions the signal tool" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$old" | grep -c 'signal tool' || true)"
+check "words arm: only the crew module mentions the signal tool, to say a verdict is the reply word" "homelab-pilot-crew" "$(yq -N 'select(.kind == "PromptModule") | select(.spec.content | contains("signal tool")) | .metadata.name' <<<"$old" | paste -sd, -)"
+check "words arm: the crew module says a verdict is the reply word, never a call of the signal tool" yes "$(has "$(module_of homelab-pilot-crew "$old")" 'a verdict is the reply word at the start of your reply, never a call of the signal tool')"
+check "signal arm: the crew module has no such line" no "$(has "$invariants" 'a verdict is the reply word')"
+check "coordinator: says in this crew most questions need one to three agents, unlike the archetype" yes "$(has "$(module homelab-coordinator)" 'in this crew most questions need one to three agents, where the panel archetype says most turns need one')"
 strip_modules() { yq -N 'select(.kind != "PromptModule")' <<<"$1"; }
 check "the switch changes only the PromptModules" "$(strip_modules "$out")" "$(strip_modules "$old")"
 check "signal switch: a null value is off" "$(module_of homelab-pilot-crew "$old")" "$(module_of homelab-pilot-crew "$(render --set discussion.signalTool=null)")"

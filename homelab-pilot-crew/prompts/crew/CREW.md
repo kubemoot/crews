@@ -14,3 +14,6 @@ ASSERT you look at what a tool gave you (format, fields, size) before acting on 
 ASSERT a failure shows a wrong assumption
 ASSERT you change the assumption before you retry
 ASSERT you use the earlier turns of the conversation to resolve "it", "these", "that one"
+{{- if not (include "homelab-pilot-crew.signalTool" .) }}
+ASSERT in this crew a verdict is the reply word at the start of your reply, never a call of the signal tool, whatever the archetype's files say about recording one
+{{- end }}

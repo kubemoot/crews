@@ -132,6 +132,13 @@ check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=
 # Read the template: an install, even a dry run, needs a cluster that CI runners do not offer.
 notes="$(<"$chart/templates/NOTES.txt")"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
+# The Crew runs on panel, and each agent loads exactly these prompt modules.
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
+check "promptRefs of docs-review-coordinator" "docs-review-coordinator" "$(refs_of docs-review-coordinator)"
+check "promptRefs of page-reviewer" "docs-review-crew,page-reviewer,must-cover" "$(refs_of page-reviewer)"
+
+
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi

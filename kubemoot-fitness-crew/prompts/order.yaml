@@ -3,6 +3,7 @@
 # its file without .md; CREW.md takes the chart's name and AGENT.md the name of its agent's folder
 # (a skill's is its folder name).
 participation: 5
+careful-worker: 6
 kubemoot-fitness-crew: 10
 fitness-judge: 30
 synthesis: 49
