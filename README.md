@@ -74,6 +74,7 @@ crews/
     Chart.yaml          # versioned independently per crew
     values.yaml
     templates/          # Agents, PromptModules, MCPServers, CrewSchedulingPolicy, Crew CR
+    prompts/            # the prompts as markdown: crew/, agents/<agent>/, skills/, order.yaml
     fitness/            # CrewFitness scenarios for measuring this crew
     README.md           # what this crew does
   scripts/
@@ -83,11 +84,17 @@ crews/
 A crew chart deploys:
 
 - **Agents**, the participants in the discussion
-- **PromptModules**, composable ADL behavior modules referenced by agents
+- **PromptModules**, composable ADL behavior modules referenced by agents, each rendered from a markdown file under `prompts/`
 - **MCPServers**, the tool servers the agents call
 - **CrewSchedulingPolicy**, phase rules and `qualityBias` for model selection
 - **Crew**, the top-level resource binding everything together
 - **CrewFitness** scenarios (under `fitness/`), measurable test cases
+
+## Prompts are markdown files
+
+Each crew keeps its prompts as markdown files in the chart: `prompts/crew/` for the text the crew's agents share, `prompts/agents/<agent>/` for the text of one agent, `prompts/skills/<skill>/SKILL.md` for a crew's Skills, and `prompts/order.yaml` for the order of each module. A file opens with frontmatter (`name`, a one-line `description`, and `use: system`) and then the ADL text. The chart renders one PromptModule for each file, named for the file, with `spec.file` set and the label `kubemoot.ai/layer` (`crew` or `agent`, with `kubemoot.ai/agent` for an agent file), so a crew's `promptRefs`, orders and joined system prompt are what they were. The Kubemoot operator reads the frontmatter and does not pass it to the agent.
+
+To replace a base file the Kubemoot operator ships (for example `ratify.md`), add a file of the same name under a crew's `prompts/crew/`, with the base file's `use`, `placeholders` and `marker` in its frontmatter, a line in the crew's `prompts/order.yaml`, and its module name in the `promptRefs` of the agents that use it. The layers, the merge and what the webhook refuses are in [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/). Each crew's README says which files it holds. `tests/test-prompt-files.sh` checks that the files and the rendering agree, and `tests/test-prompts-identical.sh` proves a move into files changed no word.
 
 To run every scenario of a crew as one reproducible suite, assemble a `CrewFitnessSuite` from the committed scenarios. Pass the crew's `fitness/` directory, its namespace, and its Crew name:
 

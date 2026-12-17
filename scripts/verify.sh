@@ -114,6 +114,8 @@ verify_release_scripts() {
     bash docs-review-crew/tests/test-render.sh
     bash tests/test-state-assumption.sh
     bash tests/test-claims-switch.sh
+    bash tests/test-prompt-files.sh
+    bash tests/test-prompts-identical.sh
   )
   "${ruff}" check .
   python3 -m unittest discover -s scripts -p 'test_*.py' -v
