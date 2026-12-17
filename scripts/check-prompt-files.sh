@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # For a crew chart whose prompts are markdown files (prompts/crew, prompts/agents/<agent>,
 # prompts/skills/<skill>/SKILL.md, prompts/order.yaml): every file opens with frontmatter that
-# has a name equal to the module's name (a skill's: its folder name) and a one-line description,
+# has a name equal to the module's name (CREW.md: the chart's name; AGENT.md: the name of the
+# agent folder that holds it; any other file: its name without .md; a skill's: its folder name) and a one-line description,
 # a module's use (default system) is one of system, turn, tool and schema, every module and skill has an order, and the rendering
 # agrees with the files: each PromptModule names its file, carries its layer label, and an
 # agent-layer module names the agent whose folder holds it and is loaded by that agent only (or by no agent while that agent is switched off).
@@ -42,10 +43,25 @@ check_agent_module() {
   [ -z "$named" ] || [ "$loaders" = "$a" ] || no "module $n: agent $a does not list it in promptRefs"
 }
 
+# module_name FILE: the module a prompt file renders as (see the promptName helper of the chart).
+module_name() {
+  case "$(basename "$1")" in
+    CREW.md) yq -r .name "$chart/Chart.yaml" ;;
+    AGENT.md) basename "$(dirname "$1")" ;;
+    *) basename "$1" .md ;;
+  esac
+}
+
 names=()
+declare -A file_of path_of
 while IFS= read -r file; do
-  name="$(basename "$file" .md)"
+  name="$(module_name "$file")"
   names+=("$name")
+  file_of[$name]="$(basename "$file")"
+  path_of[$name]="$file"
+  case "$file" in
+    "$chart"/prompts/crew/AGENT.md | "$chart"/prompts/agents/*/CREW.md) no "$file: CREW.md belongs in prompts/crew and AGENT.md in prompts/agents/<agent>" ;;
+  esac
   check_file "$file" "$name"
 done < <(find "$chart/prompts/crew" "$chart/prompts/agents" -name '*.md' 2>/dev/null | sort)
 while IFS= read -r file; do
@@ -62,10 +78,10 @@ rendered="$(yq -N -o=json -I=0 'select(.kind == "PromptModule") | {"n": .metadat
 while IFS= read -r line; do
   [ -n "$line" ] || continue
   n="$(yq -p=json '.n' <<<"$line")" f="$(yq -p=json '.f' <<<"$line")" l="$(yq -p=json '.l' <<<"$line")" a="$(yq -p=json '.a' <<<"$line")"
-  [ "$f" = "$n.md" ] || no "module $n: spec.file must be $n.md, got $f"
+  [ "$f" = "${file_of[$n]:-$n.md}" ] || no "module $n: spec.file must be ${file_of[$n]:-$n.md}, got $f"
   case "$l" in
     crew) [ "$a" = null ] || no "module $n: a crew module names no agent" ;;
-    agent) [ -n "$(find "$chart/prompts/agents" -name "$n.md" 2>/dev/null)" ] || no "module $n: it has no file under prompts/agents/"
+    agent) case "${path_of[$n]:-}" in "$chart"/prompts/agents/*) ;; *) no "module $n: it has no file under prompts/agents/" ;; esac
       check_agent_module "$n" "$a" ;;
     *) no "module $n: layer must be crew or agent, got $l" ;;
   esac
