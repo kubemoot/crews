@@ -8,7 +8,7 @@ set -euo pipefail
 chart="$(cd "$(dirname "$0")/.." && pwd)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 render() {
-  helm template t "$chart" "$@"
+  helm template t "$chart" "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"
 }
 # csp EXPR [helm args...]: evaluates yq EXPR against the rendered CrewSchedulingPolicy.
 csp() {
@@ -193,3 +193,5 @@ echo "PASS: no retired artifact tool and no workspace access"
 
 helm lint "$chart" >/dev/null || fail "helm lint"
 echo "PASS: helm lint"
+bash "$chart/../scripts/check-prompt-files.sh" "$chart" >/dev/null 2>&1 || fail "the prompt files disagree with the rendering"
+echo "PASS: the prompt files agree with the rendering"
