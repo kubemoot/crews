@@ -24,12 +24,12 @@ out="$(render)"
 
 # The crew: a coordinator and one page reviewer.
 check "agents" "docs-review-coordinator,page-reviewer" "$(agents)"
-check "resource kinds" "Agent=2,ConfigMap=1,Crew=1,CrewSchedulingPolicy=1,PromptModule=6" "$(kinds)"
+check "resource kinds" "Agent=2,ConfigMap=1,Crew=1,CrewSchedulingPolicy=1,PromptModule=4" "$(kinds)"
 
 # No Moot and no access, identity or network fields on the Crew: the Moot holds the door.
 check "no Moot rendered" "" "$(yq -N 'select(.kind == "Moot") | .metadata.name' <<<"$out")"
 crew="$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec' <<<"$out")"
-check "the Crew holds only description and discussion.enabled" '["description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
+check "the Crew holds only archetype, description and discussion.enabled" '["archetype","description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
 check "the discussion block holds only enabled" '["enabled"]' "$(yq -p=json -o=json -I=0 '.discussion | keys' <<<"$crew")"
 ! grep -qE 'allowAnonymous|tokenReview|connectedAccounts|allowedIngress|serviceTokens' <<<"$out" || { echo "FAIL access fields rendered"; failures=$((failures + 1)); }
 
@@ -54,7 +54,8 @@ check "every Agent declares work: answer" "docs-review-coordinator=answer,page-r
 check "qualityBias" '{"default":"0.8"}' "$(csp '.spec.qualityBias')"
 check "phases" "mulling,synthesis,triage" "$(csp '.spec.rules[].phase' | tr -d '"' | paste -sd, -)"
 check "triage prefers faster" "50" "$(csp '.spec.rules[] | select(.phase == "triage") | .preferFaster')"
-check "the crew states its archetype" '"consent-3"' "$(csp '.spec.archetypeRef')"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
 got="$(render --set 'scheduling.requireLabels.kubemoot\.ai/docs-review=true' | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | sort -u)"
 check "scheduling.requireLabels narrows every phase" '{"kubemoot.ai/docs-review":"true"}' "$got"
 check "requireLabels reaches all three phases" "3" "$(render --set 'scheduling.requireLabels.kubemoot\.ai/docs-review=true' | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | grep -c .)"
@@ -111,7 +112,7 @@ check "the fixtures record their source" "1" "$(grep -c 'marketplace-before.md' 
 # No prompt module carries a pasted vocabulary: the mechanical layer owns word lists.
 check "no prompt carries a pasted vocabulary list" "0" "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out" | grep -ciE 'delve|tapestry|leverage|seamless|robust|holistic|synergy|multifaceted' || true)"
 check "no prompt is a WHEN/THEN rule" "0" "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out" | grep -cE '^(WHEN|IF) ' || true)"
-check "the protocol tells the reviewer outside its lane to stand aside" "1" "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "discussion-protocol") | .spec.content' <<<"$out" | grep -c 'NOTHING_TO_ADD')" 
+check "the crew prompt names what is outside the reviewer's lane" "1" "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "docs-review-crew") | .spec.content' <<<"$out" | grep -c "is not the page reviewer's lane")" 
 
 # egress copies an Agent's entry verbatim and renders nothing by default.
 check "no egress by default" "" "$(yq -N 'select(.kind == "Agent") | select(.spec | has("egress")) | .metadata.name' <<<"$out")"

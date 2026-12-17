@@ -1,5 +1,5 @@
 ---
-name: must-cover-system
+name: must-cover
 description: "The page reviewer's second kind of question: whether the documentation says what a list of items requires"
 use: system
 ---

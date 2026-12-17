@@ -1,5 +1,5 @@
 ---
-name: page-reviewer-system
+name: page-reviewer
 description: "The page reviewer is a skeptical engineer reading a documentation page for a colleague who dislikes prose that sounds machine-generated"
 use: system
 ---
