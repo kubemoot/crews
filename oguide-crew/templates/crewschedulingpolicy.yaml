@@ -18,7 +18,6 @@ metadata:
     {{- include "oguide-crew.labels" . | nindent 4 }}
 spec:
   crewRef: {{ .Values.crew.name | quote }}
-  archetypeRef: consent-3
   {{- with .Values.crew.placementPolicy }}
   placementPolicy: {{ . | quote }}
   {{- end }}

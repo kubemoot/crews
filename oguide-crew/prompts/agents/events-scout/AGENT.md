@@ -1,5 +1,5 @@
 ---
-name: events-scout-system
+name: events-scout
 description: "Tooler for upcoming O'Reilly live events and live courses with their session dates, and for books, videos, and courses scheduled for release"
 use: system
 ---

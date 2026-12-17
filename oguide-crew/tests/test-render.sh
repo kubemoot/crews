@@ -207,7 +207,7 @@ check "every Agent carries the crew label" "oguide" \
 check "a renamed crew relabels its Agents" "other" \
   "$(render --set crew.name=other | yq -N 'select(.kind == "Agent") | .metadata.labels."kubemoot.ai/crew"' | sort -u)"
 modules="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort)"
-check "renders eleven PromptModules" 11 "$(grep -c . <<<"$modules")"
+check "renders ten PromptModules" 10 "$(grep -c . <<<"$modules")"
 check "every promptRef names a shipped PromptModule" "" \
   "$(yq -N 'select(.kind == "Agent") | .spec.promptRefs[]' <<<"$out" | sort -u | comm -23 - <(printf '%s\n' "$modules"))"
 
@@ -215,7 +215,7 @@ module() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$1\")
 has() { grep -cF -- "$2" <<<"$(module "$1")" || true; }
 
 
-check "library search leaves scheduled releases to the events agent" 1 "$(has library-search-system 'are the events agent'"'"'s, not yours')"
+check "library search leaves scheduled releases to the events agent" 1 "$(has library-search 'are the events agent'"'"'s, not yours')"
 check "the search agents get the fixed tools only, and events-scout also the sandbox's execute_code" "events-scout=execute_code,find_by_author,find_live_events,find_scheduled library-search=find_by_author,find_released,find_title" \
   "$(yq -N 'select(.kind == "Agent" and (.metadata.name == "library-search" or .metadata.name == "events-scout")) | .metadata.name + "=" + (.spec.enabledTools | sort | join(","))' <<<"$out" | sort | paste -sd' ')"
 # The review roster (kubemoot ReviewConvening) matches spec.domains: the curator declares only what it alone does,
@@ -226,8 +226,8 @@ check "no other agent declares a domain" "" \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name != "curator") | .spec.domains[]' <<<"$out")"
 # The review roster matches the coordinator's technologies list, so its prompt names the curator's domain words.
 check "the coordinator names the curator's domain words in its technologies" 1 \
-  "$(has advisory-prompt 'ranking, comparison, recency, depth, audience, editions, learning-paths')"
-check "the curator reviews with a verdict and its reason" 1 "$(has curator-system 'you give the verdict and its reason; the coordinator writes the answer')"
+  "$(has selection 'ranking, comparison, recency, depth, audience, editions, learning-paths')"
+check "the curator reviews with a verdict and its reason" 1 "$(has curator 'you give the verdict and its reason; the coordinator writes the answer')"
 check "the curator reads the workspace only" 0 \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "curator") | .spec.enabledTools[]' <<<"$out" | grep -vcE '^workspace_(head|tail|grep|query)$' || true)"
 check "the curator has the three text tools with the query tool off" "workspace_head,workspace_tail,workspace_grep" \
@@ -291,9 +291,9 @@ check "the lint catches a planted tool rule" 1 "$planted_rc"
 check "the tooler passes the status label on" 1 "$(has tooler-discipline 'pass it on exactly as returned')"
 check "the status label is used as given" 1 "$(has response-style 'ASSERT every item carries a status, Released or Scheduled')"
 check "the curator opens with Released and Scheduled groups" 1 "$(has analyst-review-protocol 'ALWAYS open your contribution with two groups, Released and Scheduled')"
-check "the coordinator compares no dates" 1 "$(has synthesis-prompt 'you have no clock and compare no dates')"
-check "an explicit order sets the sequence in the curator" 1 "$(has curator-system 'sets the sequence of the released items, over relevance_score')"
-check "an explicit order sets the sequence in the coordinator" 1 "$(has synthesis-prompt 'the released items follow that order by publication_date')"
+check "the coordinator compares no dates" 1 "$(has oguide-coordinator 'you have no clock and compare no dates')"
+check "an explicit order sets the sequence in the curator" 1 "$(has curator 'sets the sequence of the released items, over relevance_score')"
+check "an explicit order sets the sequence in the coordinator" 1 "$(has oguide-coordinator 'the released items follow that order by publication_date')"
 check "a search is never sent twice" 1 "$(has tooler-discipline 'NEVER send a search call identical to one you already sent in this turn')"
 check "the chart overrides no workspace tool: the server's own descriptions say what a call line is" 0 \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "workspace-mcp") | .spec.toolOverrides // [] | .[].name' <<<"$out" | grep -c . || true)"
@@ -336,7 +336,7 @@ check "no rule makes an empty search NO_DATA" 0 \
 check "a failing search tool is NO_DATA" 1 \
   "$(has tooler-discipline 'WHEN a search tool answers with an error THEN respond NO_DATA')"
 check "both search agents defer to those rules" 2 \
-  "$(yq -N 'select(.kind == "PromptModule" and (.metadata.name == "library-search-system" or .metadata.name == "events-scout-system")) | .spec.content' <<<"$out" | grep -cF 'handled by the tool-unavailable rules of the tooler-discipline module' || true)"
+  "$(yq -N 'select(.kind == "PromptModule" and (.metadata.name == "library-search" or .metadata.name == "events-scout")) | .spec.content' <<<"$out" | grep -cF 'handled by the tool-unavailable rules of the tooler-discipline module' || true)"
 check "catalog-grounding drops a link outside the reader" 1 \
   "$(has catalog-grounding "WHEN an item's url does not start with https://learning.oreilly.com/ THEN drop the item")"
 check "catalog-grounding stops with no items when there are no results" 1 \
@@ -344,9 +344,9 @@ check "catalog-grounding stops with no items when there are no results" 1 \
 check "the curator ranks nothing without catalog results" 1 \
   "$(has analyst-review-protocol 'NEVER rank, plan, or list titles from memory')"
 check "the coordinator lists nothing without catalog results" 1 \
-  "$(has coordinator-decision-logic 'without catalog results there are no items')"
+  "$(has oguide-coordinator 'without catalog results there are no items')"
 check "the answer links only reader links" 1 \
-  "$(has synthesis-prompt 'starts with https://learning.oreilly.com/')"
+  "$(has oguide-coordinator 'starts with https://learning.oreilly.com/')"
 
 # Fitness: every scenario checks that each link is a reader link, and one scenario fails
 # an answer made from memory when the catalog has nothing.
@@ -391,20 +391,20 @@ done
 # Argument types and artifact reading: the search agents send typed parameters, and the curator
 # reads past error lines at the head of an artifact before it concludes anything.
 check "an explicit order sets the sequence in the curator" 1 \
-  "$(has curator-system 'sets the sequence of the released items, over relevance_score')"
+  "$(has curator 'sets the sequence of the released items, over relevance_score')"
 check "an explicit order sets the sequence in the coordinator" 1 \
-  "$(has synthesis-prompt 'the released items follow that order by publication_date')"
+  "$(has oguide-coordinator 'the released items follow that order by publication_date')"
 # These checks guard the rendered rules; whether the models follow them shows in the fitness scenarios.
 check "a reader link is written exactly as returned" 1 "$(has response-style 'ASSERT a reader link is written exactly as the catalog returned it')"
 check "the empty-catalog scenario forbids a plan from general knowledge" 1 "$(grep -cF '"common knowledge" AND "general knowledge")' "${chart}/fitness/catalog-empty-no-titles.adl")"
-check "the coordinator writes nothing of its own without results" 1 "$(has coordinator-decision-logic 'Write nothing else: no learning path, plan, reading list')"
-check "a learning-path request is a library question" 1 "$(has coordinator-decision-logic 'is a question about the O'"'"'Reilly library whether or not it names O'"'"'Reilly')"
+check "the coordinator writes nothing of its own without results" 1 "$(has oguide-coordinator 'Write nothing else: no learning path, plan, reading list')"
+check "a learning-path request is a library question" 1 "$(has oguide-coordinator 'is a question about the O'"'"'Reilly library whether or not it names O'"'"'Reilly')"
 check "session dates are written in full" 1 "$(has response-style 'ASSERT every session date is written in full as the catalog returns it')"
 check "the curator reports a failed search only as could not be searched" 1 "$(has analyst-review-protocol "WHEN every search agent failed or reported NO_DATA (could not search) THEN respond only: NO_DATA")"
 check "a failed search is never reported as nothing found" 1 "$(has analyst-review-protocol 'when the search did not run; say only that the catalog could not be searched')"
-check "the coordinator never turns a failure into nothing found" 1 "$(has coordinator-decision-logic 'and never say that nothing was found or that no items exist')"
-check "the coordinator separates could not search from found nothing" 1 "$(has coordinator-decision-logic 'WHEN the searches ran and the agents say nothing was found')"
-check "the coordinator names no tool and gives no advice after a failure" 1 "$(has coordinator-decision-logic 'Name no tool and no internal term, and give no advice')"
+check "the coordinator never turns a failure into nothing found" 1 "$(has oguide-coordinator 'and never say that nothing was found or that no items exist')"
+check "the coordinator separates could not search from found nothing" 1 "$(has oguide-coordinator 'WHEN the searches ran and the agents say nothing was found')"
+check "the coordinator names no tool and gives no advice after a failure" 1 "$(has oguide-coordinator 'Name no tool and no internal term, and give no advice')"
 check "the typed-argument learning-path scenario ships" 1 "$(yq -N 'has("learning-path-uses-found-results.adl")' <<<"$scenarios" | grep -c true)"
 check "the typed-argument learning-path scenario forbids the give-up wording" 1 \
   "$(grep -cF 'ASSERT(synthesis does NOT CONTAIN "no usable data" AND "tooling error"' "${chart}/fitness/learning-path-uses-found-results.adl")"
@@ -427,7 +427,7 @@ check "the goose seat declares write, with no workspace tool" "goose-curator=wri
 check "the goose seat is off by default" 0 "$(grep -c 'goose' <<<"$out" || true)"
 check "the goose seat adds one Agent" "curator,events-scout,goose-curator,library-search,oguide-coordinator" \
   "$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$goose" | sort | paste -sd,)"
-check "the goose seat adds one PromptModule" 12 "$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$goose" | grep -c .)"
+check "the goose seat adds one PromptModule" 11 "$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$goose" | grep -c .)"
 check "the goose seat declares the sidecar harness" '{"name":"goose","mode":"sidecar","nativeTools":"none"}' "$(gagent '.spec.harness')"
 check "the goose seat names no image and no model" "null,null" "$(gagent ".spec.harness.image"),$(gagent ".spec.model")"
 check "the goose seat is a tooler with the fixed search tools" '"tooler",["find_by_author","find_released","find_title"]' \
@@ -441,7 +441,7 @@ check "only the goose seat has a harness" "goose-curator" \
 check "the other Agents render the same with the goose seat on" "$(yq -N 'select(.kind == "Agent" and .metadata.name != "goose-curator")' <<<"$goose" | md5sum)" \
   "$(yq -N 'select(.kind == "Agent")' <<<"$out" | md5sum)"
 check "the goose prompt names no raw search tool" 0 \
-  "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "goose-curator-system") | .spec.content' <<<"$goose" | grep -cE 'search_oreilly_content|date_range|content_types|n_items|order_by|author_filter|get_current_time|advisory' || true)"
+  "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "goose-curator") | .spec.content' <<<"$goose" | grep -cE 'search_oreilly_content|date_range|content_types|n_items|order_by|author_filter|get_current_time|advisory' || true)"
 
 # Who may ask is the namespace's Moot, which this chart never renders: no Crew field the operator
 # now refuses (spec.discussion.access, spec.discussion.identity, spec.connectedAccounts,
@@ -451,8 +451,9 @@ refused='(.discussion.access, .discussion.identity, .connectedAccounts, .network
 stale_moot=(--set crew.discussion.access.allowAnonymous=true
   --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot'
   --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true)
-check "the Crew's spec holds only the description and the discussion switch" "description,discussion" \
+check "the Crew's spec holds only the archetype, the description and the discussion switch" "archetype,description,discussion" \
   "$(crew_spec | yq -p=json 'keys | sort | join(",")')"
+check "the Crew names the panel archetype and the policy names none" "panel|" "$(render | yq -N 'select(.kind == "Crew") | .spec.archetype')|$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef // ""')"
 check "the Crew's discussion holds only enabled" '{"enabled":true}' "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')"
 check "no refused Crew field renders by default" "0" "$(crew_spec | yq -p=json "[$refused | select(. != null)] | length")"
 check "no refused Crew field renders with per-person access, connected accounts and old values set" "0" \
@@ -535,7 +536,7 @@ check "no agent's modules name a tool the agent lacks" 0 "$(bash "$chart/../scri
 check "the curator lists its tools with the placeholder" 1 \
   "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "analyst-review-protocol") | .spec.content' <<<"$out" | grep -c -F '${agent.tools}')"
 
-coord="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "coordinator-decision-logic") | .spec.content' <<<"$out")"
+coord="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "oguide-coordinator") | .spec.content' <<<"$out")"
 check "a failed search makes only its own part unknown" 1 "$(grep -c 'makes UNKNOWN only the part' <<<"$coord")"
 check "no unscoped rule makes the whole answer unknown" 0 "$(grep -c 'means the answer is UNKNOWN' <<<"$coord" || true)"
 
@@ -574,9 +575,9 @@ check "the code sandbox holds no credentials, volume, or sidecar" "null|null|nul
 check "the code sandbox egress is denied by default" '{"podSelector":{"matchLabels":{"app.kubernetes.io/name":"code-sandbox-mcp"}},"policyTypes":["Egress"]}' \
   "$(yq -N -o=json -I=0 'select(.kind == "NetworkPolicy" and .metadata.name == "code-sandbox-egress") | .spec' <<<"$out")"
 check "events-scout has execute_code and no prompt rule for it (the tool describes itself)" "1|0" \
-  "$(yq -N 'select(.kind == "Agent" and .metadata.name == "events-scout") | .spec.enabledTools[]' <<<"$out" | grep -cx execute_code)|$(has events-scout-system 'GNU date' || true)"
+  "$(yq -N 'select(.kind == "Agent" and .metadata.name == "events-scout") | .spec.enabledTools[]' <<<"$out" | grep -cx execute_code)|$(has events-scout 'GNU date' || true)"
 check "library-search keeps no sandbox tool and no date rule" "0|0" \
-  "$(yq -N 'select(.kind == "Agent" and .metadata.name == "library-search") | .spec.enabledTools[]' <<<"$out" | grep -cx execute_code || true)|$(has library-search-system 'execute_code')"
+  "$(yq -N 'select(.kind == "Agent" and .metadata.name == "library-search") | .spec.enabledTools[]' <<<"$out" | grep -cx execute_code || true)|$(has library-search 'execute_code')"
 off="$(render --set mcpServers.codeSandbox.enabled=false)"
 check "with the sandbox off: no server, no policy, no execute_code" "0|0|0" \
   "$(yq -N 'select(.metadata.name == "code-sandbox-mcp" or .metadata.name == "code-sandbox-egress") | .metadata.name' <<<"$off" | grep -c . || true)|$(yq -N 'select(.kind == "Agent") | .spec.enabledTools[]' <<<"$off" | grep -cx execute_code || true)|$(yq -N 'select(.kind == "NetworkPolicy") | .metadata.name' <<<"$off" | grep -c . || true)"
@@ -680,7 +681,7 @@ check "perPerson off: no per-person server, no relay" 0 \
   "$(grep -cE 'oreilly-person-mcp|callerCredential|OREILLY_PER_PERSON|OREILLY_ACCESS_NOTE' <<<"$out" || true)"
 check "perPerson off: the same MCP servers as before" "code-sandbox-mcp oreilly-mcp search-mcp workspace-mcp" "$(mcpnames "$out")"
 check "perPerson off: the library-search tools are unchanged" "find_by_author,find_released,find_title" "$(lib_tools "$out")"
-check "perPerson on: the Crew carries no access, verifier or hash key (the Moot does)" "description,discussion" \
+check "perPerson on: the Crew carries no access, verifier or hash key (the Moot does)" "archetype,description,discussion" \
   "$(crewspec <<<"$person" | yq -p=json 'keys | sort | join(",")')"
 check "perPerson on: one O'Reilly server renders, the per-person one, and no shared-key server" \
   "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp" "$(mcpnames "$person")"
@@ -761,7 +762,7 @@ crewfield() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | $1"; }
 check "connectedAccount is off by default" false "$(yq '.perPerson.connectedAccount.enabled' "${chart}/values.yaml")"
 check "connectedAccount off: the per-person server names the verifier and no account" "oreilly|null" \
   "$(personmcp '.spec.registry.callerCredential.verifier' <<<"$person" | tr -d '"')|$(personmcp '.spec.registry.callerCredential.account' <<<"$person")"
-check "connectedAccount on: the Crew declares no account and no trusted door (the Moot does)" "description,discussion" \
+check "connectedAccount on: the Crew declares no account and no trusted door (the Moot does)" "archetype,description,discussion" \
   "$(crewspec <<<"$acct" | yq -p=json 'keys | sort | join(",")')"
 check "connectedAccount on: the O'Reilly server takes its token from the account, not a verifier" '"Required|oreilly|none"'   "$(personmcp '.spec.registry.callerCredential | .mode + "|" + .account + "|" + (.verifier // "none")' <<<"$acct")"
 check "connectedAccount on: the shared key is still not registered and the 403 fallback stays" "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp|1"   "$(mcpnames "$acct")|$(personmcp '.spec.registry.callerCredential.onForbidden | length' <<<"$acct")"
@@ -781,8 +782,8 @@ check "workspace-mcp has no CPU limit, so a query burst is not throttled" "null"
 check "workspace-mcp keeps its 512Mi memory limit" "512Mi" "$(ws_res .limits.memory)"
 check "workspace-mcp still asks for 50m CPU" "50m" "$(ws_res .requests.cpu)"
 
-# Every module that tells an agent to raise a concern says how: a reply starting CONCERN: <claim, why, source>.
-check "the discussion-protocol concern is raised with the CONCERN: prefix" 1 "$(grep -c 'CONCERN: <the claim' <<<"$(module discussion-protocol)" || true)"
+# Every module that tells an agent to raise a concern says what it names.
+check "the oguide-crew concern names its source" 1 "$(grep -c 'is a concern, and it names your source' <<<"$(module oguide-crew)" || true)"
 check "no module says 'raise a CONCERN' without the prefix" 0 \
   "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$out" | grep -c 'raise a CONCERN' || true)"
 

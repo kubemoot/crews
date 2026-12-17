@@ -23,7 +23,7 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "agents" "name" (.Val
     - library
     - general
   triageSummary: "Finds O'Reilly books, videos, courses, and certifications on a topic or by an author, and orders them by recency, with titles, dates, and reader links."
-  promptRefs: [discussion-protocol, catalog-grounding, response-style, tooler-discipline, goose-curator-system]
+  promptRefs: [oguide-crew, catalog-grounding, response-style, tooler-discipline, goose-curator]
   enabledTools: [find_released, find_by_author, find_title]
   discussKeywords:
     - oreilly

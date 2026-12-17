@@ -1,5 +1,5 @@
 ---
-name: advisory-prompt
+name: selection
 description: "One reasoning call that selects the subcommittee and writes a framing brief, grounded in the crew capability catalog"
 use: system
 ---

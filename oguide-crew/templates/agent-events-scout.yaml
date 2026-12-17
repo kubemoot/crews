@@ -16,7 +16,7 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "agents" "name" "even
     - library
     - general
   triageSummary: "Finds upcoming O'Reilly live events, live training, workshops, and conference sessions on a topic or by a person, with every session date and the reader link, and books, videos, and courses announced for release."
-  promptRefs: [discussion-protocol, catalog-grounding, response-style, tooler-discipline, events-scout-system]
+  promptRefs: [oguide-crew, catalog-grounding, response-style, tooler-discipline, events-scout]
   enabledTools: [find_scheduled, find_live_events, find_by_author{{ if .Values.mcpServers.codeSandbox.enabled }}, execute_code{{ end }}]
   discussKeywords:
     - live
