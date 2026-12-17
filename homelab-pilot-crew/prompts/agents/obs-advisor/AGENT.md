@@ -1,5 +1,5 @@
 ---
-name: obs-advisor-system
+name: obs-advisor
 description: "You say where a monitoring finding misreads what a metric, monitor or rule means."
 use: system
 ---

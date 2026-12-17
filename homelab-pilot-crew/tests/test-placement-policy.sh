@@ -353,8 +353,8 @@ echo "PASS: no previous Proxmox tool names"
 
 # The compute prompt treats inputs stated in the question as data, and NO_DATA applies only
 # when neither the question nor the discussion has any.
-compute_prompt="$(render | yq -N 'select(.kind == "PromptModule" and .metadata.name == "compute-system") | .spec.content')"
-[ -n "$compute_prompt" ] || fail "compute-system PromptModule did not render"
+compute_prompt="$(render | yq -N 'select(.kind == "PromptModule" and .metadata.name == "compute") | .spec.content')"
+[ -n "$compute_prompt" ] || fail "compute PromptModule did not render"
 grep -q 'values the question states' <<<"$compute_prompt" || fail "compute prompt must accept data stated in the question"
 grep -q 'in neither the question nor a stored result' <<<"$compute_prompt" || fail "NO_DATA must apply only when neither the question nor a stored result has the values"
 echo "PASS: compute prompt accepts inputs in the question"
@@ -433,12 +433,12 @@ for a in $(yq '.ragSources.sources[].agents // {} | keys | .[]' "$chart/values.y
 done
 # topK and priority: an explicit value is forwarded, bad values fail the render, null unbinds.
 bind() { render --set ragSources.enabled=true --set 'ragSources.sources[0].name=solo' --set 'ragSources.sources[0].gitUrl=https://x.test/r' --set 'ragSources.sources[0].paths[0]=.' "$@"; }
-[ "$(bind --set 'ragSources.sources[0].agents.obs-advisor.topK=8' | yq -N -o=json -I0 'select(.metadata.name == "obs-advisor") | .spec.ragSources[0]')" = '{"name":"solo","topK":8}' ] || fail "an explicit topK must be forwarded"
+[ "$(bind --set 'ragSources.sources[0].agents.obs-advisor.topK=8' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[0]')" = '{"name":"solo","topK":8}' ] || fail "an explicit topK must be forwarded"
 bind --set 'ragSources.sources[0].agents.obs-advisor.topK=0' >/dev/null 2>&1 && fail "topK 0 must fail the render"
 bind --set 'ragSources.sources[0].agents.obs-advisor.topK=abc' >/dev/null 2>&1 && fail "a non-numeric topK must fail the render"
 bind --set 'ragSources.sources[0].agents.obs-advisor.priority=high' >/dev/null 2>&1 && fail "a non-numeric priority must fail the render"
-[ "$(bind --set-json 'ragSources.sources[0].agents={"obs-advisor":{}}' | yq -N -o=json -I0 'select(.metadata.name == "obs-advisor") | .spec.ragSources[-1]')" = '{"name":"solo"}' ] || fail "an empty agents entry must bind with defaults"
-[ "$(bind --set 'ragSources.sources[0].agents.obs-advisor=null' | yq -N -o=json -I0 'select(.metadata.name == "obs-advisor") | .spec.ragSources')" = 'null' ] || fail "a null agents entry must unbind"
+[ "$(bind --set-json 'ragSources.sources[0].agents={"obs-advisor":{}}' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources[-1]')" = '{"name":"solo"}' ] || fail "an empty agents entry must bind with defaults"
+[ "$(bind --set 'ragSources.sources[0].agents.obs-advisor=null' | yq -N -o=json -I0 'select(.kind == "Agent" and .metadata.name == "obs-advisor") | .spec.ragSources')" = 'null' ] || fail "a null agents entry must unbind"
 echo "PASS: RAG binding values are validated"
 
 # Retrieval: preload (the default) is today's behavior; tool moves a binding from spec.ragSources
@@ -462,7 +462,7 @@ done
 [ "$(field "$tool_out" proxmox-advisor "$searches")" = '["proxmox-api-reference_search","proxmox-pve-docs_search"]' ] || fail "proxmox-advisor: search tools missing"
 # Each advisor's own module says its documentation is searched on demand only when it has a search tool.
 for a in $advisors; do
-  mod="$(yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$a-system\") | .spec.content" <<<"$tool_out")"
+  mod="$(yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$a\") | .spec.content" <<<"$tool_out")"
   grep -q 'searched on demand' <<<"$mod" || fail "$a-system: retrieval=tool must say the documentation is searched on demand"
 done
 # A per-binding override: one source on demand, the rest preloaded; and a global tool with one binding back to preload.
@@ -472,7 +472,7 @@ one_tool="$(rag --set-json "ragSources.sources=$two")"
 [ "$(field "$one_tool" k8s-advisor '.spec.ragSources | map(.name)')" = '["two"]' ] || fail "a binding set to tool must leave only that source out of spec.ragSources"
 [ "$(field "$one_tool" obs-advisor '.spec.ragSources | map(.name)')" = '["one"]' ] || fail "an override on one agent must not move another agent's bindings"
 [ "$(field "$one_tool" obs-advisor "$searches | length")" = "0" ] || fail "an override on one agent must not add a tool to another agent"
-module() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$2-system\") | .spec.content" <<<"$1"; }
+module() { yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$2\") | .spec.content" <<<"$1"; }
 grep -q 'searched on demand' <<<"$(module "$one_tool" k8s-advisor)" || fail "the advisor with a search tool must say it searches on demand"
 grep -q 'searched on demand' <<<"$(module "$one_tool" obs-advisor)" && fail "the advisor with no search tool must not say it searches"
 grep -q 'arrives with the question' <<<"$(module "$one_tool" obs-advisor)" || fail "the advisor with no search tool says its documentation arrives with the question"

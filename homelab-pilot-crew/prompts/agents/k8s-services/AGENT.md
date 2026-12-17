@@ -1,5 +1,5 @@
 ---
-name: k8s-services-system
+name: k8s-services
 description: "You read how traffic reaches workloads: Services and their endpoints, Ingresses, Gateway API gateways and routes, and NetworkPolicies."
 use: system
 ---

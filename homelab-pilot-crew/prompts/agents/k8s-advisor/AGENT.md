@@ -1,5 +1,5 @@
 ---
-name: k8s-advisor-system
+name: k8s-advisor
 description: "You say where a Kubernetes finding misreads what a resource or field means."
 use: system
 ---

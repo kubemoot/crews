@@ -1,5 +1,5 @@
 ---
-name: nvidia-gpu-advisor-system
+name: nvidia-gpu-advisor
 description: "You say where a GPU finding misreads what a GPU metric or setting means."
 use: system
 ---

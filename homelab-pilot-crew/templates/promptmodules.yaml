@@ -29,20 +29,34 @@ metadata:
     kubemoot.ai/agent: {{ .agent }}
     {{- end }}
 spec:
-  file: {{ printf "%s.md" .name | quote }}
+  file: {{ base .path | quote }}
   order: {{ required (printf "prompts/order.yaml has no order for %s" .name) (get .order .name) | int }}
   content: |
     {{- tpl (.root.Files.Get .path) .root | nindent 4 }}
 {{- end }}
+{{- /*
+The module name of one prompt file: CREW.md is named for the chart, AGENT.md for the agent whose
+folder holds it, any other file for its own name without .md. spec.file is always the file name.
+*/ -}}
+{{- define "homelab-pilot-crew.promptName" -}}
+{{- $base := base .path -}}
+{{- if eq $base "CREW.md" -}}
+{{- .root.Chart.Name -}}
+{{- else if eq $base "AGENT.md" -}}
+{{- base (dir .path) -}}
+{{- else -}}
+{{- trimSuffix ".md" $base -}}
+{{- end -}}
+{{- end }}
 {{- $order := .Files.Get "prompts/order.yaml" | fromYaml }}
 {{- range $path, $_ := .Files.Glob "prompts/crew/*.md" }}
-{{- $name := trimSuffix ".md" (base $path) }}
+{{- $name := include "homelab-pilot-crew.promptName" (dict "root" $ "path" $path) }}
 {{- if (include "homelab-pilot-crew.rbacTenant" $) }}
 {{ include "homelab-pilot-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "crew") }}
 {{- end }}
 {{- end }}
 {{- range $path, $_ := .Files.Glob "prompts/agents/*/*.md" }}
-{{- $name := trimSuffix ".md" (base $path) }}
+{{- $name := include "homelab-pilot-crew.promptName" (dict "root" $ "path" $path) }}
 {{- if (include "homelab-pilot-crew.rbacTenant" $) }}
 {{ include "homelab-pilot-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (base (dir $path))) }}
 {{- end }}

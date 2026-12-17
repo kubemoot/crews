@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Render tests for the pilot crew's prompts and tool descriptions. The prompts say each agent's
-# role and purpose and name no tool: the shared modules (crew-invariants, worker, advisor), the
+# role and purpose and name no tool: the shared modules (homelab-pilot-crew, worker, advisor), the
 # coordinator's modules and every agent's own module. What a tool does lives in its description,
 # the MCPServers' toolOverrides, which state facts (DESCRIPTION and ASSERT lines) and no rules.
 # No agent's PromptModules name a tool the agent does not have, with the optional tools switched
@@ -20,7 +20,7 @@ out="$(render)"
 out_all="$(render "${all_on[@]}")"
 # all_on with Secret read off: the other optional tools stay on
 out_all_off="$(render "${all_on[@]/kubernetesAccess.secretRead.namespaces=\{kube-system\}/kubernetesAccess.secretRead.namespaces=null}")"
-shared=(crew-invariants findings worker advisor compute-system coordinator-convene coordinator-answer)
+shared=(homelab-pilot-crew findings worker advisor compute homelab-coordinator)
 
 # The modules the crew renders, and the ones the refactor removed.
 modules="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out_all" | sort | tr '\n' ' ' | sed 's/ $//')"
@@ -28,7 +28,7 @@ for name in "${shared[@]}" ratify-prompt; do
   check "module $name renders" yes "$(grep -qw -- "$name" <<<"$modules" && echo yes || echo no)"
 done
 for name in discussion-protocol peer-verification response-style tooler-discipline analyst-review-protocol \
-  advisory-prompt coordinator-decision-logic synthesis-prompt fact-checker-system; do
+  advisory-prompt coordinator-decision-logic synthesis-prompt fact-checker; do
   check "module $name is gone" no "$(grep -qw -- "$name" <<<"$modules" && echo yes || echo no)"
 done
 check "no module is left unloaded but ratify-prompt (a template while ratification is off)" "ratify-prompt" \
@@ -39,14 +39,14 @@ check "no module is left unloaded but ratify-prompt (a template while ratificati
 refs() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"$out_all"; }
 for agent in k8s-config k8s-helm k8s-metrics k8s-nodes k8s-scaling k8s-services k8s-storage k8s-workloads k8sgpt \
   nvidia-gpu-history nvidia-gpu-meta nvidia-gpu-now proxmox-pve proxmox-qm internet-search; do
-  check "refs: $agent is a worker" "crew-invariants,findings,worker,$agent-system" "$(refs "$agent")"
+  check "refs: $agent is a worker" "homelab-pilot-crew,findings,worker,$agent" "$(refs "$agent")"
 done
-check "refs: obs-metrics is a worker" "crew-invariants,findings,worker,obs-metrics-system" "$(refs obs-metrics)"
+check "refs: obs-metrics is a worker" "homelab-pilot-crew,findings,worker,obs-metrics" "$(refs obs-metrics)"
 for agent in k8s-advisor nvidia-gpu-advisor obs-advisor proxmox-advisor; do
-  check "refs: $agent is an advisor" "crew-invariants,findings,advisor,$agent-system" "$(refs "$agent")"
+  check "refs: $agent is an advisor" "homelab-pilot-crew,findings,advisor,$agent" "$(refs "$agent")"
 done
-check "refs: compute is the calculator" "crew-invariants,findings,compute-system" "$(refs compute)"
-check "refs: the coordinator" "coordinator-convene,coordinator-answer" "$(refs homelab-coordinator)"
+check "refs: compute is the calculator" "homelab-pilot-crew,findings,compute" "$(refs compute)"
+check "refs: the coordinator" "homelab-coordinator" "$(refs homelab-coordinator)"
 
 # The shared modules name no tool, no agent's prompt carries the old tool placeholder, and the
 # modules are short: the role, not a manual.
@@ -75,7 +75,7 @@ done
 check "no helm_list anywhere in the render without Secret read" 0 "$(render | grep -c helm_list || true)"
 
 # The contracts: read only, no invented values, calculated values marked, rechecks answered.
-invariants="$(module crew-invariants)"
+invariants="$(module homelab-pilot-crew)"
 check "invariants: the crew never changes the systems it reads" yes "$(has "$invariants" 'this crew reads the systems it answers about and never changes them')"
 check "invariants: no agent creates information" yes "$(has "$invariants" 'no agent creates information')"
 check "invariants: a calculated value says how it was made" yes "$(has "$invariants" '(calculated with code) or (inferred from <what>)')"
@@ -83,8 +83,7 @@ check "invariants: an agent looks at what it got before acting on it" yes "$(has
 check "invariants: a failure shows a wrong assumption" yes "$(has "$invariants" 'ASSERT a failure shows a wrong assumption')"
 check "invariants: the assumption changes before a retry" yes "$(has "$invariants" 'you change the assumption before you retry')"
 findings="$(module findings)"
-check "findings: a finding claims no more than what was examined" yes "$(has "$findings" 'a finding says what you examined and claims no more')"
-check "findings: not being able to determine is a complete finding" yes "$(has "$findings" 'I could not determine this, because ...')"
+check "findings: the shared claim-no-more and could-not-determine statements are the base layer's careful-worker" 0 "$(grep -ciE 'claims no more|I could not determine' <<<"$findings" || true)"
 check "coordinator: a value under a concern or block is disputed, not a fact" yes "$(has "$out" 'a value under an open concern or block is disputed, not a fact')"
 agents_total=$(grep -c '^kind: Agent$' <<<"$out")
 agents_with_work=$(awk '/^kind: Agent$/{a=1} a && /^  work: (gather|calculate|fact-check|answer|triage)$/{n++; a=0} /^---/{a=0} END{print n+0}' <<<"$out")
@@ -102,21 +101,21 @@ check "invariants: no Secret contents" yes "$(has "$invariants" 'NEVER read or r
 check "invariants without the scheduler: no schedules mentioned" no "$(has "$invariants" 'reminders and follow-up discussions')"
 sched="$(render --set mcpServers.scheduling.enabled=true)"
 # The reminders belong to the scheduler's role: the shared contract no longer carries them.
-check "invariants with the scheduler: still no schedules mentioned" no "$(has "$(module_of crew-invariants "$sched")" 'reminders and follow-up discussions')"
+check "invariants with the scheduler: still no schedules mentioned" no "$(has "$(module_of homelab-pilot-crew "$sched")" 'reminders and follow-up discussions')"
 check "scheduler: reminders and follow-ups are the one thing the crew keeps" yes \
-  "$(has "$(module_of scheduler-advisor-system "$sched")" 'reminders and follow-up discussions for the person asking: the one thing this crew keeps for them')"
+  "$(has "$(module_of scheduler-advisor "$sched")" 'reminders and follow-up discussions for the person asking: the one thing this crew keeps for them')"
 write_on="$(render --set 'kubernetesAccess.write.namespaces={apps}')"
 check "invariants with write access: changes only on request, with a write tool" yes \
-  "$(has "$(module_of crew-invariants "$write_on")" 'changes a system it reads only with a write tool it has, and only when the person asks')"
-check "invariants with write access: no read-only claim" no "$(has "$(module_of crew-invariants "$write_on")" 'never changes them')"
-check "answer with write access: no decline on principle" no "$(has "$(module_of coordinator-answer "$write_on")" 'decline on principle')"
-check "answer: the coordinator judges disputes for the answer" yes "$(has "$(module coordinator-answer)" 'you judge the disputes among the agents for the answer')"
-check "answer: says what it rests on and whether a review checked it" yes "$(has "$(module coordinator-answer)" 'the answer says what it rests on')"
-check "answer: the rests-on line is plain words, no WHEN/THEN" 0 "$(grep -E 'says what it rests on' <<<"$(module coordinator-answer)" | grep -cE '(WHEN|THEN) ' || true)"
-check "answer: the dispute line is plain words, no WHEN/THEN" 0 "$(grep -E 'judge the disputes' <<<"$(module coordinator-answer)" | grep -cE '(WHEN|THEN) ' || true)"
-check "answer read-only: declines a change to a system the crew reads" yes "$(has "$(module coordinator-answer)" 'change a system the crew reads THEN decline on principle')"
+  "$(has "$(module_of homelab-pilot-crew "$write_on")" 'changes a system it reads only with a write tool it has, and only when the person asks')"
+check "invariants with write access: no read-only claim" no "$(has "$(module_of homelab-pilot-crew "$write_on")" 'never changes them')"
+check "answer with write access: no decline on principle" no "$(has "$(module_of homelab-coordinator "$write_on")" 'decline on principle')"
+check "answer: the coordinator judges disputes for the answer" yes "$(has "$(module homelab-coordinator)" 'you judge the disputes among the agents for the answer')"
+check "answer: says what it rests on and whether a review checked it" yes "$(has "$(module homelab-coordinator)" 'the answer says what it rests on')"
+check "answer: the rests-on line is plain words, no WHEN/THEN" 0 "$(grep -E 'says what it rests on' <<<"$(module homelab-coordinator)" | grep -cE '(WHEN|THEN) ' || true)"
+check "answer: the dispute line is plain words, no WHEN/THEN" 0 "$(grep -E 'judge the disputes' <<<"$(module homelab-coordinator)" | grep -cE '(WHEN|THEN) ' || true)"
+check "answer read-only: declines a change to a system the crew reads" yes "$(has "$(module homelab-coordinator)" 'change a system the crew reads THEN decline on principle')"
 check "answer with the scheduler: a cancelled reminder is not a change to decline" yes \
-  "$(has "$(module_of coordinator-answer "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"
+  "$(has "$(module_of homelab-coordinator "$sched")" "cancelling the person's reminders and follow-ups is the scheduler's work, not a change to a system")"
 worker="$(module worker)"
 check "worker: a finding holds only tool results" yes "$(has "$worker" 'a finding states only what a tool result in this discussion holds')"
 check "worker: an empty result is a finding" yes "$(has "$worker" 'an empty result from a call that ran is a finding, none')"
@@ -138,17 +137,17 @@ check "advisor: reviews the working behind a finding like a code review" yes "$(
 check "advisor: runs a second method only to compare, and raises a difference" yes "$(has "$advisor" 'your own method only compares, and a difference is raised')"
 check "advisor: agreement is not confirmation until the working is read" yes "$(has "$advisor" 'agreeing answers are not confirmed until their working is read')"
 check "advisor: no longer recomputes every number on its own" no "$(has "$advisor" 'computed with code from the stored values')"
-compute="$(module compute-system)"
+compute="$(module compute)"
 check "compute: every number is code output, marked" yes "$(has "$compute" 'the output of code you ran in this discussion, marked (calculated with code)')"
 check "compute: fetches nothing" yes "$(has "$compute" 'you fetch nothing')"
-check "compute-system does not differ between the workspace_query arms" "$compute" "$(module_of compute-system "$(render --set compute.workspaceQuery=false)")"
+check "compute does not differ between the workspace_query arms" "$compute" "$(module_of compute "$(render --set compute.workspaceQuery=false)")"
 
 # The scheduler has its own role: it keeps the person's schedules and gathers nothing.
-check "scheduler: no worker contract" "crew-invariants,findings,scheduler-advisor-system" \
+check "scheduler: no worker contract" "homelab-pilot-crew,findings,scheduler-advisor" \
   "$(yq -N 'select(.kind == "Agent" and .metadata.name == "scheduler-advisor") | .spec.promptRefs | join(",")' <<<"$sched")"
-scheduler="$(module_of scheduler-advisor-system "$sched")"
+scheduler="$(module_of scheduler-advisor "$sched")"
 check "scheduler: a confirmation question is its reply" yes "$(has "$scheduler" 'your reply is the question that confirms it')"
-check "scheduler: stands aside through the signal tool" yes "$(has "$scheduler" 'stand aside with the signal tool')"
+check "scheduler: stands aside through the panel archetype, with no line of its own" no "$(has "$scheduler" 'stand aside with the signal tool')"
 check "scheduler: the threadId rule lives in the tool's own description" 0 "$(grep -c 'threadId' <<<"$scheduler" || true)"
 
 # The verdicts. The signal tool is the default: a Kubemoot whose archetype declares signals offers
@@ -158,19 +157,19 @@ check "scheduler: the threadId rule lives in the tool's own description" 0 "$(gr
 # worker's reply, CONCERN: at the start of an advisor's, NOTHING_TO_ADD anywhere. There is no
 # recheck round then, so a questioned value is reported as unverified.
 replywords='NOTHING_TO_ADD|NO_DATA|TOOL_GAP|CONCERN'
-for name in crew-invariants findings worker advisor compute-system coordinator-convene coordinator-answer; do
+for name in homelab-pilot-crew findings worker advisor compute homelab-coordinator; do
   check "signal arm (default): $name teaches no reply word" 0 "$(module "$name" | grep -cE "$replywords" || true)"
 done
 check "signal arm (default): the scheduler teaches no reply word" 0 "$(grep -cE "$replywords" <<<"$scheduler" || true)"
-check "signal arm: the invariants say to record the verdict with the signal tool" yes "$(has "$invariants" 'you record your verdict with the signal tool')"
-check "signal arm: the advisor asks the agent to recheck through the signal tool" yes "$(has "$advisor" 'ask the agent that made it, with the signal tool, to recheck it')"
+check "signal arm: the invariants leave recording the verdict to the panel archetype" no "$(has "$invariants" 'record your verdict with the signal tool')"
+check "signal arm: the advisor leaves the recheck request to the panel archetype's concern signal" no "$(has "$advisor" 'with the signal tool, to recheck it')"
 # The runtime's [RECHECK] message tells any agent to run its assessment again and that its reply
 # replaces the earlier finding, so the worker and compute modules carry no recheck line of their own.
 check "signal arm: the worker module has no recheck line (the runtime's [RECHECK] message carries it)" 0 "$(grep -ci 'recheck' <<<"$worker" || true)"
 check "signal arm: compute has no recheck line (the runtime's [RECHECK] message carries it)" 0 "$(grep -ci 'recheck' <<<"$compute" || true)"
-check "signal arm: a questioned value counts only after a recheck" yes "$(has "$(module coordinator-answer)" 'counts only after the agent that reported it rechecked it')"
+check "signal arm: a questioned value counts only after a recheck" yes "$(has "$(module homelab-coordinator)" 'counts only after the agent that reported it rechecked it')"
 old="$(render --set discussion.signalTool.enabled=false)"
-oworker="$(module_of worker "$old")"; oadvisor="$(module_of advisor "$old")"; ocompute="$(module_of compute-system "$old")"
+oworker="$(module_of worker "$old")"; oadvisor="$(module_of advisor "$old")"; ocompute="$(module_of compute "$old")"
 check "words arm: compute replies with the bare word NO_DATA" yes "$(has "$ocompute" 'reply exactly NO_DATA, with nothing else')"
 check "words arm: compute never writes NO_DATA:" 0 "$(grep -c 'NO_DATA:' <<<"$ocompute" || true)"
 check "words arm: the worker starts its reply with NO_DATA:" yes "$(has "$oworker" 'start your reply with NO_DATA: <what, and why>')"
@@ -179,37 +178,30 @@ check "words arm: the advisor starts its reply with CONCERN:" yes "$(has "$oadvi
 check "words arm: the reply words are upper case as the runtime matches them" 0 \
   "$(printf '%s\n%s\n%s\n' "$oworker" "$oadvisor" "$ocompute" | grep -ciE "$replywords" | awk -v u="$(printf '%s\n%s\n%s\n' "$oworker" "$oadvisor" "$ocompute" | grep -cE "$replywords")" '{print $1 - u}')"
 check "words arm: no recheck line anywhere" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$old" | grep -ci 'recheck' || true)"
-check "words arm: a questioned value is reported as unverified" yes "$(has "$(module_of coordinator-answer "$old")" 'you report it as unverified')"
+check "words arm: a questioned value is reported as unverified" yes "$(has "$(module_of homelab-coordinator "$old")" 'you report it as unverified')"
 check "words arm: no module mentions the signal tool" 0 "$(yq -N 'select(.kind == "PromptModule") | .spec.content' <<<"$old" | grep -c 'signal tool' || true)"
 strip_modules() { yq -N 'select(.kind != "PromptModule")' <<<"$1"; }
 check "the switch changes only the PromptModules" "$(strip_modules "$out")" "$(strip_modules "$old")"
-check "signal switch: a null value is off" "$(module_of crew-invariants "$old")" "$(module_of crew-invariants "$(render --set discussion.signalTool=null)")"
-# The flag and the archetype must agree: the signal tool needs an archetype that declares signals.
-check "routing: the coordinator's pre-filter passes every agent (at least the crew's size)" yes \
-  "$(n=$(yq -N 'select(.kind == "Agent" and .spec.discussRole != "coordinator") | .metadata.name' <<<"$out" | grep -c .); k=$(yq -N 'select(.kind == "Agent" and .spec.discussRole == "coordinator") | .spec.deployment.env[] | select(.name == "KUBEMOOT_DISCUSS_RESUME_PRE_FILTER_TOP_K") | .value' <<<"$out"); [ -n "$k" ] && [ "$k" -ge "$n" ] && echo yes || echo "no (agents $n, top-k ${k:-unset})")"
-check "archetype: the policy names crew.archetype" consent-3 "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef' <<<"$out")"
-bad="$(render --set crew.archetype=quorum-2 2>&1 >/dev/null || true)"
-check "archetype: the signal tool with an archetype not known to declare signals fails the render" yes \
-  "$(has "$bad" 'is not in discussion.signalTool.archetypes')"
-check "archetype: the reply words render under any archetype" quorum-2 \
-  "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef' <<<"$(render --set crew.archetype=quorum-2 --set discussion.signalTool.enabled=false)")"
-check "archetype: a listed archetype renders with the signal tool" quorum-2 \
-  "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef' <<<"$(render --set crew.archetype=quorum-2 --set 'discussion.signalTool.archetypes={consent-3,quorum-2}')")"
+check "signal switch: a null value is off" "$(module_of homelab-pilot-crew "$old")" "$(module_of homelab-pilot-crew "$(render --set discussion.signalTool=null)")"
+# The Crew names the panel archetype, and the scheduling policy names none.
+check "archetype: the Crew names panel" panel "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "archetype: the scheduling policy names no archetype" null "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef' <<<"$out")"
+check "archetype: the Crew names panel with the reply words too" panel "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$(render --set discussion.signalTool.enabled=false)")"
 
 # The coordinator: who to convene, and an answer only from what the agents found.
-convene="$(module coordinator-convene)"
-answer="$(module coordinator-answer)"
-check "convene: selects by described capability" yes "$(has "$convene" 'whose description says they answer this kind of question')"
+convene="$(module homelab-coordinator)"
+answer="$(module homelab-coordinator)"
+check "convene: selects by described capability" yes "$(has "$convene" 'whose described capability it needs')"
 check "convene: never says the crew cannot" yes "$(has "$convene" 'NEVER state that the crew cannot do something')"
 check "convene: a member task names no other agent" yes "$(has "$convene" 'names no other agent')"
 check "convene: no skill line without Skills" no "$(has "$convene" 'select a skill')"
-check "convene: a skill line with a Skill on" yes "$(has "$(module_of coordinator-convene "$(render --set skills.dcgmGpuMetrics.enabled=true)")" 'select a skill')"
-check "answer: only from the findings" yes "$(has "$answer" 'you answer only from the findings')"
+check "convene: a skill line with a Skill on" yes "$(has "$(module_of homelab-coordinator "$(render --set skills.dcgmGpuMetrics.enabled=true)")" 'select a skill')"
+check "answer: writes no number, name or status no finding holds" yes "$(has "$answer" 'you write no number, name or status that no finding holds')"
 check "answer: a failed listing is not zero" yes "$(has "$answer" 'a failed listing is not zero items')"
-check "answer: never mentions agents or signals" yes "$(has "$answer" 'never mention agents, signals or the discussion')"
+check "answer: uses the person's own terms" yes "$(has "$answer" "you use the person's own terms")"
 check "coordinator modules name no cluster" 0 "$(printf '%s\n%s\n' "$convene" "$answer" | grep -ciE 'rig[0-9]|talos|proxmox|homelab|gateway' || true)"
 # The host-name line needs the join the PromQL Skill carries.
-for m in k8s-metrics-system obs-metrics-system; do
+for m in k8s-metrics obs-metrics; do
   check "$m: no host-name rule without the PromQL Skill" no "$(has "$(module "$m")" 'by its name, not by its address')"
   check "$m: the host-name rule with the PromQL Skill" yes "$(has "$(module_of "$m" "$(render --set skills.promqlResourceUsage.enabled=true)")" 'by its name, not by its address')"
 done
@@ -514,19 +506,19 @@ done
 
 # The lessons sit with the agents whose work they belong to, in the agents' role words.
 holders() { yq -N 'select(.kind == "PromptModule") | select(.spec.content | contains("'"$1"'")) | .metadata.name' <<<"$out_all" | sort | paste -sd, -; }
-check "assumption: the agents that answer an open question name theirs" "compute-system,worker" "$(holders 'you name the assumption you made and answer under it')"
-check "assumption: the coordinator keeps a stated assumption visible" coordinator-answer "$(holders 'an assumption an agent stated stays visible in the answer')"
+check "assumption: no crew module repeats the base layer's careful-worker line" "" "$(holders 'you name the assumption you made and answer under it')"
+check "assumption: no crew module repeats the panel synthesis line on a stated assumption" "" "$(holders 'an assumption an agent stated stays visible in the answer')"
 check "what changed: the agents that diagnose report when it began" \
-  "k8s-helm-system,k8s-workloads-system,k8sgpt-system,nvidia-gpu-history-system,proxmox-pve-system,proxmox-qm-system" "$(holders 'when it began')"
-check "what changed: the coordinator's diagnosis names what changed" coordinator-answer "$(holders 'a diagnosis names what changed when the failure began')"
+  "k8s-helm,k8s-workloads,k8sgpt,nvidia-gpu-history,proxmox-pve,proxmox-qm" "$(holders 'when it began')"
+check "what changed: the coordinator's diagnosis names what changed" homelab-coordinator "$(holders 'a diagnosis names what changed when the failure began')"
 check "what changed: the workers check a failure against the object's age before diagnosing" worker "$(holders "object's age")"
 check "what changed: the shared contract, findings, advisor, compute and scheduler hold no diagnosis line" 0 \
-  "$({ module crew-invariants; module findings; module advisor; module compute-system; module_of scheduler-advisor-system "$sched"; } | grep -ci 'what changed' || true)"
+  "$({ module homelab-pilot-crew; module findings; module advisor; module compute; module_of scheduler-advisor "$sched"; } | grep -ci 'what changed' || true)"
 check "signal meanings: a worker stands aside, records no data and records a tool gap, each its own WHEN line" 3 \
   "$(grep -cE '^WHEN (your tools do not reach what the question asks THEN stand aside with the signal tool|your tools reach it but cannot return it THEN record no data with the signal tool|the crew needs a tool it does not have THEN record a tool gap with the signal tool)' <<<"$worker")"
 check "signal meanings: the no-data line does not say nothing usable" 0 "$(grep -ci 'nothing usable' <<<"$worker" || true)"
-check "signal meanings: an advisor asks for a recheck, agrees and stands aside, each its own WHEN line" 3 \
-  "$(grep -cE '^WHEN (you doubt a finding THEN ask the agent that made it, with the signal tool|every claim you checked matched THEN agree with the signal tool|nothing in the findings is yours to check THEN stand aside with the signal tool)' <<<"$advisor")"
+check "signal meanings: an advisor agrees and stands aside, each its own WHEN line (the concern and recheck are the panel archetype's)" 2 \
+  "$(grep -cE '^WHEN (every claim you checked matched THEN agree with the signal tool|nothing in the findings is yours to check THEN stand aside with the signal tool)' <<<"$advisor")"
 check "signal meanings: compute records no data and stands aside, each its own WHEN line" 2 \
   "$(grep -cE '^WHEN (the values you need are in neither the question nor a stored result THEN record no data with the signal tool|there is nothing to compute THEN stand aside with the signal tool)' <<<"$compute")"
 check "read only: the read-only default keeps its NEVER line" yes "$(has "$invariants" 'NEVER propose or run a command that changes a system the crew reads')"
@@ -545,10 +537,10 @@ check "helm: without Secret read no helm_list override renders" 0 "$(yq -N 'sele
 check "helm: with Secret read the helm_list override renders" 1 "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "t-kubernetes-mcp") | .spec.toolOverrides[].name' <<<"$helm_on" | grep -c '^helm_list$' || true)"
 check "helm: with Secret read the description says revision" yes "$(has "$(helm_desc "$helm_on")" 'revision and status')"
 check "helm: without Secret read the description says HelmRelease objects" yes "$(has "$(helm_desc "$helm_off")" 'HelmRelease objects')"
-check "helm: with Secret read the module has the Helm wording" yes "$(has "$(module_of k8s-helm-system "$helm_on")" 'revision and status')"
-check "helm: without Secret read the module reads the HelmRelease history" yes "$(has "$(module_of k8s-helm-system "$helm_off")" "HelmRelease's status history")"
-check "helm: both wordings say when it began" 2 "$(for o in "$helm_on" "$helm_off"; do module_of k8s-helm-system "$o" | grep -c 'when it began and when its latest revision was deployed'; done | paste -sd+ - | bc)"
-check "helm: without Secret read the module names where a HelmRelease holds chart and version" yes "$(has "$(module_of k8s-helm-system "$helm_off")" "status.history (chartName, chartVersion")"
+check "helm: with Secret read the module has the Helm wording" yes "$(has "$(module_of k8s-helm "$helm_on")" 'revision and status')"
+check "helm: without Secret read the module reads the HelmRelease history" yes "$(has "$(module_of k8s-helm "$helm_off")" "HelmRelease's status history")"
+check "helm: both wordings say when it began" 2 "$(for o in "$helm_on" "$helm_off"; do module_of k8s-helm "$o" | grep -c 'when it began and when its latest revision was deployed'; done | paste -sd+ - | bc)"
+check "helm: without Secret read the module names where a HelmRelease holds chart and version" yes "$(has "$(module_of k8s-helm "$helm_off")" "status.history (chartName, chartVersion")"
 
 # The tool names themselves are checked against what each server lists (CI runs this script).
 bash "$chart/tests/test-server-tools.sh" || failures=$((failures + 1))

@@ -1,5 +1,5 @@
 ---
-name: proxmox-pve-system
+name: proxmox-pve
 description: "You read the Proxmox hypervisor hosts: status, CPU and memory use, uptime, storage pools, network bridges, LXC containers and recent tasks."
 use: system
 ---

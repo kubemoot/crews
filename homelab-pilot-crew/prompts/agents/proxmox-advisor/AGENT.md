@@ -1,5 +1,5 @@
 ---
-name: proxmox-advisor-system
+name: proxmox-advisor
 description: "You say where a Proxmox finding misreads what a host, VM or storage setting means."
 use: system
 ---

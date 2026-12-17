@@ -63,28 +63,17 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 {{/*
 "true" when the agents record their verdicts with the signal tool (discussion.signalTool.enabled),
-and nothing otherwise, so it works as a condition. On (the default), the shared modules say to
-record each verdict with the signal tool, whose own description lists the kinds the crew's
-consensus archetype declares; the render fails when crew.archetype is not one of
-discussion.signalTool.archetypes. Off, they teach the reply words an older Kubemoot parses
-(NOTHING_TO_ADD, NO_DATA, TOOL_GAP:, CONCERN:).
+and nothing otherwise, so it works as a condition. On (the default), the panel archetype says to
+record each verdict with the signal tool, whose own description lists the kinds the archetype
+declares, and the crew's modules carry only what is the crew's own. Off, they teach the reply
+words an older Kubemoot parses (NOTHING_TO_ADD, NO_DATA, TOOL_GAP:, CONCERN:).
 */}}
 {{- define "homelab-pilot-crew.signalTool" -}}
 {{- $discussion := .Values.discussion | default dict -}}
 {{- $signal := $discussion.signalTool | default dict -}}
 {{- if and (kindIs "map" $signal) (eq (toString $signal.enabled) "true") -}}
-{{- $known := $signal.archetypes | default list -}}
-{{- $archetype := include "homelab-pilot-crew.archetype" . -}}
-{{- if not (has $archetype $known) -}}
-{{- fail (printf "discussion.signalTool.enabled is true but crew.archetype %q is not in discussion.signalTool.archetypes %v, the archetypes known to declare signals. Add it there when it declares signals, or set discussion.signalTool.enabled=false so the agents use the reply words." $archetype $known) -}}
-{{- end -}}
 true
 {{- end -}}
-{{- end }}
-
-{{/* The crew's consensus archetype (crew.archetype, default consent-3). */}}
-{{- define "homelab-pilot-crew.archetype" -}}
-{{- (.Values.crew | default dict).archetype | default "consent-3" -}}
 {{- end }}
 
 {{/*
@@ -102,13 +91,12 @@ NEVER propose or run a command that changes a system the crew reads
 {{- end }}
 
 {{/*
-The stand-aside verdict, as one line of a prompt file starting with a newline: the signal tool, or
-the NOTHING_TO_ADD reply word.
+The stand-aside line, as one line of a prompt file starting with a newline: the NOTHING_TO_ADD
+reply word when the signal tool is off. With the signal tool on it renders nothing: the panel
+archetype already says an agent whose lane the request is not in stands aside.
 */}}
 {{- define "homelab-pilot-crew.standAsideLine" -}}
-{{- if include "homelab-pilot-crew.signalTool" . }}
-WHEN the question is not yours to answer THEN stand aside with the signal tool
-{{- else }}
+{{- if not (include "homelab-pilot-crew.signalTool" .) }}
 WHEN the question is not yours to answer THEN reply NOTHING_TO_ADD
 {{- end }}
 {{- end }}

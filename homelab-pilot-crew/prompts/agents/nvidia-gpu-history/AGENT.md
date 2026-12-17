@@ -1,5 +1,5 @@
 ---
-name: nvidia-gpu-history-system
+name: nvidia-gpu-history
 description: "You read how a GPU metric moved over a window: averages, peaks, spikes and comparisons between windows, with the metric's unit."
 use: system
 ---
