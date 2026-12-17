@@ -68,6 +68,20 @@ The chart ships no Model objects and names no model server. Each agent declares 
 | `scheduling.requireLabels` | `{}` | Labels every phase requires of a catalog entry. |
 | `egress.agentsDefault`, `egress.agents` | unset | Copied into each Agent's `spec.egress` when set. |
 
+## Prompts
+
+The crew's prompts are markdown files in the chart, not text inside YAML:
+
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `discussion-protocol.md`.
+- `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
+- `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
+
+Each file opens with frontmatter (`name`, a one-line `description`, and `use: system`), then the text, which is ADL. `templates/promptmodules.yaml` renders one PromptModule for each file: the module is named for the file without `.md`, so each agent's `promptRefs` name the modules as they always did, and `spec.file` names the file. The module carries the label `kubemoot.ai/layer` (`crew` or `agent`) and, for an agent file, `kubemoot.ai/agent`. Every file is rendered as it is written. The operator reads the frontmatter and does not pass it to the agent, so an agent is told the words after it.
+
+To change what an agent is told, edit its file and open a pull request: the render tests and the prompt checks read these files through the rendering. To give the crew other words for a base behavior the Kubemoot operator ships (a file such as `ratify.md`), add a file of that name under `prompts/crew/` with the base file's `use`, `placeholders` and `marker` in its frontmatter, give it a line in `prompts/order.yaml`, and add its module name to the `promptRefs` of the agents that should use it. The same file name in a higher layer replaces the base file. [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/) explains the four layers, the merge and what the webhook refuses.
+
+`tests/test-prompts-identical.sh` at the repository root proves the move from YAML to files changed no word, and `scripts/check-prompt-files.sh` checks that the files, their frontmatter and the rendering agree.
+
 ## Fitness
 
 `fitness/` holds eight scenarios, deployed as the ConfigMap `docs-review-fitness` so CrewForge and the dashboard list and run them. Each declares `TESTS answer`. The pages come from `fixtures/`, recorded with their source in `fixtures/README.md`: the CrewForge Marketplace page as the maintainer rewrote it, seeded by editing with one passage per tell, never by asking a model to write a bad page.
