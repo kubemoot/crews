@@ -1,0 +1,49 @@
+{{- /*
+Each prompt of this crew is a markdown file under prompts/: prompts/crew/ for the text the crew's agents
+share, prompts/agents/<agent>/ for the text of one agent. Every file renders as one PromptModule
+whose spec.file is the file name, labelled kubemoot.ai/layer (crew or agent, with kubemoot.ai/agent
+naming the agent), and whose name is the file name without .md, so an agent's promptRefs name the
+module as they always did. The file's frontmatter stays in spec.content; the operator reads it and
+does not pass it on. prompts/order.yaml gives each module its spec.order. A file may hold Go
+template actions for lines that follow a value of this chart; they are rendered with tpl. How
+the layers merge and how to replace a file: https://kubemoot.org/docs/concepts/prompt-layers/
+*/ -}}
+{{- /*
+ratify-prompt is the crew's ratification text, kept while ratification is off: no agent lists it in
+promptRefs, so it reaches no prompt, and the runtime's own instruction applies if ratification is
+turned on. To use it, add ratify-prompt to the promptRefs of the agents on the ratification roster;
+the runtime then asks a ratifier only with the marker [RATIFY]. Order 36 places it after an agent's
+own module (30).
+*/ -}}
+{{- define "homelab-pilot-crew.promptModule" -}}
+---
+apiVersion: kubemoot.ai/v1alpha1
+kind: PromptModule
+metadata:
+  name: {{ .name }}
+  namespace: {{ .root.Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" .root | nindent 4 }}
+    kubemoot.ai/layer: {{ .layer }}
+    {{- if .agent }}
+    kubemoot.ai/agent: {{ .agent }}
+    {{- end }}
+spec:
+  file: {{ printf "%s.md" .name | quote }}
+  order: {{ required (printf "prompts/order.yaml has no order for %s" .name) (get .order .name) | int }}
+  content: |
+    {{- tpl (.root.Files.Get .path) .root | nindent 4 }}
+{{- end }}
+{{- $order := .Files.Get "prompts/order.yaml" | fromYaml }}
+{{- range $path, $_ := .Files.Glob "prompts/crew/*.md" }}
+{{- $name := trimSuffix ".md" (base $path) }}
+{{- if (include "homelab-pilot-crew.rbacTenant" $) }}
+{{ include "homelab-pilot-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "crew") }}
+{{- end }}
+{{- end }}
+{{- range $path, $_ := .Files.Glob "prompts/agents/*/*.md" }}
+{{- $name := trimSuffix ".md" (base $path) }}
+{{- if (include "homelab-pilot-crew.rbacTenant" $) }}
+{{ include "homelab-pilot-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (base (dir $path))) }}
+{{- end }}
+{{- end }}

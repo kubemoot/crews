@@ -9,7 +9,7 @@ set -euo pipefail
 chart="$(cd "$(dirname "$0")/.." && pwd)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 render() {
-  helm template t "$chart" --set ragSources.enabled=false "$@"
+  helm template t "$chart" --set ragSources.enabled=false "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"
 }
 policy() {
   render "$@" | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.placementPolicy'
@@ -120,7 +120,7 @@ renders "${solo[@]}"
 renders --set mcpGateway.toolIndex=null
 [ "$(render --set mcpGateway.toolIndex=null | yq -N 'select(.kind == "MCPGateway") | .spec | has("toolIndex")')" = "false" ] || fail "mcpGateway.toolIndex=null must render a gateway without a tool index"
 # The fixture of the homelab install names no store either.
-fixture_out="$(helm template t "$chart" -f "$chart/tests/fixtures/homelab-pilot-values.yaml")"
+fixture_out="$(helm template t "$chart" -f "$chart/tests/fixtures/homelab-pilot-values.yaml" | "$chart/../scripts/strip-prompt-frontmatter.sh")"
 ! grep -q 'vectorStore' <<<"$fixture_out" || fail "the homelab fixture renders a vectorStore"
 echo "PASS: crew names no vector store"
 

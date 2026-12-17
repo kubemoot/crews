@@ -1,0 +1,34 @@
+# The order of each prompt: the number a module's spec.order gets, by the module's name. Lower
+# comes earlier in an agent's system prompt among the files of one layer. A file's name here is
+# its file name without .md (a skill's is its folder name).
+coordinator-convene: 5
+crew-invariants: 10
+findings: 15
+worker: 20
+advisor: 25
+compute-system: 30
+internet-search-system: 30
+k8s-advisor-system: 30
+k8s-config-system: 30
+k8s-helm-system: 30
+k8s-metrics-system: 30
+k8s-nodes-system: 30
+k8s-scaling-system: 30
+k8s-services-system: 30
+k8s-storage-system: 30
+k8s-workloads-system: 30
+k8sgpt-system: 30
+nvidia-gpu-advisor-system: 30
+nvidia-gpu-history-system: 30
+nvidia-gpu-meta-system: 30
+nvidia-gpu-now-system: 30
+obs-advisor-system: 30
+obs-metrics-system: 30
+proxmox-advisor-system: 30
+proxmox-pve-system: 30
+proxmox-qm-system: 30
+scheduler-advisor-system: 30
+ratify-prompt: 36
+coordinator-answer: 45
+dcgm-gpu-metrics: 100
+promql-resource-usage: 100

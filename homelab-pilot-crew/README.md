@@ -172,10 +172,12 @@ homelab-pilot-crew/
   values.yaml
   templates/
     agent-*.yaml              # agent definitions
-    promptmodule-*.yaml       # composable ADL behavior modules
+    promptmodules.yaml        # one PromptModule for each file under prompts/
+    skills.yaml               # the Skills, from prompts/skills/
     mcpserver-*.yaml          # tool servers (kubernetes, prometheus, proxmox, web search, ...)
     crewschedulingpolicy.yaml # phase rules and qualityBias
     crew.yaml                 # top-level Crew resource
+  prompts/                    # the prompts as markdown (crew/, agents/<agent>/, skills/, order.yaml)
   fitness/                    # CrewFitness scenarios in ADL
   mcp-smoke/                  # MCP tool smoke-test definitions
 ```
@@ -197,6 +199,20 @@ Each agent's prompt is its role and its purpose, in ADL, and nothing else: about
 
 Each prompt line carries one idea: no semicolon joins two, and no line passes 240 characters (`tests/test-prompt-tools.sh` checks every rendering). The scheduler's reminders belong to its own module, not the shared contract. The agents that report when a failure began and what changed then are the ones whose domain keeps a history to read (`k8s-workloads`, `k8sgpt`, `k8s-helm`, `proxmox-pve`, `proxmox-qm`, `nvidia-gpu-history`), each in its own module's words, and the coordinator's answer names what changed when it writes a diagnosis. The `diagnosis-recent-rollout` fitness scenario grades a diagnosis on its evidence, against a healthy Deployment that a configuration change then breaks, built in a sandbox namespace for each trial. The Kubemoot operator makes that namespace readable to the crew's tool servers with a RoleBinding of its own, for the suite's `spec.sandboxReadRole` (`view` by default), so the crew needs no cluster-wide grant for it.
 
+### Where the prompt files live
+
+The crew's prompts are markdown files in the chart, not text inside YAML:
+
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `crew-invariants.md`, `findings.md`, `worker.md`, `advisor.md` and `ratify-prompt.md`.
+- `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
+- `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
+
+Each file opens with frontmatter (`name`, a one-line `description`, and `use: system`), then the text, which is ADL. `templates/promptmodules.yaml` renders one PromptModule for each file: the module is named for the file without `.md`, so each agent's `promptRefs` name the modules as they always did, and `spec.file` names the file. The module carries the label `kubemoot.ai/layer` (`crew` or `agent`) and, for an agent file, `kubemoot.ai/agent`. Lines that follow the chart's values (`discussion.signalTool.enabled`, `claims.sourced`, the write access, the skills, the scheduler and the documentation search) sit in the files between Go template lines, which the chart renders with `tpl`; no other template function runs on the files. A Skill is `prompts/skills/<skill>/SKILL.md`: its frontmatter `description` becomes `spec.description` and the text after the frontmatter becomes `spec.content`, since the Skill resource has no `file` field. The operator reads the frontmatter and does not pass it to the agent, so an agent is told the words after it.
+
+To change what an agent is told, edit its file and open a pull request: the render tests and the prompt checks read these files through the rendering. To give the crew other words for a base behavior the Kubemoot operator ships (a file such as `ratify.md`), add a file of that name under `prompts/crew/` with the base file's `use`, `placeholders` and `marker` in its frontmatter, give it a line in `prompts/order.yaml`, and add its module name to the `promptRefs` of the agents that should use it. The same file name in a higher layer replaces the base file. [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/) explains the four layers, the merge and what the webhook refuses.
+
+`tests/test-prompts-identical.sh` at the repository root proves the move from YAML to files changed no word, and `scripts/check-prompt-files.sh` checks that the files, their frontmatter and the rendering agree.
+
 ### Verdicts: reply words or the signal tool
 
 `discussion.signalTool.enabled` (default `true`) sets how an agent records its verdict. On, the shared modules say to record each verdict with the `signal` tool, which a Kubemoot with the signal tool offers whenever the crew's consensus archetype declares signals (consent-3 declares agree, concern, question, stand_aside, tool_gap, no_data and block); no module teaches a reply word. An advisor that doubts a finding asks the agent that made it a clarifying question, that agent rechecks and answers, and the coordinator counts the value only after the recheck. Off is for a crew on an older Kubemoot without the signal tool: the modules teach the reply words its runtime parses, in the exact forms it matches (a worker starts its reply with `NO_DATA: <what, why>` or `TOOL_GAP: <capability>`, compute replies exactly `NO_DATA`, an advisor starts with `CONCERN:`, `NOTHING_TO_ADD` stands aside), and since there is no recheck round a questioned value is reported as unverified. The flag and the archetype must agree: `crew.archetype` (default `consent-3`) names the archetype, `discussion.signalTool.archetypes` lists the ones known to declare signals, and the render fails when the flag is on and the archetype is not in that list. Only the PromptModules differ between the two settings.
@@ -207,7 +223,7 @@ Each prompt line carries one idea: no semicolon joins two, and no line passes 24
 
 ### The prompt lint
 
-[`scripts/check-prompt-rules.sh`](../scripts/check-prompt-rules.sh) fails a rendering in which a PromptModule line or a relevance hint names a tool one of the crew's MCP servers lists (`tests/server-tools.yaml`) or says "defer to": tool knowledge belongs in the tool's description, and an agent cannot hand a question to another. `tests/test-prompt-lint.sh` runs it with the optional tools and switches on and off, and checks that it catches a planted rule. `tests/test-prompt-tools.sh` also fails when a module names a tool its agent does not have. A relevance hint (`discussRelevance.promptHint`) says which questions are the agent's in plain words, as a statement of its role, and the triage model answers yes or no from it: no rule lists phrasings.
+[`scripts/check-prompt-rules.sh`](../scripts/check-prompt-rules.sh) fails a rendering in which a PromptModule line or a relevance hint names a tool one of the crew's MCP servers lists (`tests/server-tools.yaml`) or says "defer to": tool knowledge belongs in the tool's description, and an agent cannot hand a question to another. `tests/test-prompt-lint.sh` runs it with the optional tools and switches on and off, and checks that it catches a planted rule. It reads the rendering through [`scripts/strip-prompt-frontmatter.sh`](../scripts/strip-prompt-frontmatter.sh), which drops each prompt file's frontmatter as the operator does, so it judges the words an agent is told and not the file's metadata. `tests/test-prompt-tools.sh` also fails when a module names a tool its agent does not have. A relevance hint (`discussRelevance.promptHint`) says which questions are the agent's in plain words, as a statement of its role, and the triage model answers yes or no from it: no rule lists phrasings.
 
 The workspace server (`workspace-mcp`, which runs `workspace_query`) takes its memory from `mcpServers.workspace.resources` (request 256Mi, limit 512Mi by default) and caps what one query may add to the process with `mcpServers.workspace.queryMemory` (`WORKSPACE_QUERY_MEMORY`, 128MB). Two queries run at once, so the limit must hold both plus the process; a query over the cap stops with an error and the container stays up. The same two values exist in the O'guide crew chart.
 

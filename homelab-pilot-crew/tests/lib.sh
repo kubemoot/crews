@@ -15,7 +15,7 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" --set ragSources.enabled=false "$@"; }
+render() { helm template t "$chart" --set ragSources.enabled=false "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 # The tools every Agent in a rendering enables, one per line, sorted.
 agent_tools() { yq -N 'select(.kind == "Agent") | .spec.enabledTools // [] | .[]' <<<"$1" | sort -u; }
 has() { if grep -q -F -- "$2" <<<"$1"; then echo yes; else echo no; fi; }

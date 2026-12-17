@@ -265,7 +265,7 @@ check "namespaced release: the notes say where the binding comes from" "yes" "$(
 # and sets rbac.namePrefix, so only the instance label differs from the whole.
 hrel=crew-homelab-pilot-homelab-pilot-crew
 hv="$chart/tests/fixtures/homelab-pilot-values.yaml"
-hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}"; }
+hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 h_all="$(hrender $hrel)"
 h_admin="$(hrender ${hrel}-rbac --set rbac.render=cluster --set rbac.namePrefix=$hrel)"
 h_tenant="$(hrender $hrel --set rbac.render=namespaced)"

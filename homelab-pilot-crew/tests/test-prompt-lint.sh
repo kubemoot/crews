@@ -34,6 +34,19 @@ check "lint catches a bare tool name" "1 FAIL" "$(plant 'ASSERT pods_get returns
 check "lint catches a defer line" "1 FAIL" "$(plant 'WHEN the question is about Helm THEN defer to k8s-helm')"
 check "lint passes a role statement" 0 "$(plant 'ASSERT you report a host by its name, not by its address')"
 check "lint ignores ordinary words that are also tool names" 0 "$(plant 'ASSERT you search the web and analyze what you find')"
+# A markdown prompt file opens with frontmatter the operator strips: the lint judges the words an
+# agent is told, so a tool name in the frontmatter's description is not a rule and one in the text is.
+plant_file() {
+  local probe
+  probe="$(mktemp -d)"
+  cp -R "$chart/." "$probe/"
+  printf '%s\n' 'apiVersion: kubemoot.ai/v1alpha1' 'kind: PromptModule' 'metadata:' '  name: planted' 'spec:' '  file: planted.md' '  order: 99' '  content: |' \
+    '    ---' '    name: planted' "    description: \"$1\"" '    use: system' '    ---' '' "    $2" >"$probe/templates/planted.yaml"
+  verdict "$probe" "$fixture"
+  rm -rf "$probe"
+}
+check "lint ignores a tool name in a file's frontmatter" 0 "$(plant_file 'ASSERT pods_get returns restart counts' 'ASSERT you report a host by its name')"
+check "lint catches a tool name in a file's text" "1 FAIL" "$(plant_file 'a plain description' 'ASSERT pods_get returns restart counts')"
 allow="$(mktemp)"
 echo 'ASSERT pods_get returns restart counts' >"$allow"
 check "lint honors an allowed line" 0 "$(ALLOW_LINES="$allow" plant 'ASSERT pods_get returns restart counts')"
