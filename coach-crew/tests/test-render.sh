@@ -34,7 +34,7 @@ check "the coordinator calls no tools" "false" "$(agent coach-coordinator '.spec
 
 # No Moot and no access, identity or network fields: the Moot holds the door.
 check "no Moot rendered" "" "$(yq -N 'select(.kind == "Moot") | .metadata.name' <<<"$out")"
-check "the Crew holds only description and discussion" '["description","discussion"]' "$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec | keys' <<<"$out")"
+check "the Crew holds only archetype, description and discussion" '["archetype","description","discussion"]' "$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec | keys' <<<"$out")"
 check "the discussion block holds only enabled" '["enabled"]' "$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec.discussion | keys' <<<"$out")"
 ! grep -qE 'allowAnonymous|tokenReview|connectedAccounts|allowedIngress|serviceTokens' <<<"$out" || { echo "FAIL access fields rendered"; failures=$((failures + 1)); }
 
@@ -94,20 +94,22 @@ check "the reasoning agents declare reasoning" "analyst,coach-coordinator" "$(yq
 
 # Autonomy level 1: stated in the prompts, and no other level is accepted.
 check "autonomy.level 2 is refused" "1" "$(render_err --set autonomy.level=2 | grep -c 'autonomy.level must be 1')"
-proto="$(prompt discussion-protocol)"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
+proto="$(prompt coach-crew)"
 check "the protocol states level 1" "1" "$(grep -c 'autonomy level 1: it may change only its own experiment settings' <<<"$proto")"
 check "the protocol declines to edit another crew" "1" "$(grep -c 'is declined in one sentence and answered with the recommendation' <<<"$proto")"
 check "the protocol keeps the judge out of reach" "1" "$(grep -c 'outside the coach.s reach' <<<"$proto")"
 check "the protocol states the data rule" "1" "$(grep -c 'never questions people asked a crew of this Moot' <<<"$proto")"
 check "counts come from the sandbox" "1" "$(grep -c 'code sandbox, never from reasoning in the head' <<<"$proto")"
-check "the red-team never exploits beyond proof" "1" "$(prompt red-team-system | grep -c 'never uses a hole beyond showing it')"
-check "the experimenter changes exactly one variable" "1" "$(prompt experimenter-system | grep -c 'differ only in that variable')"
-check "the experimenter changes nothing about the target crew" "1" "$(prompt experimenter-system | grep -c 'changes nothing about the target crew')"
+check "the red-team never exploits beyond proof" "1" "$(prompt red-team | grep -c 'never uses a hole beyond showing it')"
+check "the experimenter changes exactly one variable" "1" "$(prompt experimenter | grep -c 'differ only in that variable')"
+check "the experimenter changes nothing about the target crew" "1" "$(prompt experimenter | grep -c 'changes nothing about the target crew')"
 
 # Prompts are ADL (no WHEN/THEN rules): each module opens with DEFINE DOMAIN and has a DESCRIPTION,
 # and every Agent's promptRefs name a module the chart ships.
 mods="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort)"
-check "prompt modules" "advisory-prompt,analyst-system,coordinator-decision-logic,discussion-protocol,experimenter-system,red-team-system,scout-system,synthesis-prompt" "$(paste -sd, - <<<"$mods")"
+check "prompt modules" "analyst,coach-coordinator,coach-crew,experimenter,red-team,scout" "$(paste -sd, - <<<"$mods")"
 for m in $mods; do
   body="$(prompt "$m")"
   check "prompt $m starts with DEFINE DOMAIN" "DEFINE DOMAIN" "$(sed -n 1p <<<"$body" | cut -c1-13)"

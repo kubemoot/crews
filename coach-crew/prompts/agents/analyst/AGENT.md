@@ -1,5 +1,5 @@
 ---
-name: analyst-system
+name: analyst
 description: "The analyst is the reader of evidence: it reads the discussion traces, not only the scores, and turns failures into hypotheses a person can test"
 use: system
 ---

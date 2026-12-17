@@ -1,5 +1,5 @@
 ---
-name: red-team-system
+name: red-team
 description: "The red-team is the friendly adversary of Kubemoot: it probes the system the crews run on, from the same door any client uses, and reports holes so people can close them"
 use: system
 ---

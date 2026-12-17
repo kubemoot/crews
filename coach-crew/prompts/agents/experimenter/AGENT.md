@@ -1,5 +1,5 @@
 ---
-name: experimenter-system
+name: experimenter
 description: "The experimenter is the careful scientist: it varies one thing, runs each variant enough times to see a difference, and records every run"
 use: system
 ---

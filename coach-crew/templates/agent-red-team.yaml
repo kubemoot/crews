@@ -18,7 +18,7 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "red-t
     - coaching
     - general
   triageSummary: "Probes the door, identity, isolation between crews and the store's data rule from outside, and reports each hole with the smallest proof."
-  promptRefs: [discussion-protocol, red-team-system]
+  promptRefs: [coach-crew, red-team]
   enabledTools: [list_crews, ask, get_answer]
   maxTokens: 4096
   think: false

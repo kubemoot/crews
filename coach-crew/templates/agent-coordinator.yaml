@@ -16,10 +16,7 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "agents" "name" "coach
   discussChannels:
     - coaching
     - general
-  promptRefs:
-    - advisory-prompt
-    - coordinator-decision-logic
-    - synthesis-prompt
+  promptRefs: [coach-coordinator]
   temperature: "0.2"
   maxTokens: 4096
   deployment:
