@@ -14,7 +14,8 @@ ignore=" ${IGNORE_WORDS:-analyze search} "
 # shellcheck disable=SC2206
 vocab_args=(${VOCAB_ARGS:-"$@"})
 
-render() { helm template t "$chart" --set ragSources.enabled=false "$@"; }
+strip="$(dirname "$0")/strip-prompt-frontmatter.sh"
+render() { helm template t "$chart" --set ragSources.enabled=false "$@" | "$strip"; }
 
 vocab="$(render "${vocab_args[@]}" | yq -N 'select(.kind == "Agent") | .spec.enabledTools // [] | .[]' | sort -u)"
 out="$(render "$@")"

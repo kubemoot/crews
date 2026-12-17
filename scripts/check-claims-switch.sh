@@ -24,9 +24,10 @@ roles="${CLAIMS_ROLES:?set CLAIMS_ROLES to the PromptModules that carry the idea
 fail=0
 no() { echo "FAIL $*" >&2; fail=1; }
 
-default="$(helm template t "$chart" "$@")" || { echo "the chart did not render" >&2; exit 2; }
-off="$(helm template t "$chart" "$@" --set claims.sourced=false)" || { echo "the chart did not render" >&2; exit 2; }
-on="$(helm template t "$chart" "$@" --set claims.sourced=true)" || { echo "the chart did not render with claims on" >&2; exit 2; }
+strip="$(dirname "$0")/strip-prompt-frontmatter.sh"
+default="$(helm template t "$chart" "$@" | "$strip")" || { echo "the chart did not render" >&2; exit 2; }
+off="$(helm template t "$chart" "$@" --set claims.sourced=false | "$strip")" || { echo "the chart did not render" >&2; exit 2; }
+on="$(helm template t "$chart" "$@" --set claims.sourced=true | "$strip")" || { echo "the chart did not render with claims on" >&2; exit 2; }
 
 [ "$default" = "$off" ] || no "the default render differs from claims.sourced=false: the switch must default to off"
 crew_claims() { yq -N 'select(.kind == "Crew") | .spec.claims.sourced // "unset"' <<<"$1" | grep . || echo none; }

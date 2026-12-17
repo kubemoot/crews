@@ -20,11 +20,11 @@ agent_line='you name the assumption you made and answer under it'
 talker_line='the talker names that assumption and answers under it'
 coord_line='an assumption an agent stated stays visible in the answer'
 
-oguide="$(helm template t "$root/oguide-crew" -n x)"
-coach="$(helm template t "$root/coach-crew" -n x)"
-chat="$(helm template t "$root/chat-crew" -n x)"
-fitness="$(helm template t "$root/kubemoot-fitness-crew" -n x)"
-pilot="$(helm template t "$root/homelab-pilot-crew" -n x --set ragSources.enabled=false)"
+oguide="$(helm template t "$root/oguide-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
+coach="$(helm template t "$root/coach-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
+chat="$(helm template t "$root/chat-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
+fitness="$(helm template t "$root/kubemoot-fitness-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
+pilot="$(helm template t "$root/homelab-pilot-crew" -n x --set ragSources.enabled=false | "$root/scripts/strip-prompt-frontmatter.sh")"
 
 check "oguide: the agent line is in discussion-protocol" "discussion-protocol" "$(holders "$oguide" "$agent_line")"
 check "oguide: the coordinator line is in synthesis-prompt" "synthesis-prompt" "$(holders "$oguide" "$coord_line")"

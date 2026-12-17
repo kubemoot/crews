@@ -17,7 +17,8 @@ fixture="$2"
 shift 2
 ignore=" ${IGNORE_WORDS:-analyze search config} "
 
-out="$(helm template t "$chart" --set ragSources.enabled=false "$@")" \
+strip="$(dirname "$0")/strip-prompt-frontmatter.sh"
+out="$(helm template t "$chart" --set ragSources.enabled=false "$@" | "$strip")" \
   || { echo "the chart did not render" >&2; exit 2; }
 tools="$(yq -N '.servers[] | (.tools // []) + (.write // []) | .[]' "$fixture" | sort -u)" \
   || { echo "cannot read $fixture" >&2; exit 2; }
