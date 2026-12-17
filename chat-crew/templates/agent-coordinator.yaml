@@ -13,10 +13,7 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "chat-c
   work: answer
   discussChannels:
     - general
-  promptRefs:
-    - advisory-prompt
-    - coordinator-decision-logic
-    - synthesis-prompt
+  promptRefs: [chat-coordinator]
   temperature: "0.3"
   maxTokens: 1024
   deployment:
