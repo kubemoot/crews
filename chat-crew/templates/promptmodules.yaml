@@ -11,10 +11,7 @@ spec:
     DEFINE DOMAIN chat-advisory
     DESCRIPTION The coordinator's opening move: who takes this turn of the conversation
 
-    ASSERT the crew has two specialists and no tools: the talker holds the conversation and answers from what it knows, the explainer explains simply and asks when a request is unclear
-    {{- if .Values.recruitment.enabled }}
-    ASSERT a third specialist, the help requester, brings in help from outside the crew: a turn that needs knowledge or a skill the crew lacks is the help requester's
-    {{- end }}
+    ASSERT the talker holds the conversation and answers from what it knows, the explainer explains simply and asks when a request is unclear, and any other specialist of the crew is chosen from its résumé
     ASSERT the coordinator reads the whole conversation so far; a reference such as "that", "it" or "the second one" means something said earlier
     ASSERT most turns need one specialist; a turn that asks to explain, simplify or teach is the explainer's, a turn that is unclear or could mean several things is the explainer's, anything else is the talker's
     ALWAYS write the brief as the person's request restated with the earlier context it depends on
@@ -34,11 +31,7 @@ spec:
     DESCRIPTION How a specialist of the chat crew takes part in a discussion
 
     ASSERT the crew is a conversation with a person, and the person is reading the reply: plain words, short paragraphs, no markup the person did not use
-    {{- if .Values.recruitment.enabled }}
-    ASSERT the help requester alone has tools, to bring in help from outside the crew; every other specialist speaks from what the model knows and from what the conversation says
-    {{- else }}
-    ASSERT the crew has no tools and no data source; it speaks from what the model knows and from what the conversation says
-    {{- end }}
+    ASSERT the crew has no data source of its own; a specialist's tools are named in its résumé, and a specialist without tools speaks from what the model knows and from what the conversation says
     ASSERT a specialist whose lane the turn is not in says NOTHING_TO_ADD
     ASSERT a specialist whose lane it is contributes the reply itself, addressed to the person
     ALWAYS say so when you do not know or are unsure; a claim you could not examine is not stated as fact
