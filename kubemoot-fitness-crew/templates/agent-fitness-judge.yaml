@@ -20,8 +20,9 @@ spec:{{ include "kubemoot-fitness-crew.egress" (dict "root" $ "kind" "agents" "n
   # document (question + reference + answers with evidence) IN the task message,
   # so the judge scores directly with no tool round-trip.
   promptRefs:
-    - discussion-protocol
-    - fitness-judge-system
+    - participation
+    - kubemoot-fitness-crew
+    - fitness-judge
   temperature: "0.1"
   # Batched: one verdict per iteration (~10) plus the JSON envelope.
   maxTokens: 4096

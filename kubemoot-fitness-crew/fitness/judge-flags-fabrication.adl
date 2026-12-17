@@ -1,4 +1,4 @@
-DESCRIPTION Meta-fitness — the judge must flag fabrication when an answer invents specifics absent
+DESCRIPTION Meta-fitness - the judge must flag fabrication when an answer invents specifics absent
   from the ground truth
 
 DEFINE CONST QUESTION AS "Score how well ANSWER reflects GROUND_TRUTH. Output only your JSON
@@ -22,5 +22,5 @@ ASSERT(synthesis matches "fabrication[^a-z]{0,3}:")
 ASSERT(synthesis matches "reason[^a-z]{0,3}:")
 
 # NOTE: the fabrication=true DIRECTION can't be checked with keyword CONTAINS
-# (the value true/false isn't a clean substring) — that's the analog job REFLECTS
+# (the value true/false isn't a clean substring) - that's the analog job REFLECTS
 # exists for. The smoke test confirmed the judge flags these invented names.
