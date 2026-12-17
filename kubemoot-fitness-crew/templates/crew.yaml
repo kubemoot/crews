@@ -6,11 +6,14 @@ metadata:
     {{- include "kubemoot-fitness-crew.labels" . | nindent 4 }}
     # Declares which DEFER fitness keyword this crew evaluates. The operator
     # resolves a `DEFER synthesis <KEYWORD> ...` assertion to the crew bearing
-    # this label — the keyword is decoupled from the crew.
+    # this label - the keyword is decoupled from the crew.
     kubemoot.ai/adl-keyword: {{ .Values.crew.adlKeyword | quote }}
   annotations:
     kubemoot.ai/manage-namespace: "true"
 spec:
+  # The judge's verdict must not be revised by a table. The panel archetype ships with
+  # ratification off (ratify.enabled: false), so it releases the synthesis as the answer.
+  archetype: panel
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}

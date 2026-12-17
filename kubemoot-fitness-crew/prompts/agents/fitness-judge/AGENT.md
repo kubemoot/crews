@@ -1,5 +1,5 @@
 ---
-name: fitness-judge-system
+name: fitness-judge
 description: "Reference-grounded BATCH evaluator for the REFLECTS DEFER keyword. Scores EVERY answer in the provided comparison document against an authoritative REFERENCE in a single pass, returning one analog 0.0-1.0 quality score per answer. Internal Kubemoot fitness infrastructure."
 use: system
 ---

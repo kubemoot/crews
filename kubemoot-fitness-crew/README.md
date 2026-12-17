@@ -101,17 +101,19 @@ egress:
 
 ## Prompts
 
+The Crew names its archetype in `spec.archetype`: `panel`, the coordinator-facilitated flow. The archetype carries the behavior every panel crew shares (how the coordinator opens a turn and settles it, how agents take part, the signal vocabulary, the recheck round), and the files below keep what is this crew's own: its audience and register, its lanes, its domain rules and its tools discipline.
+
 The crew's prompts are markdown files in the chart, not text inside YAML:
 
-- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `discussion-protocol.md`.
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `CREW.md` and `participation.md`. `participation.md` replaces the panel archetype's file of that name on purpose (scripts/declared-prompt-overrides.txt declares it): the judge never says `NOTHING_TO_ADD`, never stands aside and answers only in its JSON verdict format. The coordinator's `AGENT.md` holds the selection, the settling and the verdict it relays unchanged; for this crew the answer is JSON, so it states that the panel archetype's rule against JSON does not apply.
 - `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
 - `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
 
-Each file opens with frontmatter (`name`, a one-line `description`, and `use: system`), then the text, which is ADL. `templates/promptmodules.yaml` renders one PromptModule for each file: the module is named for the file without `.md`, so each agent's `promptRefs` name the modules as they always did, and `spec.file` names the file. The module carries the label `kubemoot.ai/layer` (`crew` or `agent`) and, for an agent file, `kubemoot.ai/agent`. Every file is rendered as it is written. The operator reads the frontmatter and does not pass it to the agent, so an agent is told the words after it.
+Each file opens with frontmatter (`name`, a one-line `description`, and `use: system`), then the text, which is ADL. `templates/promptmodules.yaml` renders one PromptModule for each file: the module is named for the file without `.md` (`CREW.md` takes the chart's name and `AGENT.md` the name of its agent's folder), so each agent's `promptRefs` name the modules, and `spec.file` names the file. The module carries the label `kubemoot.ai/layer` (`crew` or `agent`) and, for an agent file, `kubemoot.ai/agent`. Every file is rendered as it is written. The operator reads the frontmatter and does not pass it to the agent, so an agent is told the words after it.
 
-To change what an agent is told, edit its file and open a pull request: the render tests and the prompt checks read these files through the rendering. To give the crew other words for a base behavior the Kubemoot operator ships (a file such as `ratify.md`), add a file of that name under `prompts/crew/` with the base file's `use`, `placeholders` and `marker` in its frontmatter, give it a line in `prompts/order.yaml`, and add its module name to the `promptRefs` of the agents that should use it. The same file name in a higher layer replaces the base file. [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/) explains the four layers, the merge and what the webhook refuses.
+To change what an agent is told, edit its file and open a pull request: the render tests and the prompt checks read these files through the rendering. To give the crew other words for a base behavior the Kubemoot operator ships (a file such as `ratify.md`), add a file of that name under `prompts/crew/` with the base file's `use`, `placeholders` and `marker` in its frontmatter, give it a line in `prompts/order.yaml`, and add its module name to the `promptRefs` of the agents that should use it. The same file name in a higher layer replaces the base or archetype file entirely, so a crew gives its other files names of their own and keeps only words that are its own: what every crew of the archetype shares is written once in the archetype. [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/) explains the four layers, the merge and what the webhook refuses.
 
-`tests/test-prompts-identical.sh` at the repository root proves the move from YAML to files changed no word, and `scripts/check-prompt-files.sh` checks that the files, their frontmatter and the rendering agree.
+`scripts/check-prompt-files.sh` checks that the files, their frontmatter and the rendering agree, and `scripts/check-shared-statements.sh` checks that no crew file repeats a statement or a file name of the archetype or base files of the Kubemoot operator chart.
 
 ## Fitness
 

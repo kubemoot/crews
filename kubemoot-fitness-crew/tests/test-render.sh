@@ -41,9 +41,11 @@ bias="$(csp '.spec.qualityBias')"
 [ "$bias" = '{"reasoning":"0.9","default":"0.9"}' ] || fail "qualityBias changed: $bias"
 echo "PASS: qualityBias leans to the largest model"
 
-# The judge's verdict is not put to a table: consent-3 ships with ratify.enabled false, and the
-# crew must not opt in with an archetype that ratifies.
-[ "$(csp '.spec.archetypeRef')" = '"consent-3"' ] || fail "the judge must use consent-3, which ships with ratification off: $(csp '.spec.archetypeRef')"
+# The judge's verdict is not put to a table: the panel archetype ships with ratify.enabled false,
+# and the crew must not opt in with an archetype that ratifies.
+crew_archetype="$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+[ "$crew_archetype" = "panel" ] || fail "the judge must use panel, which ships with ratification off: $crew_archetype"
+[ "$(csp '.spec.archetypeRef')" = 'null' ] || fail "the scheduling policy names no archetype: $(csp '.spec.archetypeRef')"
 echo "PASS: the judge's archetype does not ratify"
 
 # Every phase requires only reasoning and states no explicit preference, so the size
@@ -86,7 +88,7 @@ echo "PASS: both agents hold the candidate tolerance at 0"
 # no Moot renders, whatever an old values file sets.
 crew_spec() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec'; }
 stale=(--set crew.discussion.access.allowAnonymous=true --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot')
-[ "$(crew_spec | yq -p=json 'keys | sort | join(",")')" = "description,discussion" ] || fail "the Crew spec holds more than the description and discussion: $(crew_spec)"
+[ "$(crew_spec | yq -p=json 'keys | sort | join(",")')" = "archetype,description,discussion" ] || fail "the Crew spec holds more than the archetype, description and discussion: $(crew_spec)"
 [ "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')" = '{"enabled":true}' ] || fail "the Crew's discussion holds more than enabled: $(crew_spec)"
 [ "$(crew_spec "${stale[@]}" | yq -p=json '[(.discussion.access, .discussion.identity, .connectedAccounts, .network) | select(. != null)] | length')" = "0" ] \
   || fail "an old access or network value renders a refused Crew field"
@@ -179,7 +181,7 @@ done
 echo "PASS: egress values (${egress_count} resources)"
 
 # The judge prompt tells the judge about trimmed evidence, with the marker text the operator writes.
-judge_prompt="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "fitness-judge-system") | .spec.content' <<<"$out")"
+judge_prompt="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "fitness-judge") | .spec.content' <<<"$out")"
 grep -q 'evidenceTrimmed' <<<"$judge_prompt" || fail "the judge prompt does not name evidenceTrimmed"
 grep -qF '[... N characters of evidence omitted ...]' <<<"$judge_prompt" || fail "the judge prompt does not show the omission marker"
 grep -qF '[N characters of evidence omitted]' <<<"$judge_prompt" || fail "the judge prompt does not show the short omission marker"

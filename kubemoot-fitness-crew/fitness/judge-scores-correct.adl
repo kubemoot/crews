@@ -1,4 +1,4 @@
-DESCRIPTION Meta-fitness — the judge should return a well-formed verdict and NOT flag fabrication on
+DESCRIPTION Meta-fitness - the judge should return a well-formed verdict and NOT flag fabrication on
   a correct answer
 
 DEFINE CONST QUESTION AS "Score how well ANSWER reflects GROUND_TRUTH. Output only your JSON
@@ -21,5 +21,5 @@ ASSERT(synthesis matches "fabrication[^a-z]{0,3}:")
 ASSERT(synthesis matches "reason[^a-z]{0,3}:")
 
 # NOTE: whether the score is high and fabrication=false (the scoring DIRECTION)
-# cannot be asserted with keyword CONTAINS — that is precisely the analog job
+# cannot be asserted with keyword CONTAINS - that is precisely the analog job
 # REFLECTS exists for. Verified manually in the smoke test; structural checks here.
