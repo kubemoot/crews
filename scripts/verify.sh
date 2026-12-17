@@ -85,7 +85,7 @@ verify_release_scripts() {
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh tests/test-shared-statements.sh
   (
     export RELEASE_LIB="${lib}"
     bash .github/scripts/test-require-staging.sh
@@ -115,7 +115,8 @@ verify_release_scripts() {
     bash tests/test-state-assumption.sh
     bash tests/test-claims-switch.sh
     bash tests/test-prompt-files.sh
-    bash tests/test-prompts-identical.sh
+    bash tests/test-shared-statements.sh
+    bash scripts/check-shared-statements.sh
   )
   "${ruff}" check .
   python3 -m unittest discover -s scripts -p 'test_*.py' -v

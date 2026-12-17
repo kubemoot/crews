@@ -1,0 +1,6 @@
+# Crew prompt files that replace an archetype or base file on purpose, one path per line, relative
+# to the repository root. A crew file with the name of an archetype or base file replaces that
+# file entirely, so each replacement is declared here.
+# The fitness judge never stands aside and answers only in its JSON verdict format, which the
+# panel archetype's participation rules forbid.
+kubemoot-fitness-crew/prompts/crew/participation.md
