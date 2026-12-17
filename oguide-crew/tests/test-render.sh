@@ -791,6 +791,21 @@ check "no module says 'raise a CONCERN' without the prefix" 0 \
 wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace-mcp\") | .metadata.annotations[\"kubemoot.ai/$1\"]" <<<"$out"; }
 check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
 check "workspace-mcp names the crew for its bus profile" "oguide" "$(wsann nats-crew)"
+# The Crew runs on panel, and each agent loads exactly these prompt modules.
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
+check "promptRefs of oguide-coordinator" "selection,catalog-grounding,oguide-coordinator" "$(refs_of oguide-coordinator)"
+check "promptRefs of curator" "oguide-crew,catalog-grounding,response-style,curator,analyst-review-protocol" "$(refs_of curator)"
+check "promptRefs of events-scout" "oguide-crew,catalog-grounding,response-style,tooler-discipline,events-scout" "$(refs_of events-scout)"
+check "promptRefs of library-search" "oguide-crew,catalog-grounding,response-style,tooler-discipline,library-search" "$(refs_of library-search)"
+# The agents are offered the signal tool by the panel archetype, so no module teaches the
+# CONCERN: or TOOL_GAP: reply words, and the coordinator and a specialist carry their own rules.
+for m in oguide-crew oguide-coordinator library-search; do
+  check "$m teaches no verdict reply word" 0 "$(yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" <<<"$out" | grep -cE 'CONCERN:|TOOL_GAP|respond NOTHING_TO_ADD' || true)"
+done
+check "the coordinator module holds the library rule" 1 "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "oguide-coordinator") | .spec.content' <<<"$out" | grep -c 'is a question about the O.Reilly library')"
+check "the library-search module holds its search scope" 1 "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "library-search") | .spec.content' <<<"$out" | grep -c 'you search released books, videos, courses')"
+
 
 if [ "$failures" -ne 0 ]; then echo "${failures} test(s) failed"; exit 1; fi
 echo "all O'guide render tests passed"

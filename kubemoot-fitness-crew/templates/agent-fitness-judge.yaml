@@ -21,6 +21,7 @@ spec:{{ include "kubemoot-fitness-crew.egress" (dict "root" $ "kind" "agents" "n
   # so the judge scores directly with no tool round-trip.
   promptRefs:
     - participation
+    - careful-worker
     - kubemoot-fitness-crew
     - fitness-judge
   temperature: "0.1"

@@ -72,7 +72,7 @@ The Crew names its archetype in `spec.archetype`: `panel`, the coordinator-facil
 
 The crew's prompts are markdown files in the chart, not text inside YAML:
 
-- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `CREW.md`. The coordinator's `AGENT.md` holds the lanes it picks from, when it settles and how it writes the reply.
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `CREW.md`. The coordinator's `AGENT.md` holds the lanes it picks from, when it settles and how it writes the reply. The help requester's file leaves out that a request waiting on a person's approval is said to wait and that a refusal is reported plainly: the `commons` archetype's `asking-for-help.md` says both, and a Moot gets `commons` unless it names another MootArchetype.
 - `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
 - `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
 

@@ -197,3 +197,16 @@ helm lint "$chart" >/dev/null || fail "helm lint"
 echo "PASS: helm lint"
 bash "$chart/../scripts/check-prompt-files.sh" "$chart" >/dev/null 2>&1 || fail "the prompt files disagree with the rendering"
 echo "PASS: the prompt files agree with the rendering"
+
+# The Crew runs on panel, and both agents load the crew's own participation and careful-worker
+# files (declared replacements) so neither receives the base layer's assumption or unsure lines.
+refs() { render | yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")"; }
+[ "$(refs fitness-judge)" = "participation,careful-worker,kubemoot-fitness-crew,fitness-judge" ] || fail "the judge's promptRefs: $(refs fitness-judge)"
+[ "$(refs fitness-coordinator)" = "participation,careful-worker,synthesis,fitness-coordinator" ] || fail "the coordinator's promptRefs: $(refs fitness-coordinator)"
+for agent in fitness-judge fitness-coordinator; do
+  for m in $(render | yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]"); do
+    ! render | yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" | grep -qi 'name the assumption you made' || fail "$agent receives an assumption line from $m"
+  done
+done
+[ "$(render | yq -N 'select(.kind == "PromptModule" and .metadata.name == "careful-worker") | .spec.file')" = "careful-worker.md" ] || fail "the careful-worker module does not replace the base file name"
+echo "PASS: panel, the promptRefs of both agents and no assumption line for the judge"

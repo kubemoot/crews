@@ -160,6 +160,16 @@ check "the door Secret defaults to coach-door-token" "coach-door-token" "$(yq '.
 wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace-mcp\") | .metadata.annotations[\"kubemoot.ai/$1\"]" <<<"$out"; }
 check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
 check "workspace-mcp names the crew for its bus profile" "coach" "$(wsann nats-crew)"
+# The Crew runs on panel, and each agent loads exactly these prompt modules.
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
+check "promptRefs of coach-coordinator" "coach-coordinator" "$(refs_of coach-coordinator)"
+check "promptRefs of analyst" "coach-crew,analyst" "$(refs_of analyst)"
+check "promptRefs of experimenter" "coach-crew,experimenter" "$(refs_of experimenter)"
+check "promptRefs of red-team" "coach-crew,red-team" "$(refs_of red-team)"
+check "promptRefs of scout" "coach-crew,scout" "$(refs_of scout)"
+
+
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi

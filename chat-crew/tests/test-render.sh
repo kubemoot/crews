@@ -134,6 +134,14 @@ check "the specialist weighs the shared cost of another agent" "1" "$(grep -c 'o
 check "the specialist answers with what it has when help is refused" "1" "$(grep -c 'help is refused or fails, the table answers with what it has' <<<"$rprompt")"
 shipped="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$on")"
 check "the specialist's promptRefs are shipped" "" "$(for r in $(agent_on '.spec.promptRefs[]' | tr -d '"'); do grep -qx "$r" <<<"$shipped" || echo "$r"; done)"
+# The Crew runs on panel, and each agent loads exactly these prompt modules.
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
+check "promptRefs of chat-coordinator" "chat-coordinator" "$(refs_of chat-coordinator)"
+check "promptRefs of talker" "chat-crew,talker" "$(refs_of talker)"
+check "promptRefs of explainer" "chat-crew,explainer" "$(refs_of explainer)"
+check "promptRefs of help-requester (recruitment on)" "chat-crew,help-requester" "$(refs_of help-requester "$on")"
+
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all checks passed"; else echo "$failures check(s) failed"; exit 1; fi
