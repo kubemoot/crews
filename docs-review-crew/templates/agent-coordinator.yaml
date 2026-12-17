@@ -13,10 +13,7 @@ spec:{{ include "docs-review-crew.egress" (dict "root" $ "kind" "agents" "name" 
   work: answer
   discussChannels:
     - general
-  promptRefs:
-    - advisory-prompt
-    - coordinator-decision-logic
-    - synthesis-prompt
+  promptRefs: [docs-review-coordinator]
   temperature: "0.2"
   maxTokens: 2048
   deployment:
