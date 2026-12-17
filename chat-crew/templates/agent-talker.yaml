@@ -13,7 +13,7 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "talker
   discussChannels:
     - general
   triageSummary: "Answers general questions and follow-ups in plain conversation, using the earlier turns of the conversation."
-  promptRefs: [discussion-protocol, talker-system]
+  promptRefs: [chat-crew, talker]
   temperature: "0.4"
   maxTokens: 1024
   deployment:

@@ -13,7 +13,7 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "explai
   discussChannels:
     - general
   triageSummary: "Explains things simply with plain words and an example, and asks a clarifying question when a request is unclear."
-  promptRefs: [discussion-protocol, explainer-system]
+  promptRefs: [chat-crew, explainer]
   temperature: "0.4"
   maxTokens: 1024
   deployment:

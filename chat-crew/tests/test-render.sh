@@ -25,12 +25,12 @@ out="$(render)"
 
 # The crew: a coordinator and two conversational specialists.
 check "agents" "chat-coordinator,explainer,talker" "$(agents)"
-check "resource kinds" "Agent=3,ConfigMap=1,Crew=1,CrewSchedulingPolicy=1,PromptModule=6" "$(kinds)"
+check "resource kinds" "Agent=3,ConfigMap=1,Crew=1,CrewSchedulingPolicy=1,PromptModule=4" "$(kinds)"
 
 # No Moot and no access, identity or network fields on the Crew: the Moot holds the door.
 check "no Moot rendered" "" "$(yq -N 'select(.kind == "Moot") | .metadata.name' <<<"$out")"
 crew="$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec' <<<"$out")"
-check "the Crew holds only description and discussion.enabled" '["description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
+check "the Crew holds only archetype, description and discussion.enabled" '["archetype","description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
 check "the discussion block holds only enabled" '["enabled"]' "$(yq -p=json -o=json -I=0 '.discussion | keys' <<<"$crew")"
 ! grep -qE 'allowAnonymous|tokenReview|connectedAccounts|allowedIngress|serviceTokens' <<<"$out" || { echo "FAIL access fields rendered"; failures=$((failures + 1)); }
 
@@ -54,7 +54,8 @@ check "every Agent declares work: answer" "chat-coordinator=answer,explainer=ans
 check "qualityBias" '{"default":"0.6"}' "$(csp '.spec.qualityBias')"
 check "phases" "mulling,synthesis,triage" "$(csp '.spec.rules[].phase' | tr -d '"' | paste -sd, -)"
 check "triage prefers faster" "50" "$(csp '.spec.rules[] | select(.phase == "triage") | .preferFaster')"
-check "the crew states its archetype" '"consent-3"' "$(csp '.spec.archetypeRef')"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
 got="$(render --set 'scheduling.requireLabels.kubemoot\.ai/chat=true' | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | sort -u)"
 check "scheduling.requireLabels narrows every phase" '{"kubemoot.ai/chat":"true"}' "$got"
 check "requireLabels reaches all three phases" "3" "$(render --set 'scheduling.requireLabels.kubemoot\.ai/chat=true' | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | grep -c .)"
@@ -112,25 +113,25 @@ check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<
 # The request_help specialist: absent by default, one tooling agent with two tools when recruitment is on.
 on="$(render --set recruitment.enabled=true)"
 agent_on() { yq -N -o=json -I=0 "select(.kind == \"Agent\" and .metadata.name == \"help-requester\") | $1" <<<"$on"; }
-check "recruitment is off by default" "" "$(yq -N 'select(.metadata.name == "help-requester") | .kind' <<<"$out")"
+check "recruitment is off by default" "" "$(yq -N 'select(.kind == "Agent" and .metadata.name == "help-requester") | .kind' <<<"$out")"
 check "recruitment on adds the specialist" "chat-coordinator,explainer,help-requester,talker" "$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$on" | sort | paste -sd, -)"
 check "the specialist holds request_help and ask_crew" '["request_help","ask_crew"]' "$(agent_on '.spec.enabledTools')"
 check "the specialist declares the outside help domain" '["outside help"]' "$(agent_on '.spec.domains')"
-coordmods="$(for m in advisory-prompt discussion-protocol coordinator-decision-logic synthesis-prompt; do yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" <<<"$on"; done)"
+coordmods="$(for m in chat-coordinator chat-crew; do yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" <<<"$on"; done)"
 check "the coordinator modules do not name the specialist" "0" "$(grep -c 'help requester' <<<"$coordmods" || true)"
-coordmods_off="$(for m in advisory-prompt discussion-protocol coordinator-decision-logic synthesis-prompt; do yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" <<<"$out"; done)"
+coordmods_off="$(for m in chat-coordinator chat-crew; do yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" <<<"$out"; done)"
 check "the coordinator modules do not change when recruitment is on" "$coordmods_off" "$coordmods"
 check "no other agent lists a tool" "help-requester" "$(yq -N 'select(.kind == "Agent") | select(.spec | has("enabledTools")) | .metadata.name' <<<"$on")"
 check "the specialist declares tool-calling" '["tool-calling"]' "$(agent_on '.spec.capabilities')"
 check "the liaison server projects the peers token" '"kubemoot-peers/recursive-dogfooding"' "$(yq -N -o=json -I=0 'select(.kind == "MCPServer") | .spec.registry.projectedToken.audience' <<<"$on")"
 check "the liaison server holds no Secret" "" "$(yq -N 'select(.kind == "MCPServer") | .spec.registry.authSecretRef' <<<"$on" | grep -v '^null$' || true)"
-rprompt="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "request-help-system") | .spec.content' <<<"$on")"
+rprompt="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "help-requester") | .spec.content' <<<"$on")"
 check "the specialist prompt is ADL" "DEFINE DOMAIN" "$(sed -n 1p <<<"$rprompt" | cut -c1-13)"
 check "the specialist prompt has a DESCRIPTION" "1" "$(grep -c '^DESCRIPTION ' <<<"$rprompt")"
 check "the specialist prompt has no WHEN or THEN rule" "0" "$(grep -cE '^(WHEN|THEN) ' <<<"$rprompt" || true)"
 check "the specialist prompt names no tool" "0" "$(grep -cE 'request_help|ask_crew' <<<"$rprompt" || true)"
 check "the specialist weighs the shared cost of another agent" "1" "$(grep -c 'only when its answer would change the outcome' <<<"$rprompt")"
-check "the specialist says help refused is said plainly" "1" "$(grep -c 'refused or fails is said plainly' <<<"$rprompt")"
+check "the specialist answers with what it has when help is refused" "1" "$(grep -c 'help is refused or fails, the table answers with what it has' <<<"$rprompt")"
 shipped="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$on")"
 check "the specialist's promptRefs are shipped" "" "$(for r in $(agent_on '.spec.promptRefs[]' | tr -d '"'); do grep -qx "$r" <<<"$shipped" || echo "$r"; done)"
 

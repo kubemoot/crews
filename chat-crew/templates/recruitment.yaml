@@ -18,7 +18,7 @@ spec:{{ include "chat-crew.egress" (dict "root" $ "kind" "agents" "name" "help-r
   domains:
     - outside help
   triageSummary: "Brings in a seat or an independent sub-crew when the crew lacks the knowledge or skill a question needs, asks it, and reports what came back."
-  promptRefs: [discussion-protocol, request-help-system]
+  promptRefs: [chat-crew, help-requester]
   enabledTools: [request_help, ask_crew]
   temperature: "0.3"
   maxTokens: 1024
