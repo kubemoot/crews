@@ -472,6 +472,20 @@ egress:
 - "What upcoming O'Reilly live events are there on agentic AI, and when are they?"
 - "What has Neal Ford published recently on O'Reilly?"
 
+## Prompts
+
+The crew's prompts are markdown files in the chart, not text inside YAML:
+
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `discussion-protocol.md`, `catalog-grounding.md`, `response-style.md`, `tooler-discipline.md` and the coordinator's `advisory-prompt.md` (it sits in the crew layer so the files of the coordinator join in the same order as before).
+- `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
+- `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
+
+Each file opens with frontmatter (`name`, a one-line `description`, and `use: system`), then the text, which is ADL. `templates/promptmodules.yaml` renders one PromptModule for each file: the module is named for the file without `.md`, so each agent's `promptRefs` name the modules as they always did, and `spec.file` names the file. The module carries the label `kubemoot.ai/layer` (`crew` or `agent`) and, for an agent file, `kubemoot.ai/agent`. Lines that follow `oreilly.expert.enabled`, `perPerson.enabled` or `claims.sourced` sit in the files between Go template lines, which the chart renders with `tpl`; no other template function runs on the files, and the goose seat's file is rendered only with `gooseSeat.enabled`. The operator reads the frontmatter and does not pass it to the agent, so an agent is told the words after it.
+
+To change what an agent is told, edit its file and open a pull request: the render tests and the prompt checks read these files through the rendering. To give the crew other words for a base behavior the Kubemoot operator ships (a file such as `ratify.md`), add a file of that name under `prompts/crew/` with the base file's `use`, `placeholders` and `marker` in its frontmatter, give it a line in `prompts/order.yaml`, and add its module name to the `promptRefs` of the agents that should use it. The same file name in a higher layer replaces the base file. [Prompt Layers](https://kubemoot.org/docs/concepts/prompt-layers/) explains the four layers, the merge and what the webhook refuses.
+
+`tests/test-prompts-identical.sh` at the repository root proves the move from YAML to files changed no word, and `scripts/check-prompt-files.sh` checks that the files, their frontmatter and the rendering agree.
+
 ## Fitness
 
 `fitness/` holds eight scenarios (three more are in `fitness/expert/`, see below): recent material, an author's recent work and what is coming next, a learning path, a second learning path whose answer must be built from the results the search found, live events, an author's recent work, a request to quote a passage, which the crew declines, and a question the catalog has nothing for, whose answer must say so and name no title, date, or link. Their references name no title, so a catalog that changes does not fail them. Every other scenario also checks, without the judge, that each link in the answer starts with `https://learning.oreilly.com/`, so an answer with a title or link from model memory fails. The check is strict: the word "http" anywhere else in an answer fails it too. The chart deploys them as one ConfigMap, `oguide-fitness`, labeled `kubemoot.ai/crew` and `kubemoot.ai/fitness-kind: scenarios`; nothing runs until someone starts a run. Assemble them into one suite with [`scripts/build-suite.py`](../scripts/build-suite.py):
@@ -513,4 +527,4 @@ egress key still applies for one release.
 
 ### The prompt lint
 
-[`scripts/check-prompt-rules.sh`](../scripts/check-prompt-rules.sh) fails a rendering in which a PromptModule line names a tool of the crew's servers (`tests/server-tools.yaml`) or says "defer to". `tests/test-render.sh` runs it with the defaults and with the Expert tools and the sandbox on, and checks that it catches a planted rule. What a search tool returns and how it orders it is said in the tool's own description (the search server's, in `search-server/server.py` and `search-server-go/internal/server/tools.json`); what a call line in a finding is, is said by the workspace server's own tool descriptions. The agents' prompts say their role: what they search for, how they report, and what is another agent's.
+[`scripts/check-prompt-rules.sh`](../scripts/check-prompt-rules.sh) fails a rendering in which a PromptModule line names a tool of the crew's servers (`tests/server-tools.yaml`) or says "defer to". `tests/test-render.sh` runs it with the defaults and with the Expert tools and the sandbox on, and checks that it catches a planted rule. It reads the rendering through [`scripts/strip-prompt-frontmatter.sh`](../scripts/strip-prompt-frontmatter.sh), which drops each prompt file's frontmatter as the operator does, so it judges the words an agent is told and not the file's metadata. What a search tool returns and how it orders it is said in the tool's own description (the search server's, in `search-server/server.py` and `search-server-go/internal/server/tools.json`); what a call line in a finding is, is said by the workspace server's own tool descriptions. The agents' prompts say their role: what they search for, how they report, and what is another agent's.

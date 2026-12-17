@@ -13,7 +13,7 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" -n crew-oguide "$@"; }
+render() { helm template t "$chart" -n crew-oguide "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 # render_err ARGS: the error a render fails with, empty when it succeeds.
 render_err() { { render "$@" >/dev/null; } 2>&1 || true; }
 # rule PHASE EXPR: evaluates yq EXPR against the scheduling rule for PHASE.
@@ -23,6 +23,9 @@ rule() {
 search() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name == \"search-mcp\") | $1"; }
 
 check "the chart lints" 0 "$(helm lint "$chart" >/dev/null 2>&1; echo $?)"
+# The prompts are markdown files under prompts/: frontmatter, orders and layers agree with the rendering.
+check "the prompt files agree with the rendering" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" >/dev/null 2>&1; echo $?)"
+check "the prompt files agree with the rendering, gates on" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" --set gooseSeat.enabled=true --set claims.sourced=true >/dev/null 2>&1; echo $?)"
 out="$(render)"
 # The Python engine's own checks render it explicitly; Go is the default.
 pyout="$(render --set mcpServers.search.engine=python)"
