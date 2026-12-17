@@ -20,6 +20,7 @@ FENCE = "---"
 LAYER_RANK = {"base": 0, "moot": 1, "crew": 2, "agent": 3}
 LAYER_LABEL = "kubemoot.ai/layer"
 AGENT_LABEL = "kubemoot.ai/agent"
+AGENTS, MODULES, SKILLS, ORDER, TEXT = "agents", "modules", "skills", "order", "text"
 
 
 def strip_frontmatter(content):
@@ -57,33 +58,37 @@ def layer_of(doc):
 
 def read(docs):
     """The agents' refs, the modules and the skills of a rendering."""
-    out = {"agents": {}, "modules": {}, "skills": {}}
+    out = {AGENTS: {}, MODULES: {}, SKILLS: {}}
     for d in docs:
         kind, name, spec = d.get("kind"), d["metadata"]["name"], d.get("spec", {})
         if kind == "Agent":
-            out["agents"][name] = spec.get("promptRefs") or []
+            out[AGENTS][name] = spec.get("promptRefs") or []
         elif kind == "PromptModule":
-            out["modules"][name] = {"order": spec.get("order", 100), "layer": layer_of(d),
+            out[MODULES][name] = {ORDER: spec.get("order", 100), "layer": layer_of(d),
                                     "agent": d["metadata"].get("labels", {}).get(AGENT_LABEL),
-                                    "text": strip_frontmatter(spec["content"])}
+                                    TEXT: strip_frontmatter(spec["content"])}
         elif kind == "Skill":
-            out["skills"][name] = {"order": spec.get("order", 100), "description": spec["description"],
-                                   "text": spec["content"]}
+            out[SKILLS][name] = {ORDER: spec.get("order", 100), "description": spec["description"],
+                                  TEXT: spec["content"]}
     return out
 
 
-def system_prompt(modules, refs):
-    """An agent's modules in the order the operator joins them."""
-    chosen = [(LAYER_RANK[modules[r]["layer"]], modules[r]["order"], r) for r in refs]
-    return [(r, modules[r]["text"]) for _, _, r in sorted(chosen)]
+def system_prompt(rendering, agent):
+    """An agent's modules in the order the operator joins them: its promptRefs and the agent-layer
+    modules whose label names it, by layer, then order, then name."""
+    modules = rendering[MODULES]
+    names = set(rendering[AGENTS].get(agent, []))
+    names |= {n for n, m in modules.items() if m["layer"] == "agent" and m["agent"] == agent}
+    chosen = sorted((LAYER_RANK[modules[n]["layer"]], modules[n][ORDER], n) for n in names)
+    return [(n, modules[n][TEXT]) for _, _, n in chosen]
 
 
 def misplaced(rendering):
     """Agent-layer modules loaded by an agent other than the one their label names."""
     found = []
-    for agent, refs in rendering["agents"].items():
+    for agent, refs in rendering[AGENTS].items():
         for ref in refs:
-            owner = rendering["modules"][ref]["agent"]
+            owner = rendering[MODULES][ref]["agent"]
             if owner is not None and owner != agent:
                 found.append(f"module {ref} is labelled for agent {owner} and loaded by {agent}")
     return found
@@ -101,18 +106,17 @@ def section(title, left, right):
 
 def ordered_texts(rendering):
     """Each module's order and text, by name."""
-    return {n: {"order": m["order"], "text": m["text"]} for n, m in rendering["modules"].items()}
+    return {n: {ORDER: m[ORDER], TEXT: m[TEXT]} for n, m in rendering[MODULES].items()}
 
 
 def compare(base, new):
     """The differences between two readings; empty when every agent's prompt is the same."""
     diffs = []
-    for agent in sorted(set(base["agents"]) | set(new["agents"])):
-        left = system_prompt(base["modules"], base["agents"].get(agent, []))
-        right = system_prompt(new["modules"], new["agents"].get(agent, []))
+    for agent in sorted(set(base[AGENTS]) | set(new[AGENTS])):
+        left, right = system_prompt(base, agent), system_prompt(new, agent)
         diffs += section("agent " + agent, left, right)
     diffs += section("modules", ordered_texts(base), ordered_texts(new))
-    diffs += section("skills", base["skills"], new["skills"])
+    diffs += section("skills", base[SKILLS], new[SKILLS])
     return diffs + misplaced(new)
 
 

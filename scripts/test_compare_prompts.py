@@ -52,13 +52,18 @@ class StripFrontmatterTest(unittest.TestCase):
 class JoinOrderTest(unittest.TestCase):
     def test_layer_comes_before_order(self):
         docs = [module("late-crew", "c", order=50), module("early-agent", "a", order=5, layer="agent", agent="x")]
-        mods = cp.read(docs)["modules"]
-        joined = cp.system_prompt(mods, ["early-agent", "late-crew"])
+        joined = cp.system_prompt(cp.read([agent("x", ["early-agent", "late-crew"])] + docs), "x")
         self.assertEqual(["late-crew", "early-agent"], [n for n, _ in joined])
 
     def test_order_then_name_within_a_layer(self):
-        mods = cp.read([module("b", "b", order=10), module("a", "a", order=10), module("c", "c", order=5)])["modules"]
-        self.assertEqual(["c", "a", "b"], [n for n, _ in cp.system_prompt(mods, ["b", "a", "c"])])
+        docs = [agent("x", ["b", "a", "c"]), module("b", "b", order=10), module("a", "a", order=10),
+                module("c", "c", order=5)]
+        self.assertEqual(["c", "a", "b"], [n for n, _ in cp.system_prompt(cp.read(docs), "x")])
+
+    def test_a_module_labelled_for_the_agent_joins_without_a_ref(self):
+        docs = [agent("x", ["a"]), module("a", "A", order=10), module("m", "M", order=5, layer="agent", agent="x"),
+                module("other", "O", layer="agent", agent="y")]
+        self.assertEqual(["a", "m"], [n for n, _ in cp.system_prompt(cp.read(docs), "x")])
 
 
 class CompareTest(unittest.TestCase):
