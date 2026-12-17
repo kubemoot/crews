@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The state-the-assumption lines: which crews teach them and which do not. The agent line is in
-# oguide, coach and the chat talker; the coordinator line is in the oguide and chat synthesis
-# modules, and the pilot's worker, compute and coordinator-answer modules. Skipped on purpose:
-# kubemoot-fitness-crew (a judge crew) and the chat explainer (it asks by design). Needs helm and yq.
+# The state-the-assumption lines: the base layer's careful-worker file says that an agent names the
+# assumption it made, and the panel archetype's synthesis file says that the coordinator keeps a
+# stated assumption visible, so no crew module repeats either line. The chat talker keeps only its
+# own rule on top of the shared one: with no reasonable assumption the request is unclear and left
+# to the explainer. Needs helm and yq.
 # Run from anywhere: tests/test-state-assumption.sh   (exit 0 = all passed)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,25 +18,14 @@ check() {
 holders() { yq -N 'select(.kind == "PromptModule") | select(.spec.content | contains("'"$2"'")) | .metadata.name' <<<"$1" | sort | paste -sd, -; }
 
 agent_line='you name the assumption you made and answer under it'
-talker_line='the talker names that assumption and answers under it'
 coord_line='an assumption an agent stated stays visible in the answer'
+talker_line='only when none exists is the request unclear and left to the explainer'
 
-oguide="$(helm template t "$root/oguide-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
-coach="$(helm template t "$root/coach-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
-chat="$(helm template t "$root/chat-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
-fitness="$(helm template t "$root/kubemoot-fitness-crew" -n x | "$root/scripts/strip-prompt-frontmatter.sh")"
-pilot="$(helm template t "$root/homelab-pilot-crew" -n x --set ragSources.enabled=false | "$root/scripts/strip-prompt-frontmatter.sh")"
-
-check "oguide: the agent line is in discussion-protocol" "discussion-protocol" "$(holders "$oguide" "$agent_line")"
-check "oguide: the coordinator line is in synthesis-prompt" "synthesis-prompt" "$(holders "$oguide" "$coord_line")"
-check "coach: the agent line is in discussion-protocol" "discussion-protocol" "$(holders "$coach" "$agent_line")"
-check "chat: the talker holds its own line" "talker-system" "$(holders "$chat" "$talker_line")"
-check "chat: the coordinator line is in synthesis-prompt" "synthesis-prompt" "$(holders "$chat" "$coord_line")"
-check "chat: the explainer holds no assumption line" "" "$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "explainer-system") | .spec.content' <<<"$chat" | grep -c 'assumption' | sed 's/^0$//')"
-check "fitness: the judge crew holds no assumption line" "" "$(holders "$fitness" "$agent_line")$(holders "$fitness" "$coord_line")"
-# The pilot teaches the agent line to the agents that answer (the gatherers and compute) and the
-# coordinator line in the answer module; the advisors and the scheduler answer no open question.
-check "pilot: the agent line is in worker and compute-system" "compute-system,worker" "$(holders "$pilot" "$agent_line")"
-check "pilot: the coordinator line is in coordinator-answer" "coordinator-answer" "$(holders "$pilot" "$coord_line")"
+render() { helm template t "$root/$1" -n x --set ragSources.enabled=false 2>/dev/null | "$root/scripts/strip-prompt-frontmatter.sh"; }
+for c in oguide-crew coach-crew chat-crew kubemoot-fitness-crew homelab-pilot-crew; do
+  out="$(render "$c")"
+  check "$c: no module repeats the careful-worker or the panel synthesis assumption line" "" "$(holders "$out" "$agent_line")$(holders "$out" "$coord_line")"
+done
+check "chat: the talker keeps its own rule for a request with no reasonable assumption" "talker" "$(holders "$(render chat-crew)" "$talker_line")"
 
 if [ "$failures" -eq 0 ]; then echo "all passed"; else echo "$failures failed"; exit 1; fi

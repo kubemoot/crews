@@ -16,9 +16,9 @@ check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
 # The roles of each chart that carry the idea (PromptModule names).
-pilot_roles="findings advisor coordinator-answer"
-oguide_roles="tooler-discipline analyst-review-protocol synthesis-prompt"
-coach_roles="discussion-protocol analyst-system synthesis-prompt"
+pilot_roles="findings advisor homelab-coordinator"
+oguide_roles="tooler-discipline analyst-review-protocol oguide-coordinator"
+coach_roles="coach-crew analyst coach-coordinator"
 # verdict ROLES CHART [helm args]: 0 when the check passes; else the first FAIL line it printed, or the exit code.
 verdict() {
   local roles="$1" err rc=0
@@ -68,11 +68,11 @@ prompt_files() { find "$1/prompts" -name '*.md'; }
 no_prompt_lines() { prompt_files "$1" | xargs sed -i '/UNSUPPORTED\|you claim only/d'; }
 off_topic_line() { prompt_files "$1" | xargs sed -i 's/^ASSERT a claim marked UNSUPPORTED has no source.*/ASSERT be kind/'; }
 one_role_missing() { prompt_files "$1" | xargs sed -i '/^ASSERT a claim marked UNSUPPORTED has no source/d'; }
-changes_a_line() { prompt_files "$1" | xargs sed -i 's/^ASSERT one concise contribution per phase$/{{- if include "coach-crew.claimsSourced" . }}\nASSERT one concise contribution per claim\n{{- else }}\nASSERT one concise contribution per phase\n{{- end }}/'; }
+changes_a_line() { prompt_files "$1" | xargs sed -i 's/^ASSERT a number is stated with its denominator, for example 7 of 10 runs$/{{- if include "coach-crew.claimsSourced" . }}\nASSERT a number is stated with its source\n{{- else }}\nASSERT a number is stated with its denominator, for example 7 of 10 runs\n{{- end }}/'; }
 expect_fail "the check catches a switch that is on by default" "the default render differs" "$(plant on_by_default)"
 expect_fail "the check catches a Crew that ignores the switch" "the Crew does not set spec.claims.sourced" "$(plant crew_ignores_switch)"
 expect_fail "the check catches roles with no new idea" "gains no prompt line" "$(plant no_prompt_lines)"
-expect_fail "the check catches one role left without it" "role synthesis-prompt gains no prompt line" "$(plant one_role_missing)"
+expect_fail "the check catches one role left without it" "role coach-coordinator gains no prompt line" "$(plant one_role_missing)"
 expect_fail "the check catches an added line that is not about claims" "does not speak of claims" "$(plant off_topic_line)"
 expect_fail "the check catches a line the switch changes" "removes or changes a line" "$(plant changes_a_line)"
 
