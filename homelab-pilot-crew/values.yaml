@@ -16,9 +16,6 @@ crew:
   # is predicted to finish soonest), or shadow (algorithm places; learned is logged
   # beside it). Empty inherits the cluster default (KubemootConfig).
   placementPolicy: ""
-  # The consensus archetype (MootArchetype) the crew discusses under: who reviews, the signal kinds
-  # it declares, and the recheck rounds. consent-3 ships with the Kubemoot operator.
-  archetype: consent-3
 
 # Claims that point to their sources. Off, the default, the crew works exactly as before. On, the
 # Crew sets Kubemoot's spec.claims.sourced, so each factual claim an agent states names what backs
@@ -30,25 +27,22 @@ claims:
   sourced: false
 
 # How the agents at the table record what they conclude. The roles themselves are in the
-# PromptModules: crew-invariants for every agent, worker for the agents that gather, advisor for
+# PromptModules: the crew module (CREW.md) for every agent, worker for the agents that gather, advisor for
 # the four domain advisors (the fact-checkers), and each agent's own module for its purpose.
 discussion:
   # Agents the coordinator's resume pre-filter passes to its selection step. Set at or
   # above the number of agents so every agent is considered; the selection step then
   # picks. 10 (the Kubemoot default) dropped the agent that reads ConfigMap contents.
   preFilterTopK: 30
-  # signalTool: how an agent records its verdict. true (the default) makes the shared modules say
+  # signalTool: how an agent records its verdict. true (the default) makes the panel archetype say
   # to record each verdict (agree, a concern, a clarifying question to the agent whose finding is
   # in doubt, stand aside, no data, a tool gap) with the signal tool the Kubemoot agent runtime
-  # offers whenever the crew's consensus archetype declares signals; an agent asked a question
+  # offers under the panel archetype the Crew names; an agent asked a question
   # rechecks and answers. false keeps the reply words an older Kubemoot parses (NOTHING_TO_ADD,
   # NO_DATA, TOOL_GAP:, CONCERN:), for a crew on a Kubemoot without the signal tool; a questioned
-  # value is then reported as unverified, since there is no recheck round. The flag and the
-  # archetype must agree: archetypes lists the archetypes known to declare signals, and the render
-  # fails when the flag is true and crew.archetype is not one of them.
+  # value is then reported as unverified, since there is no recheck round.
   signalTool:
     enabled: true
-    archetypes: [consent-3]
 
 # Chat models: this chart ships none and names no model server for them. The cluster
 # owner's model catalog supplies them (Model objects in the operator namespace

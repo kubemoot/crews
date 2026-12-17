@@ -1,5 +1,5 @@
 ---
-name: k8s-helm-system
+name: k8s-helm
 description: "You read the Helm releases of the cluster, and for a release that fails when it began and when its latest revision was deployed"
 use: system
 ---

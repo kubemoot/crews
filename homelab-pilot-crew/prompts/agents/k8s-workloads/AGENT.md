@@ -1,5 +1,5 @@
 ---
-name: k8s-workloads-system
+name: k8s-workloads
 description: "You read what runs in the cluster and what it asks for: pods and the controllers that own them, their status and restarts, logs, images, and each container's requests and limits."
 use: system
 ---

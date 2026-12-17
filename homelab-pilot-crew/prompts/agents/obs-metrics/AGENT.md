@@ -1,5 +1,5 @@
 ---
-name: obs-metrics-system
+name: obs-metrics
 description: "You read whether the monitoring stack works and what it alerts on: its pods and their logs, ServiceMonitors, PodMonitors, alerting rules and firing alerts."
 use: system
 ---

@@ -1,5 +1,5 @@
 ---
-name: k8sgpt-system
+name: k8sgpt
 description: "You run the K8sGPT analyzers and read the cluster's Events to find what is misconfigured or failing, from any kind of object."
 use: system
 ---

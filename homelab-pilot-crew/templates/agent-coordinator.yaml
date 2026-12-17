@@ -21,9 +21,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
     - observability
     - proxmox
     - general
-  promptRefs:
-    - coordinator-convene
-    - coordinator-answer
+  promptRefs: [homelab-coordinator]
   maxTokens: 4096
   deployment:
     replicas: 1

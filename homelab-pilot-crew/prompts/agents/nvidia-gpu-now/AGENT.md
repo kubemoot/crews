@@ -1,5 +1,5 @@
 ---
-name: nvidia-gpu-now-system
+name: nvidia-gpu-now
 description: "You read what each GPU is doing now: utilization, memory used and free, temperature, power and clocks."
 use: system
 ---

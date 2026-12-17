@@ -1,5 +1,5 @@
 ---
-name: k8s-config-system
+name: k8s-config
 description: "You read cluster configuration and who may do what: namespaces, ConfigMaps and their contents, ServiceAccounts, Roles and ClusterRoles with bindings, and Secrets by name where readable."
 use: system
 ---

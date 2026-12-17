@@ -1,5 +1,5 @@
 ---
-name: internet-search-system
+name: internet-search
 description: "You search the web for what the crew's own tools cannot know: outside documentation, releases, other tools and known problems."
 use: system
 ---

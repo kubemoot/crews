@@ -34,7 +34,7 @@ allowed="$base ${live[*]}"
 for a in "${advisors[@]}"; do
   check "$a: an analyst, so it reviews and never gathers" analyst "$(agent "$out" "$a" .spec.discussRole)"
   check "$a: declares domains, so it reviews its own domain" yes "$([ -n "$(agent "$out" "$a" '.spec.domains // [] | .[]')" ] && echo yes || echo no)"
-  check "$a: loads the advisor contract" "crew-invariants,findings,advisor,$a-system" "$(agent "$out" "$a" '.spec.promptRefs | join(",")')"
+  check "$a: loads the advisor contract" "homelab-pilot-crew,findings,advisor,$a" "$(agent "$out" "$a" '.spec.promptRefs | join(",")')"
   check "$a: workspace access is read" read "$(agent "$out" "$a" .spec.workspace.access)"
   check "$a: calls tools" "reasoning,tool-calling" "$(agent "$out" "$a" '.spec.capabilities | join(",")')"
   check "$a: its tools" "$base ${live[$a]}" "$(tools "$out" "$a")"
@@ -58,15 +58,15 @@ check "liveRead off: modules name only the agent's own tools" 0 "$(bash "$checke
 
 # Each advisor's own module says what it checks, against what, and where its documentation comes from.
 for a in "${advisors[@]}"; do
-  mod="$(yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$a-system\") | .spec.content" <<<"$out")"
+  mod="$(yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$a\") | .spec.content" <<<"$out")"
   # The own module's sentence "against the stored results, the live ..." repeated the shared advisor line, so the four own modules no longer carry it.
   shared="$(yq -N 'select(.kind == "PromptModule" and .metadata.name == "advisor") | .spec.content' <<<"$out")"
   check "$a: refs load the advisor module that checks against stored result, live source and documentation" yes \
     "$(has "$shared" 'against its stored result, the live source and your documentation')"
-  check "$a-system: says what a finding misreads, in its own domain" yes "$(has "$mod" 'misreads what')"
-  check "$a-system: says where its documentation comes from" yes "$(has "$mod" 'the documentation you are given arrives with the question')"
-  check "$a-system: no longer says it has no tools" 0 "$(grep -c 'NO tools' <<<"$mod" || true)"
-  check "$a-system: lists no answerable questions" 0 "$(grep -c '^WHEN asked' <<<"$mod" || true)"
+  check "$a: says what a finding misreads, in its own domain" yes "$(has "$mod" 'misreads what')"
+  check "$a: says where its documentation comes from" yes "$(has "$mod" 'the documentation you are given arrives with the question')"
+  check "$a: no longer says it has no tools" 0 "$(grep -c 'NO tools' <<<"$mod" || true)"
+  check "$a: lists no answerable questions" 0 "$(grep -c '^WHEN asked' <<<"$mod" || true)"
 done
 
 # The advisors are fact-checkers, and the planted-error scenarios measure them as such: each declares

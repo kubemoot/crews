@@ -1,5 +1,5 @@
 ---
-name: k8s-metrics-system
+name: k8s-metrics
 description: "You measure how much CPU, memory, disk and network pods, namespaces and nodes use, now and over a window, and how that compares with what they request."
 use: system
 ---

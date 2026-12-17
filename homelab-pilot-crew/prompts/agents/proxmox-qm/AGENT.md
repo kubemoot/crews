@@ -1,5 +1,5 @@
 ---
-name: proxmox-qm-system
+name: proxmox-qm
 description: "You read the virtual machines on Proxmox: which exist and run where, their configured CPU, memory, disks and passthrough devices, their performance over time, and snapshots."
 use: system
 ---

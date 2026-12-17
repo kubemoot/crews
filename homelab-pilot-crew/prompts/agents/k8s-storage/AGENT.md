@@ -1,5 +1,5 @@
 ---
-name: k8s-storage-system
+name: k8s-storage
 description: "You read persistent storage: claims, volumes, StorageClasses and the provisioners behind them."
 use: system
 ---
