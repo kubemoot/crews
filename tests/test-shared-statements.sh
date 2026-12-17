@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# The shared-statement check (scripts/check-shared-statements.sh) against a fixture operator chart
+# (tests/fixtures/shared-statements/chart) and small fixture crew repositories: it passes a crew
+# that keeps only its own words, and fails a crew that repeats an archetype or base statement
+# (also with other whitespace), a crew file named like an archetype or base file, and a stale
+# declared replacement, so a check that passes everything fails here.
+# Run from anywhere: tests/test-shared-statements.sh   (exit 0 = all passed)
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+check_script="$root/scripts/check-shared-statements.sh"
+fixture_chart="$root/tests/fixtures/shared-statements/chart"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+failures=0
+check() {
+  if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
+}
+
+# crew_repo NAME: a repository root holding one crew with its own words and no declared replacement.
+crew_repo() {
+  local dir="$work/$1"
+  mkdir -p "$dir/scripts" "$dir/demo-crew/prompts/crew" "$dir/demo-crew/prompts/agents/talker"
+  : >"$dir/scripts/declared-prompt-overrides.txt"
+  printf '%s\n' '---' 'name: demo-crew' 'description: "the crew"' 'use: system' '---' '' 'DEFINE DOMAIN demo' 'DESCRIPTION the crew' \
+    'ASSERT the talker answers the question that was asked first and directly' >"$dir/demo-crew/prompts/crew/CREW.md"
+  printf '%s\n' 'DEFINE DOMAIN talker' 'ASSERT the talker leaves a request to explain a topic to the explainer' >"$dir/demo-crew/prompts/agents/talker/AGENT.md"
+  echo "$dir"
+}
+# verdict REPO: 0 when the check passes; else the first FAIL line, or the exit code.
+verdict() {
+  local err rc=0
+  err="$(CREWS_ROOT="$1" KUBEMOOT_CHART_DIR="$fixture_chart" bash "$check_script" 2>&1 >/dev/null)" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL ' <<<"$err"; then grep -m1 '^FAIL ' <<<"$err"; else echo "$rc"; fi
+}
+expect_fail() {
+  if [[ "$3" == FAIL*"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1: want a failure saying [$2] got [$3]"; failures=$((failures + 1)); fi
+}
+
+check "a crew that keeps only its own words passes" 0 "$(verdict "$(crew_repo clean)")"
+
+repo="$(crew_repo repeats)"
+echo 'ASSERT an agent whose lane the request is not in says NOTHING_TO_ADD' >>"$repo/demo-crew/prompts/crew/CREW.md"
+expect_fail "fails a crew line identical to an archetype statement" "repeats a statement" "$(verdict "$repo")"
+
+repo="$(crew_repo spaced)"
+printf '%s\n' '   ALWAYS  say so when you do not know   or are unsure;  a claim you could not examine is not stated as fact  ' >>"$repo/demo-crew/prompts/agents/talker/AGENT.md"
+expect_fail "fails a base statement written with other whitespace" "repeats a statement" "$(verdict "$repo")"
+
+repo="$(crew_repo named)"
+printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the crew has its own rule about the weather' >"$repo/demo-crew/prompts/agents/talker/careful-worker.md"
+expect_fail "fails a crew file named like a base file" "its name is the name of an archetype or base file" "$(verdict "$repo")"
+
+repo="$(crew_repo declared)"
+printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the judge never stands aside and answers only in its verdict' >"$repo/demo-crew/prompts/crew/participation.md"
+echo 'demo-crew/prompts/crew/participation.md' >"$repo/scripts/declared-prompt-overrides.txt"
+check "a declared replacement with its own words passes" 0 "$(verdict "$repo")"
+
+repo="$(crew_repo undeclared)"
+printf '%s\n' 'DEFINE DOMAIN mine' 'ASSERT the judge never stands aside and answers only in its verdict' >"$repo/demo-crew/prompts/crew/participation.md"
+expect_fail "fails the same replacement when it is not declared" "its name is the name of an archetype or base file" "$(verdict "$repo")"
+
+repo="$(crew_repo stale)"
+echo 'demo-crew/prompts/crew/gone.md' >"$repo/scripts/declared-prompt-overrides.txt"
+expect_fail "fails a declared replacement that does not exist" "does not exist" "$(verdict "$repo")"
+
+repo="$(crew_repo nothing-replaced)"
+echo 'demo-crew/prompts/crew/CREW.md' >"$repo/scripts/declared-prompt-overrides.txt"
+expect_fail "fails a declared replacement of no archetype or base file" "no archetype or base file has its name" "$(verdict "$repo")"
+
+check "the check cannot run without an operator chart" 2 "$(CREWS_ROOT="$work/clean" KUBEMOOT_CHART_DIR="$work/missing" bash "$check_script" >/dev/null 2>&1; echo $?)"
+
+[ "$failures" = 0 ] || exit 1
+echo "all passed"
