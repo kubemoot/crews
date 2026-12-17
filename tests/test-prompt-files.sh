@@ -27,6 +27,7 @@ for c in chat-crew coach-crew docs-review-crew kubemoot-fitness-crew oguide-crew
 done
 check "chat-crew with recruitment on" 0 "$(verdict "$root/chat-crew" --set recruitment.enabled=true)"
 check "oguide-crew with the goose seat on" 0 "$(verdict "$root/oguide-crew" --set gooseSeat.enabled=true)"
+check "oguide-crew with a renamed goose seat" 0 "$(verdict "$root/oguide-crew" --set gooseSeat.enabled=true --set gooseSeat.name=zed)"
 check "homelab-pilot-crew with the optional agents and skills on" 0 "$(verdict "$root/homelab-pilot-crew" --set mcpServers.proxmox.enabled=true --set mcpServers.proxmox.image=x --set mcpServers.scheduling.enabled=true --set skills.promqlResourceUsage.enabled=true --set skills.dcgmGpuMetrics.enabled=true)"
 check "the check cannot run when the chart does not render" 2 "$(verdict "$root/homelab-pilot-crew" --set rbac.render=nonsense)"
 
@@ -53,6 +54,7 @@ no_order() { sed -i '/^talker-system:/d' "$1/prompts/order.yaml"; }
 order_without_file() { echo 'ghost-system: 30' >>"$1/prompts/order.yaml"; }
 wrong_file_name() { sed -i 's/file: {{ printf "%s.md" .name | quote }}/file: "other.md"/' "$1/templates/promptmodules.yaml"; }
 in_the_wrong_folder() { mkdir -p "$1/prompts/agents/explainer" && mv "$1/$talker" "$1/prompts/agents/explainer/"; }
+unlisted() { sed -i 's/promptRefs: \[discussion-protocol, talker-system\]/promptRefs: [discussion-protocol]/' "$1/templates/agent-talker.yaml"; }
 shared_by_two() { sed -i 's/promptRefs: \[discussion-protocol, explainer-system\]/promptRefs: [discussion-protocol, explainer-system, talker-system]/' "$1/templates/agent-explainer.yaml"; }
 expect_fail "catches a file with no frontmatter" "does not open with frontmatter" "$(plant no_frontmatter)"
 expect_fail "catches a name that is not the module's" "name must be talker-system" "$(plant wrong_name)"
@@ -63,6 +65,7 @@ expect_fail "catches a module with no order" "has no order for talker-system" "$
 expect_fail "catches an order for a prompt with no file" "orders a prompt that has no file" "$(plant order_without_file)"
 expect_fail "catches a module whose spec.file is not its file" "spec.file must be" "$(plant wrong_file_name)"
 expect_fail "catches an agent-layer file in another agent's folder" "must be the only agent that loads it" "$(plant in_the_wrong_folder)"
+expect_fail "catches an agent-layer file its own agent does not list" "does not list it in promptRefs" "$(plant unlisted)"
 expect_fail "catches an agent-layer file that two agents load" "must be the only agent that loads it" "$(plant shared_by_two)"
 
 [ "$failures" = 0 ] || exit 1

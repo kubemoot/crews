@@ -32,6 +32,16 @@ check_file() {
   [ "$(yq ".\"$name\" // \"\"" "$chart/prompts/order.yaml")" != "" ] || no "prompts/order.yaml has no order for $name"
 }
 
+# An agent-layer module is loaded by the agent its label names, and by no other: the operator joins
+# the labelled module even when promptRefs omit it, so the two must agree. Arguments: module, agent.
+check_agent_module() {
+  local n="$1" a="$2" loaders named
+  loaders="$(yq -N "select(.kind == \"Agent\") | select(.spec.promptRefs[]? == \"$n\") | .metadata.name" <<<"$out" | sort -u | paste -sd, -)"
+  named="$(yq -N "select(.kind == \"Agent\" and .metadata.name == \"$a\") | .metadata.name" <<<"$out")"
+  [ -z "$loaders" ] || [ "$loaders" = "$a" ] || no "module $n: agent $a must be the only agent that loads it, got [$loaders]"
+  [ -z "$named" ] || [ "$loaders" = "$a" ] || no "module $n: agent $a does not list it in promptRefs"
+}
+
 names=()
 while IFS= read -r file; do
   name="$(basename "$file" .md)"
@@ -55,9 +65,8 @@ while IFS= read -r line; do
   [ "$f" = "$n.md" ] || no "module $n: spec.file must be $n.md, got $f"
   case "$l" in
     crew) [ "$a" = null ] || no "module $n: a crew module names no agent" ;;
-    agent) [ -f "$chart/prompts/agents/$a/$n.md" ] || no "module $n: its agent-layer file is not under prompts/agents/$a/"
-      loaders="$(yq -N "select(.kind == \"Agent\") | select(.spec.promptRefs[]? == \"$n\") | .metadata.name" <<<"$out" | sort -u | paste -sd, -)"
-      [ -z "$loaders" ] || [ "$loaders" = "$a" ] || no "module $n: agent $a must be the only agent that loads it, got [$loaders]" ;;
+    agent) [ -n "$(find "$chart/prompts/agents" -name "$n.md" 2>/dev/null)" ] || no "module $n: it has no file under prompts/agents/"
+      check_agent_module "$n" "$a" ;;
     *) no "module $n: layer must be crew or agent, got $l" ;;
   esac
 done <<<"$rendered"
