@@ -2,5 +2,7 @@
 # to the repository root. A crew file with the name of an archetype or base file replaces that
 # file entirely, so each replacement is declared here.
 # The fitness judge never stands aside and answers only in its JSON verdict format, which the
-# panel archetype's participation rules forbid.
+# panel archetype's participation rules forbid. Its coordinator returns that JSON verdict as the
+# answer, which the panel archetype's synthesis rules forbid.
 kubemoot-fitness-crew/prompts/crew/participation.md
+kubemoot-fitness-crew/prompts/crew/synthesis.md

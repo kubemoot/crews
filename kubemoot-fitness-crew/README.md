@@ -105,7 +105,7 @@ The Crew names its archetype in `spec.archetype`: `panel`, the coordinator-facil
 
 The crew's prompts are markdown files in the chart, not text inside YAML:
 
-- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `CREW.md` and `participation.md`. `participation.md` replaces the panel archetype's file of that name on purpose (scripts/declared-prompt-overrides.txt declares it): the judge never says `NOTHING_TO_ADD`, never stands aside and answers only in its JSON verdict format. The coordinator's `AGENT.md` holds the selection, the settling and the verdict it relays unchanged; for this crew the answer is JSON, so it states that the panel archetype's rule against JSON does not apply.
+- `prompts/crew/` holds the text more than one agent reads, and the crew's shared text: `CREW.md`, `participation.md` and `synthesis.md`. `participation.md` replaces the panel archetype's file of that name on purpose (scripts/declared-prompt-overrides.txt declares it): the judge never says `NOTHING_TO_ADD`, never stands aside and answers only in its JSON verdict format. `synthesis.md` also replaces the panel file of that name (declared too): the crew's answer is the judge's JSON verdict relayed unchanged, which panel's rule against JSON would contradict. The coordinator's `AGENT.md` holds the selection and the settling.
 - `prompts/agents/<agent>/` holds the text of one agent, in a folder named for the agent.
 - `prompts/order.yaml` gives each module its `spec.order`, which sets where its text sits among the files of its layer.
 

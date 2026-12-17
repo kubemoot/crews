@@ -14,7 +14,7 @@ spec:{{ include "kubemoot-fitness-crew.egress" (dict "root" $ "kind" "agents" "n
     - reasoning
   discussChannels:
     - general
-  promptRefs: [fitness-coordinator]
+  promptRefs: [synthesis, fitness-coordinator]
   temperature: "0.1"
   maxTokens: 2048
   deployment:
