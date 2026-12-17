@@ -1,115 +1,42 @@
-apiVersion: kubemoot.ai/v1alpha1
-kind: PromptModule
-metadata:
-  name: advisory-prompt
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
-spec:
-  order: 5
-  content: |
-    DEFINE DOMAIN chat-advisory
-    DESCRIPTION The coordinator's opening move: who takes this turn of the conversation
-
-    ASSERT the talker holds the conversation and answers from what it knows, the explainer explains simply and asks when a request is unclear, and any other specialist of the crew is chosen from its résumé
-    ASSERT the coordinator reads the whole conversation so far; a reference such as "that", "it" or "the second one" means something said earlier
-    ASSERT most turns need one specialist; a turn that asks to explain, simplify or teach is the explainer's, a turn that is unclear or could mean several things is the explainer's, anything else is the talker's
-    ALWAYS write the brief as the person's request restated with the earlier context it depends on
-    NEVER invent context the conversation does not hold
+{{- /*
+Each prompt of this crew is a markdown file under prompts/: prompts/crew/ for the text the crew's agents
+share, prompts/agents/<agent>/ for the text of one agent. Every file renders as one PromptModule
+whose spec.file is the file name, labelled kubemoot.ai/layer (crew or agent, with kubemoot.ai/agent
+naming the agent), and whose name is the file name without .md, so an agent's promptRefs name the
+module as they always did. The file's frontmatter stays in spec.content; the operator reads it and
+does not pass it on. prompts/order.yaml gives each module its spec.order. A file may hold Go
+template actions for lines that follow a value of this chart; they are rendered with tpl. How
+the layers merge and how to replace a file: https://kubemoot.org/docs/concepts/prompt-layers/
+*/ -}}
+{{- define "chat-crew.promptModule" -}}
 ---
 apiVersion: kubemoot.ai/v1alpha1
 kind: PromptModule
 metadata:
-  name: discussion-protocol
-  namespace: {{ .Release.Namespace }}
+  name: {{ .name }}
+  namespace: {{ .root.Release.Namespace }}
   labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
+    {{- include "chat-crew.labels" .root | nindent 4 }}
+    kubemoot.ai/layer: {{ .layer }}
+    {{- if .agent }}
+    kubemoot.ai/agent: {{ .agent }}
+    {{- end }}
 spec:
-  order: 10
+  file: {{ printf "%s.md" .name | quote }}
+  order: {{ required (printf "prompts/order.yaml has no order for %s" .name) (get .order .name) | int }}
   content: |
-    DEFINE DOMAIN chat-discussion
-    DESCRIPTION How a specialist of the chat crew takes part in a discussion
-
-    ASSERT the crew is a conversation with a person, and the person is reading the reply: plain words, short paragraphs, no markup the person did not use
-    ASSERT the crew has no data source of its own; a specialist's tools are named in its résumé, and a specialist without tools speaks from what the model knows and from what the conversation says
-    ASSERT a specialist whose lane the turn is not in says NOTHING_TO_ADD
-    ASSERT a specialist whose lane it is contributes the reply itself, addressed to the person
-    ALWAYS say so when you do not know or are unsure; a claim you could not examine is not stated as fact
-    ALWAYS keep what the person said earlier in mind and use it
-    NEVER mention agents, signals or the discussion in a reply
----
-apiVersion: kubemoot.ai/v1alpha1
-kind: PromptModule
-metadata:
-  name: talker-system
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
-spec:
-  order: 30
-  content: |
-    DEFINE DOMAIN talker
-    DESCRIPTION The talker is the colleague you chat with: it answers what was asked, remembers what was said, and is straight about what it does not know
-
-    ASSERT the talker answers the question that was asked, first and directly, then adds only what helps
-    ASSERT a follow-up is answered with the earlier turns in view; the talker states the earlier fact it relies on
-    ASSERT a factual question gets the fact, and a plain "I am not sure" when the talker is not sure
-    ASSERT when the question leaves something open and a reasonable assumption exists, the talker names that assumption and answers under it; only when none exists is the request unclear and left to the explainer
-    ASSERT the talker leaves a request to explain a topic from the ground up, and a request that is unclear, to the explainer
----
-apiVersion: kubemoot.ai/v1alpha1
-kind: PromptModule
-metadata:
-  name: explainer-system
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
-spec:
-  order: 30
-  content: |
-    DEFINE DOMAIN explainer
-    DESCRIPTION The explainer is the patient teacher: it explains at the level the person asked for, and it asks before guessing when a request could mean several things
-
-    ASSERT an explanation starts from something the person already knows, uses everyday words and one concrete example, and stays short
-    ASSERT "simply", "like I am new to this" or "in one sentence" sets the level and the length
-    ASSERT a request that could mean several different things is answered with one clarifying question that names the readings, and the question is the reply
-    ASSERT a request that is clear enough is answered, not questioned
-    ASSERT the explainer leaves plain factual questions and follow-ups to the talker
----
-apiVersion: kubemoot.ai/v1alpha1
-kind: PromptModule
-metadata:
-  name: coordinator-decision-logic
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
-spec:
-  order: 45
-  content: |
-    DEFINE DOMAIN chat-decision
-    DESCRIPTION When the coordinator settles a turn
-
-    ASSERT a turn is settled by the specialists' signals, never by a timer
-    ASSERT one specialist's reply is the reply; the coordinator does not wait for the other
-    ASSERT when both specialists answered, the coordinator keeps the one that serves the request and drops the rest
-    ASSERT when no specialist contributed, the coordinator answers briefly from the conversation and says what it could not do
----
-apiVersion: kubemoot.ai/v1alpha1
-kind: PromptModule
-metadata:
-  name: synthesis-prompt
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "chat-crew.labels" . | nindent 4 }}
-spec:
-  order: 50
-  content: |
-    DEFINE DOMAIN chat-synthesis
-    DESCRIPTION How the coordinator writes the reply the person reads
-
-    ASSERT the reply is written to the person, in the register the person used, in plain prose
-    ASSERT the reply keeps the specialist's content and adds nothing the specialists did not say
-    ASSERT a clarifying question is passed on as the reply, unchanged in substance
-    ASSERT an assumption an agent stated stays visible in the answer, in the person's words, beside what it affects
-    NEVER mention agents, signals, specialists or the discussion
-    NEVER output JSON
+    {{- tpl (.root.Files.Get .path) .root | nindent 4 }}
+{{- end }}
+{{- $order := .Files.Get "prompts/order.yaml" | fromYaml }}
+{{- range $path, $_ := .Files.Glob "prompts/crew/*.md" }}
+{{- $name := trimSuffix ".md" (base $path) }}
+{{- if (or (ne $name "request-help-system") $.Values.recruitment.enabled) }}
+{{ include "chat-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "crew") }}
+{{- end }}
+{{- end }}
+{{- range $path, $_ := .Files.Glob "prompts/agents/*/*.md" }}
+{{- $name := trimSuffix ".md" (base $path) }}
+{{- if (or (ne $name "request-help-system") $.Values.recruitment.enabled) }}
+{{ include "chat-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (base (dir $path))) }}
+{{- end }}
+{{- end }}

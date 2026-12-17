@@ -12,12 +12,15 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" -n recursive-dogfooding "$@"; }
+render() { helm template t "$chart" -n recursive-dogfooding "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 kinds() { yq -N '.kind' <<<"$out" | sort | uniq -c | awk '{print $2 "=" $1}' | paste -sd, -; }
 agents() { yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$out" | sort | paste -sd, -; }
 csp() { yq -N -o=json -I=0 "select(.kind == \"CrewSchedulingPolicy\") | $1" <<<"$out"; }
 
 check "the chart lints" 0 "$(helm lint "$chart" >/dev/null 2>&1; echo $?)"
+# The prompts are markdown files under prompts/: frontmatter, orders and layers agree with the rendering.
+check "the prompt files agree with the rendering" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" >/dev/null 2>&1; echo $?)"
+check "the prompt files agree with the rendering, gates on" 0 "$(bash "$chart/../scripts/check-prompt-files.sh" "$chart" --set recruitment.enabled=true >/dev/null 2>&1; echo $?)"
 out="$(render)"
 
 # The crew: a coordinator and two conversational specialists.
