@@ -34,9 +34,10 @@ spec:
 {{ include "oguide-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "crew") }}
 {{- end }}
 {{- end }}
+{{- /* the goose seat's file belongs to the agent gooseSeat.name, whatever the seat is called */ -}}
 {{- range $path, $_ := .Files.Glob "prompts/agents/*/*.md" }}
 {{- $name := trimSuffix ".md" (base $path) }}
 {{- if (or (ne $name "goose-curator-system") $.Values.gooseSeat.enabled) }}
-{{ include "oguide-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (base (dir $path))) }}
+{{ include "oguide-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (ternary $.Values.gooseSeat.name (base (dir $path)) (eq (base (dir $path)) "goose-curator"))) }}
 {{- end }}
 {{- end }}
