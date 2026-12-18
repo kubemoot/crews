@@ -12,7 +12,7 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-render() { helm template t "$chart" -n recursive-dogfooding "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
+render() { helm template t "$chart" -n docs-review "$@" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 kinds() { yq -N '.kind' <<<"$out" | sort | uniq -c | awk '{print $2 "=" $1}' | paste -sd, -; }
 agents() { yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$out" | sort | paste -sd, -; }
 csp() { yq -N -o=json -I=0 "select(.kind == \"CrewSchedulingPolicy\") | $1" <<<"$out"; }
@@ -120,11 +120,11 @@ got="$(render --set-json 'egress={"agents":{"page-reviewer":{"allowedHosts":["x.
 check "egress.agents.page-reviewer renders verbatim" '{"allowedHosts":["x.example.com"]}' "$got"
 check "agentsDefault {} reaches every Agent" "2" "$(render --set-json 'egress={"agentsDefault":{}}' | yq -N 'select(.kind == "Agent") | select(.spec | has("egress")) | .metadata.name' | grep -c .)"
 
-# The README carries the Moot for this crew, with the recursive-dogfooding door settings.
+# The README carries the Moot for this crew, with the docs-review door settings.
 readme="$chart/README.md"
 check "README has 'The Moot for this crew'" "1" "$(grep -c '^## The Moot for this crew$' "$readme")"
 moot="$(awk '/^## The Moot for this crew$/{f=1} f&&/^```yaml$/{y=1;next} y&&/^```$/{exit} y' "$readme")"
-check "README Moot namespace" "recursive-dogfooding" "$(yq '.metadata.namespace' <<<"$moot")"
+check "README Moot namespace" "docs-review" "$(yq '.metadata.namespace' <<<"$moot")"
 check "README Moot kind" "Moot" "$(yq '.kind' <<<"$moot")"
 check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=json -I=0 '.spec.door.access' <<<"$moot")"
 
