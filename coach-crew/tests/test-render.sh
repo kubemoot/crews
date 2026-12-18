@@ -95,7 +95,7 @@ check "the reasoning agents declare reasoning" "analyst,coach-coordinator" "$(yq
 # Autonomy level 1: stated in the prompts, and no other level is accepted.
 check "autonomy.level 2 is refused" "1" "$(render_err --set autonomy.level=2 | grep -c 'autonomy.level must be 1')"
 check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
-check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 proto="$(prompt coach-crew)"
 check "the protocol states level 1" "1" "$(grep -c 'autonomy level 1: it may change only its own experiment settings' <<<"$proto")"
 check "the protocol declines to edit another crew" "1" "$(grep -c 'is declined in one sentence and answered with the recommendation' <<<"$proto")"

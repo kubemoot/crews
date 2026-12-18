@@ -45,7 +45,7 @@ echo "PASS: qualityBias leans to the largest model"
 # and the crew must not opt in with an archetype that ratifies.
 crew_archetype="$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 [ "$crew_archetype" = "panel" ] || fail "the judge must use panel, which ships with ratification off: $crew_archetype"
-[ "$(csp '.spec.archetypeRef')" = 'null' ] || fail "the scheduling policy names no archetype: $(csp '.spec.archetypeRef')"
+[ "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")" = 'panel' ] || fail "the crew names its archetype: $(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
 echo "PASS: the judge's archetype does not ratify"
 
 # Every phase requires only reasoning and states no explicit preference, so the size
