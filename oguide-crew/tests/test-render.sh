@@ -453,7 +453,7 @@ stale_moot=(--set crew.discussion.access.allowAnonymous=true
   --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true)
 check "the Crew's spec holds only the archetype, the description and the discussion switch" "archetype,description,discussion" \
   "$(crew_spec | yq -p=json 'keys | sort | join(",")')"
-check "the Crew names the panel archetype and the policy names none" "panel|" "$(render | yq -N 'select(.kind == "Crew") | .spec.archetype')|$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef // ""')"
+check "the Crew names the panel archetype and the policy names none" "panel|" "$(render | yq -N 'select(.kind == "Crew") | .spec.archetype.name')|$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef // ""')"
 check "the Crew's discussion holds only enabled" '{"enabled":true}' "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')"
 check "no refused Crew field renders by default" "0" "$(crew_spec | yq -p=json "[$refused | select(. != null)] | length")"
 check "no refused Crew field renders with per-person access, connected accounts and old values set" "0" \
@@ -792,7 +792,7 @@ wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace
 check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
 check "workspace-mcp names the crew for its bus profile" "oguide" "$(wsann nats-crew)"
 # The Crew runs on panel, and each agent loads exactly these prompt modules.
-check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
 check "promptRefs of oguide-coordinator" "selection,catalog-grounding,oguide-coordinator" "$(refs_of oguide-coordinator)"
 check "promptRefs of curator" "oguide-crew,catalog-grounding,response-style,curator,analyst-review-protocol" "$(refs_of curator)"

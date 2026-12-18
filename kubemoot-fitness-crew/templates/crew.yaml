@@ -13,7 +13,8 @@ metadata:
 spec:
   # The judge's verdict must not be revised by a table. The panel archetype ships with
   # ratification off (ratify.enabled: false), so it releases the synthesis as the answer.
-  archetype: panel
+  archetype:
+    name: panel
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}
