@@ -32,12 +32,12 @@ check "discovery by default is off and names no crew" "false null" "$(gw .enable
 
 # The crew grants the askers it admits: get on this Crew only, bound to the operator's account for the
 # quality policy and the gateway's for discovery.
-role() { yq -N "select(.kind == \"Role\" and .metadata.name == \"t-crew-asker\") | $1" <<<"$2"; }
+role() { yq -N "select(.kind == \"ClusterRole\" and .metadata.name == \"t-crew-asker\") | $1" <<<"$2"; }
 subjects() { yq -N 'select(.kind == "RoleBinding" and .metadata.name == "t-crew-asker") | .subjects[] | .namespace + "/" + .name' <<<"$1" | paste -sd, -; }
 out="$(render)"
-check "the Role names this Crew and nothing else" "homelab-pilot" "$(role '.rules[0].resourceNames[0]' "$out")"
-check "the Role grants get only" "get" "$(role '.rules[0].verbs | join(",")' "$out")"
-check "the Role has no wildcard" "0" "$(role '.rules[] | [.resources[], .verbs[], .apiGroups[], .resourceNames[]] | join(" ")' "$out" | grep -c '\*' || true)"
+check "the ClusterRole names this Crew and nothing else" "homelab-pilot" "$(role '.rules[0].resourceNames[0]' "$out")"
+check "the ClusterRole grants get only" "get" "$(role '.rules[0].verbs | join(",")' "$out")"
+check "the ClusterRole has no wildcard" "0" "$(role '.rules[] | [.resources[], .verbs[], .apiGroups[], .resourceNames[]] | join(" ")' "$out" | grep -c '\*' || true)"
 check "the quality policy admits the operator" "kubemoot-system/kubemoot-operator" "$(subjects "$out")"
 out="$(render --set askers.operator.namespace=ops --set askers.operator.serviceAccount=op)"
 check "the operator's account is a value" "ops/op" "$(subjects "$out")"
@@ -46,7 +46,7 @@ check "discovery of this crew admits the gateway too" "kubemoot-system/kubemoot-
 out="$(render --set mcpGateway.metaTools.discovery.enabled=true --set mcpGateway.metaTools.discovery.crewRef.name=other)"
 check "discovery of another crew binds no gateway here" "kubemoot-system/kubemoot-operator" "$(subjects "$out")"
 out="$(render --set mcpQualityPolicy.enabled=false)"
-check "no asker, no Role" "0" "$(grep -c 'name: t-crew-asker' <<<"$out" || true)"
+check "no asker, no ClusterRole" "0" "$(grep -c 'name: t-crew-asker' <<<"$out" || true)"
 
 [ "$failures" -eq 0 ] || exit 1
 echo "PASS: quality policy render tests"
