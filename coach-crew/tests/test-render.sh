@@ -94,7 +94,7 @@ check "the reasoning agents declare reasoning" "analyst,coach-coordinator" "$(yq
 
 # Autonomy level 1: stated in the prompts, and no other level is accepted.
 check "autonomy.level 2 is refused" "1" "$(render_err --set autonomy.level=2 | grep -c 'autonomy.level must be 1')"
-check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
 proto="$(prompt coach-crew)"
 check "the protocol states level 1" "1" "$(grep -c 'autonomy level 1: it may change only its own experiment settings' <<<"$proto")"
@@ -161,7 +161,7 @@ wsann() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"workspace
 check "workspace-mcp takes the workspace-read bus profile" "workspace-read" "$(wsann nats-connection)"
 check "workspace-mcp names the crew for its bus profile" "coach" "$(wsann nats-crew)"
 # The Crew runs on panel, and each agent loads exactly these prompt modules.
-check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
 check "promptRefs of coach-coordinator" "coach-coordinator" "$(refs_of coach-coordinator)"
 check "promptRefs of analyst" "coach-crew,analyst" "$(refs_of analyst)"

@@ -8,7 +8,8 @@ metadata:
   annotations:
     kubemoot.ai/manage-namespace: "true"
 spec:
-  archetype: panel
+  archetype:
+    name: panel
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}

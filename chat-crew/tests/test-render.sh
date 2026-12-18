@@ -54,7 +54,7 @@ check "every Agent declares work: answer" "chat-coordinator=answer,explainer=ans
 check "qualityBias" '{"default":"0.6"}' "$(csp '.spec.qualityBias')"
 check "phases" "mulling,synthesis,triage" "$(csp '.spec.rules[].phase' | tr -d '"' | paste -sd, -)"
 check "triage prefers faster" "50" "$(csp '.spec.rules[] | select(.phase == "triage") | .preferFaster')"
-check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
 got="$(render --set 'scheduling.requireLabels.kubemoot\.ai/chat=true' | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | sort -u)"
 check "scheduling.requireLabels narrows every phase" '{"kubemoot.ai/chat":"true"}' "$got"
@@ -135,7 +135,7 @@ check "the specialist answers with what it has when help is refused" "1" "$(grep
 shipped="$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$on")"
 check "the specialist's promptRefs are shipped" "" "$(for r in $(agent_on '.spec.promptRefs[]' | tr -d '"'); do grep -qx "$r" <<<"$shipped" || echo "$r"; done)"
 # The Crew runs on panel, and each agent loads exactly these prompt modules.
-check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
 check "promptRefs of chat-coordinator" "chat-coordinator" "$(refs_of chat-coordinator)"
 check "promptRefs of talker" "chat-crew,talker" "$(refs_of talker)"

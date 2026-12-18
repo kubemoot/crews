@@ -54,7 +54,7 @@ check "every Agent declares work: answer" "docs-review-coordinator=answer,page-r
 check "qualityBias" '{"default":"0.8"}' "$(csp '.spec.qualityBias')"
 check "phases" "mulling,synthesis,triage" "$(csp '.spec.rules[].phase' | tr -d '"' | paste -sd, -)"
 check "triage prefers faster" "50" "$(csp '.spec.rules[] | select(.phase == "triage") | .preferFaster')"
-check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the crew names its archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 check "the scheduling policy names no archetype" "" "$(csp '.spec.archetypeRef' | grep -v '^null$' || true)"
 got="$(render --set 'scheduling.requireLabels.kubemoot\.ai/docs-review=true' | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.rules[].require.matchLabels' | sort -u)"
 check "scheduling.requireLabels narrows every phase" '{"kubemoot.ai/docs-review":"true"}' "$got"
@@ -133,7 +133,7 @@ check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=
 notes="$(<"$chart/templates/NOTES.txt")"
 check "NOTES tells the installer to apply a Moot" "1" "$(grep -c 'kind: Moot' <<<"$notes")"
 # The Crew runs on panel, and each agent loads exactly these prompt modules.
-check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype' <<<"$out")"
+check "the Crew names the panel archetype" "panel" "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 refs_of() { yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\") | .spec.promptRefs | join(\",\")" <<<"${2:-$out}"; }
 check "promptRefs of docs-review-coordinator" "docs-review-coordinator" "$(refs_of docs-review-coordinator)"
 check "promptRefs of page-reviewer" "docs-review-crew,page-reviewer,must-cover" "$(refs_of page-reviewer)"
