@@ -250,6 +250,23 @@ fitness:
   peerErrors:
     enabled: false
 
+# The ServiceAccounts of the askers that are not people, admitted to ask this crew through the
+# Moot's door: the Role in templates/crew-askers-rbac.yaml grants each `get` on this Crew only.
+# The operator asks it for the quality policy; the gateway asks it for discovery (when
+# mcpGateway.metaTools.discovery names this crew). The defaults are the names a standard install
+# uses; the gateway's namespace is this release's when empty.
+# The operator runs each MCPGateway as a ServiceAccount named for the gateway (and as
+# <gateway>-credential-broker when it leases tokens), so the gateway is admitted by name and no
+# other pod of the namespace is. Leave serviceAccounts empty to bind exactly those two names of
+# this release's gateway; list names to bind others (a gateway of another release).
+askers:
+  operator:
+    namespace: kubemoot-system
+    serviceAccount: kubemoot-operator
+  gateway:
+    namespace: ""
+    serviceAccounts: []
+
 # Which part of the chart one release renders, so an admin and a tenant can install the same
 # chart from the same values. RBAC objects (ClusterRoles, ClusterRoleBindings, RoleBindings) need
 # rights a namespaced applier, such as a Flux ServiceAccount that holds only its crew
@@ -259,19 +276,6 @@ fitness:
 #   namespaced  everything else, for the tenant to install
 # namePrefix is the release name of the "namespaced" release. Set it on the "cluster" release so
 # its bindings name the ServiceAccounts that release creates. Leave it empty otherwise.
-# The ServiceAccounts of the askers that are not people, admitted to ask this crew through the
-# Moot's door: the Role in templates/crew-askers-rbac.yaml grants each `get` on this Crew only.
-# The operator asks it for the quality policy; the gateway asks it for discovery (when
-# mcpGateway.metaTools.discovery names this crew). The defaults are the names a standard install
-# uses; the gateway's namespace is this release's when empty.
-askers:
-  operator:
-    namespace: kubemoot-system
-    serviceAccount: kubemoot-operator
-  gateway:
-    namespace: ""
-    serviceAccount: default
-
 rbac:
   render: all
   namePrefix: ""
