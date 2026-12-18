@@ -5,8 +5,10 @@ servers (mcpQualityPolicy.considering), and the gateway, which asks it to discov
 (mcpGateway.metaTools.discovery) when the discovery crewRef names this crew. Neither is bound unless
 its feature is on. A crew in another namespace or another release grants its own askers. */}}
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
-{{- $quality := and .Values.mcpQualityPolicy.enabled (.Values.mcpQualityPolicy.considering.enabled | default true) }}
-{{- $discovery := (.Values.mcpGateway.metaTools.discovery | default dict) }}
+{{- $policy := (.Values.mcpQualityPolicy | default dict) }}
+{{- $quality := and $policy.enabled (($policy.considering | default dict).enabled | default true) }}
+{{- $gateway := (.Values.mcpGateway | default dict) }}
+{{- $discovery := ((($gateway.metaTools | default dict).discovery) | default dict) }}
 {{- $ref := ($discovery.crewRef | default dict) }}
 {{- $discoveryHere := and $discovery.enabled (eq ($ref.name | default "") .Values.crew.name) (or (not $ref.namespace) (eq $ref.namespace .Release.Namespace)) }}
 {{- if or $quality $discoveryHere }}
@@ -32,7 +34,7 @@ metadata:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ .Release.Name }}-crew-asker
+  name: {{ include "homelab-pilot-crew.rbacName" . }}-crew-asker
 subjects:
   {{- if $quality }}
   - kind: ServiceAccount

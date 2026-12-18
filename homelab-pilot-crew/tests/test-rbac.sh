@@ -10,12 +10,6 @@ chart="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/lib.sh
 . "$chart/tests/lib.sh"
 
-# The crew-asker ClusterRole and its RoleBinding (templates/crew-askers-rbac.yaml, tested in
-# test-quality-policy.sh) grant the operator and the gateway get on this Crew only. They are the
-# crew's own access, not the Kubernetes servers' access this file counts, so renders here drop them.
-nocrew() { yq 'select((.metadata.name // "") | test("-crew-asker$") | not)'; }
-eval "$(declare -f render | sed '1s/render/render_all/')"
-render() { render_all "$@" | nocrew; }
 
 out="$(render)"
 doc() { yq -N "select(.kind == \"$2\" and .metadata.name == \"$3\") | $4" <<<"$1"; }
@@ -43,6 +37,15 @@ check "default values: the Kubernetes cluster-scoped role is bound cluster-wide"
 check "default values: the k8sgpt cluster-scoped role is bound cluster-wide" "ClusterRoleBinding -" "$(bound "$out" t-k8sgpt-mcp)"
 check "default values: the Kubernetes servers have no read binding" "" "$(bound "$out" t-kubernetes-mcp-read)"
 check "default values: k8sgpt has no read binding" "" "$(bound "$out" t-k8sgpt-mcp-read)"
+# The crew-asker ClusterRole (templates/crew-askers-rbac.yaml) is the one grant that is not the
+# Kubernetes servers' access: get on this Crew by name, and nothing else.
+asker() { doc "$out" ClusterRole t-crew-asker "$1"; }
+check "crew-asker role: one rule" "1" "$(asker '.rules | length')"
+check "crew-asker role: verbs are exactly get" "get" "$(asker '.rules[0].verbs | join(",")')"
+check "crew-asker role: resources are exactly crews" "crews" "$(asker '.rules[0].resources | join(",")')"
+check "crew-asker role: API group is kubemoot.ai" "kubemoot.ai" "$(asker '.rules[0].apiGroups | join(",")')"
+check "crew-asker role: resourceNames are exactly the crew's name" "homelab-pilot" "$(asker '.rules[0].resourceNames | join(",")')"
+check "crew-asker role: no wildcard anywhere" "0" "$(asker '.rules[] | [.apiGroups[], .resources[], .verbs[], .resourceNames[]] | join(" ")' | grep -c '\*' || true)"
 check "default values: no Kubernetes-access RoleBinding is rendered (the crew-asker binding is the crew's own)" "0" "$(yq -N 'select(.kind == "RoleBinding" and .metadata.name != "t-crew-asker") | .metadata.name' <<<"$out" | count)"
 check "default values: this chart renders exactly two ClusterRoleBindings" "2" "$(yq -N 'select(.kind == "ClusterRoleBinding") | .metadata.name' <<<"$out" | count)"
 check "default values: no Secret or write role is rendered" "0" \
@@ -245,11 +248,11 @@ check "no object is rendered by both releases" "0" "$( { ident_of() { yq -N '.ki
 # rbac.namePrefix differing from the release name: names, subjects and the namespace follow it.
 prefixed="$(render "${split_set[@]}" --namespace crew-x --set rbac.render=cluster --set rbac.namePrefix=other)"
 check "rbac.namePrefix renames the roles" "other-k8sgpt-mcp,other-k8sgpt-mcp-read,other-k8sgpt-mcp-secret-get,other-kubernetes-mcp,other-kubernetes-mcp-read,other-kubernetes-mcp-secrets,other-kubernetes-mcp-write" \
-  "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$prefixed" | sort | paste -sd, -)"
+  "$(yq -N 'select(.kind == "ClusterRole" and (.metadata.name | test("crew-asker$") | not)) | .metadata.name' <<<"$prefixed" | sort | paste -sd, -)"
 check "rbac.namePrefix names the accounts in every binding" "other-k8sgpt-mcp,other-kubernetes-mcp" \
-  "$(yq -N 'select(.kind == "RoleBinding" or .kind == "ClusterRoleBinding") | .subjects[].name' <<<"$prefixed" | sort -u | paste -sd, -)"
+  "$(yq -N 'select((.kind == "RoleBinding" or .kind == "ClusterRoleBinding") and (.metadata.name | test("crew-asker$") | not)) | .subjects[].name' <<<"$prefixed" | sort -u | paste -sd, -)"
 check "every binding subject is in the namespace the release is installed into" "crew-x" \
-  "$(yq -N 'select(.kind == "RoleBinding" or .kind == "ClusterRoleBinding") | .subjects[].namespace' <<<"$prefixed" | sort -u | paste -sd, -)"
+  "$(yq -N 'select((.kind == "RoleBinding" or .kind == "ClusterRoleBinding") and (.metadata.name | test("crew-asker$") | not)) | .subjects[].namespace' <<<"$prefixed" | sort -u | paste -sd, -)"
 check "no binding names the release name when a prefix is set" "0" \
   "$(yq -N 'select(.kind == "RoleBinding" or .kind == "ClusterRoleBinding") | .subjects[].name' <<<"$prefixed" | grep -c '^t-' || true)"
 
@@ -272,15 +275,15 @@ check "namespaced release: the notes say where the binding comes from" "yes" "$(
 # and sets rbac.namePrefix, so only the instance label differs from the whole.
 hrel=crew-homelab-pilot-homelab-pilot-crew
 hv="$chart/tests/fixtures/homelab-pilot-values.yaml"
-hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}" | "$chart/../scripts/strip-prompt-frontmatter.sh" | nocrew; }
+hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
 h_all="$(hrender $hrel)"
 h_admin="$(hrender ${hrel}-rbac --set rbac.render=cluster --set rbac.namePrefix=$hrel)"
 h_tenant="$(hrender $hrel --set rbac.render=namespaced)"
 noinst() { yq -N -o json -I0 'del(.metadata.labels."app.kubernetes.io/instance")' <<<"$1" | sort; }
 check "homelab values: the whole release has 4 ClusterRoles and 4 ClusterRoleBindings" "4 4" \
-  "$(yq -N 'select(.kind == "ClusterRole") | .kind' <<<"$h_all" | count) $(yq -N 'select(.kind == "ClusterRoleBinding") | .kind' <<<"$h_all" | count)"
-check "homelab values: the cluster release alone renders those 8 objects" "ClusterRole,ClusterRoleBinding" "$(kinds_of "$h_admin")"
-check "homelab values: the cluster release renders 8 objects (clusterWide is set)" "8" "$(yq -N '.kind' <<<"$h_admin" | count)"
+  "$(yq -N 'select(.kind == "ClusterRole" and (.metadata.name | test("crew-asker$") | not)) | .kind' <<<"$h_all" | count) $(yq -N 'select(.kind == "ClusterRoleBinding") | .kind' <<<"$h_all" | count)"
+check "homelab values: the cluster release alone renders those 8 objects" "ClusterRole,ClusterRoleBinding" "$(kinds_of "$(yq 'select((.metadata.name | test("crew-asker$") | not))' <<<"$h_admin")")"
+check "homelab values: the cluster release renders 8 objects (clusterWide is set)" "8" "$(yq -N 'select((.metadata.name | test("crew-asker$") | not)) | .kind' <<<"$h_admin" | count)"
 # A fitness scenario's SETUP builds a sandbox namespace per trial and the operator binds a read role there
 # (the suite's sandboxReadRole, "view" by default). The crew's own read role still covers the same objects,
 # so a diagnosis reads the same whichever binding reaches the sandbox: workloads, history, events and logs.
