@@ -12,7 +12,7 @@ homelab-pilot-crew --set mcpServers.kubernetesLegacy.enabled=true
 homelab-pilot-crew --set mcpServers.artifactReadOps.enabled=true
 homelab-pilot-crew --set skills.promqlResourceUsage.enabled=true
 homelab-pilot-crew --set skills.dcgmGpuMetrics.enabled=true
-homelab-pilot-crew --set mcpGateway.metaTools.discovery.enabled=true
+homelab-pilot-crew --set mcpGateway.metaTools.discovery.enabled=true --set mcpGateway.metaTools.discovery.crewRef.name=scout
 homelab-pilot-crew --set mcpCatalog.enabled=true
 oguide-crew --set oreilly.expert.enabled=true
 oguide-crew --set perPerson.enabled=true

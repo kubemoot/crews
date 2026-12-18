@@ -192,11 +192,12 @@ mcpGateway:
   metaTools:
     enabled: true
     maxResultsPerSearch: 10
-    # Dynamic tool discovery via Kubemoot's mcp-catalog-discovery agent
+    # Dynamic tool discovery: the operator asks the crew named in crewRef (name, and namespace
+    # when the crew is in another Moot) through its Moot's door. Needs crewRef while enabled.
     # Disabled: auto-deploys community MCP servers that crash (wrong images, missing configs)
     discovery:
       enabled: false
-      agentEndpoint: http://mcp-catalog-discovery.kubemoot:8080
+      crewRef: {}
   # Credential policies for dynamically provisioned MCPs
   credentialPolicies:
     - categories: ["kubernetes", "k8s"]
