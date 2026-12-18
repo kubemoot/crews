@@ -24,3 +24,4 @@ reports/
 # The Go search server's build output
 oguide-crew/search-server-go/oguide-search
 oguide-crew/search-server-go/coverage.out
+.kubemoot-docs-style/

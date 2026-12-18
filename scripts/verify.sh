@@ -86,7 +86,7 @@ verify_release_scripts() {
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/kubemoot-chart-lib.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh
   (
     export RELEASE_LIB="${lib}"
     bash .github/scripts/test-require-staging.sh
@@ -118,6 +118,14 @@ verify_release_scripts() {
     bash tests/test-prompt-files.sh
     bash tests/test-shared-statements.sh
     bash scripts/check-shared-statements.sh
+    bash tests/test-docs-review-chart.sh
+    # The Vale word lists come from the shared style (a kubemoot-docs checkout in .kubemoot-docs-style, which CI
+    # makes); a developer host without it skips the check, CI fails without it.
+    if [ -d .kubemoot-docs-style/.vale/styles/Kubemoot ] || [ -n "${CI:-}" ]; then
+      bash scripts/check-docs-review-chart.sh
+    else
+      echo "verify: no .kubemoot-docs-style checkout, so check-docs-review-chart.sh is skipped (CI runs it)"
+    fi
     bash tests/test-crd-schemas.sh
     bash scripts/check-crd-schemas.sh
   )
