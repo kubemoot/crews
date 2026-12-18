@@ -4,7 +4,7 @@ ServiceAccounts of the two askers that are not people: the operator, which asks 
 servers (mcpQualityPolicy.considering), and the gateway, which asks it to discover them
 (mcpGateway.metaTools.discovery) when the discovery crewRef names this crew. Neither is bound unless
 its feature is on. A crew in another namespace or another release grants its own askers. */}}
-{{- if include "homelab-pilot-crew.rbacTenant" . }}
+{{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- $quality := and .Values.mcpQualityPolicy.enabled (.Values.mcpQualityPolicy.considering.enabled | default true) }}
 {{- $discovery := (.Values.mcpGateway.metaTools.discovery | default dict) }}
 {{- $ref := ($discovery.crewRef | default dict) }}
