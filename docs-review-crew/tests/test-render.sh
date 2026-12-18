@@ -29,7 +29,9 @@ check "resource kinds" "Agent=2,ConfigMap=1,Crew=1,CrewSchedulingPolicy=1,Prompt
 # No Moot and no access, identity or network fields on the Crew: the Moot holds the door.
 check "no Moot rendered" "" "$(yq -N 'select(.kind == "Moot") | .metadata.name' <<<"$out")"
 crew="$(yq -N -o=json -I=0 'select(.kind == "Crew") | .spec' <<<"$out")"
-check "the Crew holds only archetype, description and discussion.enabled" '["archetype","description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
+check "the Crew holds only archetype, schedulingPolicyRef, description and discussion.enabled" '["archetype","schedulingPolicyRef","description","discussion"]' "$(yq -p=json -o=json -I=0 'keys' <<<"$crew")"
+check "the Crew names its scheduling policy" "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .metadata.name' <<<"$out")" "$(yq -N 'select(.kind == "Crew") | .spec.schedulingPolicyRef' <<<"$out")"
+check "the scheduling policy names no crew" null "$(yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.crewRef' <<<"$out")"
 check "the discussion block holds only enabled" '["enabled"]' "$(yq -p=json -o=json -I=0 '.discussion | keys' <<<"$crew")"
 ! grep -qE 'allowAnonymous|tokenReview|connectedAccounts|allowedIngress|serviceTokens' <<<"$out" || { echo "FAIL access fields rendered"; failures=$((failures + 1)); }
 

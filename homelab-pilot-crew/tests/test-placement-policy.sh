@@ -26,6 +26,11 @@ for mode in algorithm learned shadow; do
 done
 echo "PASS: placement policy render tests"
 
+# The Crew names its policy and the policy names no crew.
+[ "$(render | yq -N 'select(.kind == "Crew") | .spec.schedulingPolicyRef')" = "$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .metadata.name')" ] || fail "the Crew does not name its policy"
+[ "$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.crewRef')" = "null" ] || fail "the policy names a crew"
+echo "PASS: the Crew names its policy"
+
 # The chart ships no Model, so the crew selects from the cluster's catalog.
 out="$(render)"
 models="$(yq -N 'select(.kind == "Model") | .metadata.name' <<<"$out")"

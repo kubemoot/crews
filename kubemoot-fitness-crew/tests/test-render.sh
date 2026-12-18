@@ -36,7 +36,8 @@ echo "PASS: no Model, serverRef, or latencyClass rendered"
 
 # One policy; qualityBias 0.9 ranks large over medium over small.
 [ "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .metadata.name' <<<"$out" | grep -c .)" = "1" ] || fail "expected exactly one CrewSchedulingPolicy"
-[ "$(csp '.spec.crewRef')" = '"kubemoot-fitness"' ] || fail "crewRef changed"
+[ "$(csp '.spec.crewRef')" = 'null' ] || fail "the policy names a crew"
+[ "$(yq -N 'select(.kind == "Crew") | .spec.schedulingPolicyRef' <<<"$out")" = "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .metadata.name' <<<"$out")" ] || fail "the Crew does not name its policy"
 bias="$(csp '.spec.qualityBias')"
 [ "$bias" = '{"reasoning":"0.9","default":"0.9"}' ] || fail "qualityBias changed: $bias"
 echo "PASS: qualityBias leans to the largest model"
@@ -88,7 +89,7 @@ echo "PASS: both agents hold the candidate tolerance at 0"
 # no Moot renders, whatever an old values file sets.
 crew_spec() { render "$@" | yq -N -o=json -I=0 'select(.kind == "Crew") | .spec'; }
 stale=(--set crew.discussion.access.allowAnonymous=true --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot')
-[ "$(crew_spec | yq -p=json 'keys | sort | join(",")')" = "archetype,description,discussion" ] || fail "the Crew spec holds more than the archetype, description and discussion: $(crew_spec)"
+[ "$(crew_spec | yq -p=json 'keys | sort | join(",")')" = "archetype,description,discussion,schedulingPolicyRef" ] || fail "the Crew spec holds more than the archetype, description, discussion and schedulingPolicyRef: $(crew_spec)"
 [ "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')" = '{"enabled":true}' ] || fail "the Crew's discussion holds more than enabled: $(crew_spec)"
 [ "$(crew_spec "${stale[@]}" | yq -p=json '[(.discussion.access, .discussion.identity, .connectedAccounts, .network) | select(. != null)] | length')" = "0" ] \
   || fail "an old access or network value renders a refused Crew field"

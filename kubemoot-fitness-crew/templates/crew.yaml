@@ -16,5 +16,6 @@ spec:
   archetype:
     name: panel
   description: {{ .Values.crew.description | quote }}
+  schedulingPolicyRef: {{ .Values.crew.name }}-scheduling
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}
