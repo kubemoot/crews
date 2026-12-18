@@ -21,14 +21,14 @@ It renders no Moot and no access, identity or network fields. Who may ask is the
 
 ## The Moot for this crew
 
-A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the crew's namespace (`recursive-dogfooding`):
+A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the crew's namespace (`docs-review`):
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
   name: moot
-  namespace: recursive-dogfooding
+  namespace: docs-review
 spec:
   door:
     access:
@@ -46,7 +46,7 @@ Prerequisites are the same as for the other crews (see the [repository README](.
 helm upgrade --install docs-review \
   oci://ghcr.io/kubemoot/charts/docs-review-crew \
   --version <version> \
-  -n recursive-dogfooding --create-namespace
+  -n docs-review --create-namespace
 ```
 
 ## The models
