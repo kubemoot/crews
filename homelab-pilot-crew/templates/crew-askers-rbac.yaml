@@ -1,5 +1,5 @@
 {{/* The crew ships the access of the askers it admits. The door admits a Kubernetes caller that may
-get this Crew, so a Role names exactly this Crew (resourceNames, no wildcard) and binds it to the
+get this Crew, so a ClusterRole names exactly this Crew (resourceNames, no wildcard; a ClusterRole so the cluster release holds only cluster kinds and RoleBindings, bound here by a RoleBinding) and binds it to the
 ServiceAccounts of the two askers that are not people: the operator, which asks the crew to judge MCP
 servers (mcpQualityPolicy.considering), and the gateway, which asks it to discover them
 (mcpGateway.metaTools.discovery) when the discovery crewRef names this crew. Neither is bound unless
@@ -11,10 +11,9 @@ its feature is on. A crew in another namespace or another release grants its own
 {{- $discoveryHere := and $discovery.enabled (eq ($ref.name | default "") .Values.crew.name) (or (not $ref.namespace) (eq $ref.namespace .Release.Namespace)) }}
 {{- if or $quality $discoveryHere }}
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+kind: ClusterRole
 metadata:
-  name: {{ .Release.Name }}-crew-asker
-  namespace: {{ .Release.Namespace }}
+  name: {{ include "homelab-pilot-crew.rbacName" . }}-crew-asker
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
 rules:
@@ -26,13 +25,13 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: {{ .Release.Name }}-crew-asker
+  name: {{ include "homelab-pilot-crew.rbacName" . }}-crew-asker
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: Role
+  kind: ClusterRole
   name: {{ .Release.Name }}-crew-asker
 subjects:
   {{- if $quality }}

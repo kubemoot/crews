@@ -10,6 +10,13 @@ chart="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/lib.sh
 . "$chart/tests/lib.sh"
 
+# The crew-asker ClusterRole and its RoleBinding (templates/crew-askers-rbac.yaml, tested in
+# test-quality-policy.sh) grant the operator and the gateway get on this Crew only. They are the
+# crew's own access, not the Kubernetes servers' access this file counts, so renders here drop them.
+nocrew() { yq 'select((.metadata.name // "") | test("-crew-asker$") | not)'; }
+eval "$(declare -f render | sed '1s/render/render_all/')"
+render() { render_all "$@" | nocrew; }
+
 out="$(render)"
 doc() { yq -N "select(.kind == \"$2\" and .metadata.name == \"$3\") | $4" <<<"$1"; }
 sa_of() { doc "$1" MCPServer "$2" .spec.serviceAccountName; }
@@ -265,7 +272,7 @@ check "namespaced release: the notes say where the binding comes from" "yes" "$(
 # and sets rbac.namePrefix, so only the instance label differs from the whole.
 hrel=crew-homelab-pilot-homelab-pilot-crew
 hv="$chart/tests/fixtures/homelab-pilot-values.yaml"
-hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}" | "$chart/../scripts/strip-prompt-frontmatter.sh"; }
+hrender() { helm template "$1" "$chart" --namespace crew-homelab-pilot -f "$hv" "${@:2}" | "$chart/../scripts/strip-prompt-frontmatter.sh" | nocrew; }
 h_all="$(hrender $hrel)"
 h_admin="$(hrender ${hrel}-rbac --set rbac.render=cluster --set rbac.namePrefix=$hrel)"
 h_tenant="$(hrender $hrel --set rbac.render=namespaced)"
