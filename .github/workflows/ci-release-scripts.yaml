@@ -11,6 +11,7 @@ on:
       - '*/values.yaml'
       - '*/templates/**'
       - '*/tests/**'
+      - 'tests/**'
       - '*/fitness/**'
       - '*/fitness-*/**'
       - '*/search-server/**'
@@ -28,6 +29,7 @@ on:
       - '*/values.yaml'
       - '*/templates/**'
       - '*/tests/**'
+      - 'tests/**'
       - '*/fitness/**'
       - '*/fitness-*/**'
       - '*/search-server/**'
@@ -44,6 +46,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Vale word lists the docs review crew's prompts must not repeat (check-docs-review-chart.sh), from the
+      # same kubemoot-docs commit docs-style.yaml pins (STYLE_REF).
+      - name: Checkout the shared style
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kubemoot/kubemoot-docs
+          ref: 068a69fda597b8198e792fcdf00fd1ada070c9d7
+          path: .kubemoot-docs-style
+          sparse-checkout: .vale
+          persist-credentials: false
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: 'v3.14.0'
