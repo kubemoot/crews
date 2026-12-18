@@ -101,6 +101,7 @@ verify_release_scripts() {
     bash homelab-pilot-crew/tests/test-domains.sh
     bash homelab-pilot-crew/tests/test-advisors.sh
     bash homelab-pilot-crew/tests/test-placement-policy.sh
+    bash homelab-pilot-crew/tests/test-quality-policy.sh
     bash homelab-pilot-crew/tests/test-access.sh
     bash homelab-pilot-crew/tests/test-prompt-tools.sh
     bash homelab-pilot-crew/tests/test-prompt-lint.sh

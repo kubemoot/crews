@@ -18,9 +18,12 @@ spec:
   {{- end }}
   considering:
     enabled: {{ .Values.mcpQualityPolicy.considering.enabled | default true }}
-    agentRef: mcp-quality-evaluator
+    # The operator asks this crew, through its Moot's door, to judge each server. It asks as its own
+    # ServiceAccount, which the door admits by the get on Crews its ClusterRole holds.
+    crewRef:
+      name: {{ .Values.crew.name }}
     confidenceThreshold: {{ .Values.mcpQualityPolicy.considering.confidenceThreshold | default "0.7" | quote }}
-    timeoutSeconds: {{ .Values.mcpQualityPolicy.considering.timeoutSeconds | default 30 }}
+    timeoutSeconds: {{ .Values.mcpQualityPolicy.considering.timeoutSeconds | default 300 }}
     fallbackAction: {{ .Values.mcpQualityPolicy.considering.fallbackAction | default "deny" }}
 {{- end }}
 {{- end }}

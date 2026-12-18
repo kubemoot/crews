@@ -235,7 +235,8 @@ mcpQualityPolicy:
   considering:
     enabled: true
     confidenceThreshold: "0.7"
-    timeoutSeconds: 30
+    # Safety net for one question to the crew; the crew's answer, not the clock, ends it.
+    timeoutSeconds: 300
     fallbackAction: deny
 
 # Fitness scenarios beyond the standard set. peerErrors renders the opt-in "peer-errors" tier:

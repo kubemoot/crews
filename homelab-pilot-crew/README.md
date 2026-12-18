@@ -362,6 +362,8 @@ spec:
 
 The Crew keeps `crew.discussion.enabled`. To admit fewer people than the Moot does, a Crew can narrow with `spec.discussion.restrictTo` (`issuerGroups` or `connectedAccount`); it never widens, and Kubernetes callers stay under RBAC on the Crew. This crew sets none: it is for administrators, so who holds `get` on the Crew is the rule.
 
+The Kubemoot operator asks this crew too: the chart's `MCPQualityPolicy` names it in `considering.crewRef` (the crew named by `crew.name`, in the policy's namespace), and the operator asks the crew through the door to judge each MCP server, under its own ServiceAccount token. With `tokenReview: true` the operator is admitted by the `get` on Crews its ClusterRole holds, so the Moot above needs no entry for it; a Moot or a Crew that refuses it leaves the policy's `EvaluatorReachable` condition `False` with the reason `Refused`, and the policy's `fallbackAction` applies. See the Kubemoot MCPGateway guide, "Asking a crew".
+
 The door's address is `moot-door.<namespace>.svc`; a client names the crew in each ask. Upgrading from a release that set `crew.discussion.access` or `network.allowedIngress`: move them into the Moot as above, and remove them from your values (the chart no longer reads them).
 
 ## RAG sources
