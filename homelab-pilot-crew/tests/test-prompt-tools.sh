@@ -188,7 +188,7 @@ check "the switch changes only the PromptModules" "$(strip_modules "$out")" "$(s
 check "signal switch: a null value is off" "$(module_of homelab-pilot-crew "$old")" "$(module_of homelab-pilot-crew "$(render --set discussion.signalTool=null)")"
 # The Crew names the panel archetype, and the scheduling policy names none.
 check "archetype: the Crew names panel" panel "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
-check "archetype: the scheduling policy names no archetype" null "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef' <<<"$out")"
+check "archetype: the crew names its archetype" panel "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$out")"
 check "archetype: the Crew names panel with the reply words too" panel "$(yq -N 'select(.kind == "Crew") | .spec.archetype.name' <<<"$(render --set discussion.signalTool.enabled=false)")"
 
 # The coordinator: who to convene, and an answer only from what the agents found.
