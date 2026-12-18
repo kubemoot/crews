@@ -36,7 +36,7 @@ check "default values: the Kubernetes cluster-scoped role is bound cluster-wide"
 check "default values: the k8sgpt cluster-scoped role is bound cluster-wide" "ClusterRoleBinding -" "$(bound "$out" t-k8sgpt-mcp)"
 check "default values: the Kubernetes servers have no read binding" "" "$(bound "$out" t-kubernetes-mcp-read)"
 check "default values: k8sgpt has no read binding" "" "$(bound "$out" t-k8sgpt-mcp-read)"
-check "default values: no RoleBinding is rendered" "0" "$(yq -N 'select(.kind == "RoleBinding") | .metadata.name' <<<"$out" | count)"
+check "default values: no Kubernetes-access RoleBinding is rendered (the crew-asker binding is the crew's own)" "0" "$(yq -N 'select(.kind == "RoleBinding" and .metadata.name != "t-crew-asker") | .metadata.name' <<<"$out" | count)"
 check "default values: this chart renders exactly two ClusterRoleBindings" "2" "$(yq -N 'select(.kind == "ClusterRoleBinding") | .metadata.name' <<<"$out" | count)"
 check "default values: no Secret or write role is rendered" "0" \
   "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$out" | grep -c -e -secrets -e -secret-get -e -write || true)"
@@ -96,7 +96,7 @@ check "namespaces listed: no Secret or write role is rendered" "0" \
 wide="$(render --set kubernetesAccess.clusterWide=true --set 'kubernetesAccess.namespaces={kube-system}')"
 check "clusterWide: the Kubernetes read role has one ClusterRoleBinding" "ClusterRoleBinding -" "$(bound "$wide" t-kubernetes-mcp-read)"
 check "clusterWide: the k8sgpt read role has one ClusterRoleBinding" "ClusterRoleBinding -" "$(bound "$wide" t-k8sgpt-mcp-read)"
-check "clusterWide: no RoleBinding is rendered" "0" "$(yq -N 'select(.kind == "RoleBinding") | .metadata.name' <<<"$wide" | count)"
+check "clusterWide: no Kubernetes-access RoleBinding is rendered (the crew-asker binding is the crew's own)" "0" "$(yq -N 'select(.kind == "RoleBinding" and .metadata.name != "t-crew-asker") | .metadata.name' <<<"$wide" | count)"
 check "clusterWide: no Secret or write role is rendered" "0" \
   "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$wide" | grep -c -e -secrets -e -secret-get -e -write || true)"
 

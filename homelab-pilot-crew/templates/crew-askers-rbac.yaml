@@ -1,0 +1,49 @@
+{{/* The crew ships the access of the askers it admits. The door admits a Kubernetes caller that may
+get this Crew, so a Role names exactly this Crew (resourceNames, no wildcard) and binds it to the
+ServiceAccounts of the two askers that are not people: the operator, which asks the crew to judge MCP
+servers (mcpQualityPolicy.considering), and the gateway, which asks it to discover them
+(mcpGateway.metaTools.discovery) when the discovery crewRef names this crew. Neither is bound unless
+its feature is on. A crew in another namespace or another release grants its own askers. */}}
+{{- if include "homelab-pilot-crew.rbacTenant" . }}
+{{- $quality := and .Values.mcpQualityPolicy.enabled (.Values.mcpQualityPolicy.considering.enabled | default true) }}
+{{- $discovery := (.Values.mcpGateway.metaTools.discovery | default dict) }}
+{{- $ref := ($discovery.crewRef | default dict) }}
+{{- $discoveryHere := and $discovery.enabled (eq ($ref.name | default "") .Values.crew.name) (or (not $ref.namespace) (eq $ref.namespace .Release.Namespace)) }}
+{{- if or $quality $discoveryHere }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-crew-asker
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["kubemoot.ai"]
+    resources: ["crews"]
+    resourceNames: [{{ .Values.crew.name | quote }}]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-crew-asker
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-crew-asker
+subjects:
+  {{- if $quality }}
+  - kind: ServiceAccount
+    name: {{ .Values.askers.operator.serviceAccount }}
+    namespace: {{ .Values.askers.operator.namespace }}
+  {{- end }}
+  {{- if $discoveryHere }}
+  - kind: ServiceAccount
+    name: {{ .Values.askers.gateway.serviceAccount }}
+    namespace: {{ .Values.askers.gateway.namespace | default .Release.Namespace }}
+  {{- end }}
+{{- end }}
+{{- end }}
