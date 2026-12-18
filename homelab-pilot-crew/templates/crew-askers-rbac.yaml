@@ -42,9 +42,12 @@ subjects:
     namespace: {{ .Values.askers.operator.namespace }}
   {{- end }}
   {{- if $discoveryHere }}
+  {{- $gatewayName := $gateway.name | default (printf "%s-gateway" (include "homelab-pilot-crew.rbacName" .)) }}
+  {{- range (.Values.askers.gateway.serviceAccounts | default (list $gatewayName (printf "%s-credential-broker" $gatewayName))) }}
   - kind: ServiceAccount
-    name: {{ .Values.askers.gateway.serviceAccount }}
-    namespace: {{ .Values.askers.gateway.namespace | default .Release.Namespace }}
+    name: {{ . }}
+    namespace: {{ $.Values.askers.gateway.namespace | default $.Release.Namespace }}
+  {{- end }}
   {{- end }}
 {{- end }}
 {{- end }}
