@@ -69,7 +69,7 @@ expect_fail "fails a declared replacement of no archetype or base file" "none of
 
 # The pinned commit cannot be fetched: exit 2 with a message that says to bump the pin.
 mkdir -p "$work/pinned/scripts"
-cp "$check_script" "$work/pinned/scripts/"
+cp "$check_script" "$root/scripts/kubemoot-chart-lib.sh" "$work/pinned/scripts/"
 printf '%s\n' 0000000000000000000000000000000000000000 >"$work/pinned/scripts/kubemoot-chart.ref"
 pin_rc=0
 pin_err="$(CREWS_ROOT="$work/clean" XDG_CACHE_HOME="$work/cache" bash "$work/pinned/scripts/check-shared-statements.sh" 2>&1 >/dev/null)" || pin_rc=$?

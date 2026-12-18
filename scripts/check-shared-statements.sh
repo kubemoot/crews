@@ -20,31 +20,11 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="${CREWS_ROOT:-$(cd "$here/.." && pwd)}"
-chart_subdir="operator/chart/kubemoot-operator"
 layers="the archetype or base files"
 failures=0
+# shellcheck source=SCRIPTDIR/kubemoot-chart-lib.sh
+. "$here/kubemoot-chart-lib.sh"
 no() { echo "FAIL $*" >&2; failures=$((failures + 1)); }
-
-# chart_dir: the operator chart directory, from KUBEMOOT_CHART_DIR or the pinned commit.
-chart_dir() {
-  if [ -n "${KUBEMOOT_CHART_DIR:-}" ]; then echo "$KUBEMOOT_CHART_DIR"; return; fi
-  local sha dir
-  sha="$(tr -d ' \n' <"$here/kubemoot-chart.ref")"
-  [ -n "$sha" ] || { echo "scripts/kubemoot-chart.ref holds no commit" >&2; return 1; }
-  dir="${XDG_CACHE_HOME:-$HOME/.cache}/kubemoot-verify/kubemoot-chart-$sha"
-  if [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)" != "$sha" ]; then
-    rm -rf "$dir"
-    mkdir -p "$dir"
-    git -C "$dir" init -q
-    if ! git -C "$dir" fetch -q --depth 1 --filter=blob:none https://github.com/kubemoot/kubemoot.git "$sha"; then
-      echo "the pinned kubemoot commit $sha is unreachable; bump scripts/kubemoot-chart.ref to a commit on kubemoot main" >&2
-      return 1
-    fi
-    git -C "$dir" sparse-checkout set "$chart_subdir/archetypes" "$chart_subdir/prompts"
-    git -C "$dir" checkout -q FETCH_HEAD
-  fi
-  echo "$dir/$chart_subdir"
-}
 
 # statements FILE: the normalized statement lines of one markdown file, one per line.
 statements() {
