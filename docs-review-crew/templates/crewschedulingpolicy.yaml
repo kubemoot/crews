@@ -27,7 +27,6 @@ metadata:
   labels:
     {{- include "docs-review-crew.labels" . | nindent 4 }}
 spec:
-  crewRef: {{ .Values.crew.name | quote }}
   {{- with .Values.crew.placementPolicy }}
   placementPolicy: {{ . | quote }}
   {{- end }}

@@ -11,6 +11,7 @@ metadata:
 spec:
   archetype:
     name: panel
+  schedulingPolicyRef: {{ .Values.crew.name }}-scheduling
   description: {{ .Values.crew.description | quote }}
   discussion:
     enabled: {{ .Values.crew.discussion.enabled }}

@@ -49,6 +49,8 @@ check "triage requires only tool-calling" '{"capability/tool-calling":"true"}' "
 check "triage sets preferFaster 50" 50 "$(rule triage '.preferFaster')"
 check "triage holds only phase, require, and preferFaster" '"phase,preferFaster,require"' "$(rule triage 'keys | sort | join(",")')"
 
+check "the Crew names its scheduling policy" "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .metadata.name' <<<"$out")" "$(yq -N 'select(.kind == "Crew") | .spec.schedulingPolicyRef' <<<"$out")"
+check "the scheduling policy names no crew" null "$(yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.crewRef' <<<"$out")"
 check "the placement policy is unset by default" null \
   "$(yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.placementPolicy' <<<"$out")"
 check "the placement policy value renders" shadow \
@@ -451,7 +453,7 @@ refused='(.discussion.access, .discussion.identity, .connectedAccounts, .network
 stale_moot=(--set crew.discussion.access.allowAnonymous=true
   --set 'network.allowedIngress[0].matchLabels.kubernetes\.io/metadata\.name=homelab-pilot'
   --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true)
-check "the Crew's spec holds only the archetype, the description and the discussion switch" "archetype,description,discussion" \
+check "the Crew's spec holds only the archetype, the scheduling policy, the description and the discussion switch" "archetype,description,discussion,schedulingPolicyRef" \
   "$(crew_spec | yq -p=json 'keys | sort | join(",")')"
 check "the Crew names the panel archetype and the policy names none" "panel|" "$(render | yq -N 'select(.kind == "Crew") | .spec.archetype.name')|$(render | yq -N 'select(.kind == "CrewSchedulingPolicy") | .spec.archetypeRef // ""')"
 check "the Crew's discussion holds only enabled" '{"enabled":true}' "$(crew_spec | yq -p=json -o=json -I=0 '.discussion')"
@@ -681,7 +683,7 @@ check "perPerson off: no per-person server, no relay" 0 \
   "$(grep -cE 'oreilly-person-mcp|callerCredential|OREILLY_PER_PERSON|OREILLY_ACCESS_NOTE' <<<"$out" || true)"
 check "perPerson off: the same MCP servers as before" "code-sandbox-mcp oreilly-mcp search-mcp workspace-mcp" "$(mcpnames "$out")"
 check "perPerson off: the library-search tools are unchanged" "find_by_author,find_released,find_title" "$(lib_tools "$out")"
-check "perPerson on: the Crew carries no access, verifier or hash key (the Moot does)" "archetype,description,discussion" \
+check "perPerson on: the Crew carries no access, verifier or hash key (the Moot does)" "archetype,description,discussion,schedulingPolicyRef" \
   "$(crewspec <<<"$person" | yq -p=json 'keys | sort | join(",")')"
 check "perPerson on: one O'Reilly server renders, the per-person one, and no shared-key server" \
   "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp" "$(mcpnames "$person")"
@@ -762,7 +764,7 @@ crewfield() { yq -N -o=json -I=0 "select(.kind == \"Crew\") | $1"; }
 check "connectedAccount is off by default" false "$(yq '.perPerson.connectedAccount.enabled' "${chart}/values.yaml")"
 check "connectedAccount off: the per-person server names the verifier and no account" "oreilly|null" \
   "$(personmcp '.spec.registry.callerCredential.verifier' <<<"$person" | tr -d '"')|$(personmcp '.spec.registry.callerCredential.account' <<<"$person")"
-check "connectedAccount on: the Crew declares no account and no trusted door (the Moot does)" "archetype,description,discussion" \
+check "connectedAccount on: the Crew declares no account and no trusted door (the Moot does)" "archetype,description,discussion,schedulingPolicyRef" \
   "$(crewspec <<<"$acct" | yq -p=json 'keys | sort | join(",")')"
 check "connectedAccount on: the O'Reilly server takes its token from the account, not a verifier" '"Required|oreilly|none"'   "$(personmcp '.spec.registry.callerCredential | .mode + "|" + .account + "|" + (.verifier // "none")' <<<"$acct")"
 check "connectedAccount on: the shared key is still not registered and the 403 fallback stays" "code-sandbox-mcp oreilly-person-mcp search-mcp workspace-mcp|1"   "$(mcpnames "$acct")|$(personmcp '.spec.registry.callerCredential.onForbidden | length' <<<"$acct")"
