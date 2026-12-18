@@ -12,7 +12,7 @@ chart_dir() {
   local lib sha dir
   lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   sha="$(tr -d ' \n' <"$lib/kubemoot-chart.ref")"
-  [ -n "$sha" ] || { echo "scripts/kubemoot-chart.ref holds no commit" >&2; return 1; }
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "scripts/kubemoot-chart.ref must hold a 40-character commit id" >&2; return 1; }
   dir="${XDG_CACHE_HOME:-$HOME/.cache}/kubemoot-verify/kubemoot-chart-$sha"
   if [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)" != "$sha" ] || [ ! -d "$dir/$chart_subdir/crds" ]; then
     rm -rf "$dir"

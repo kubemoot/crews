@@ -1,16 +1,9 @@
-# The renders scripts/check-crd-schemas.sh validates besides each crew chart's default values:
+# The renders scripts/check-crd-schemas.sh validates besides each top-level chart's default values:
 # one line per render, the chart directory then the helm arguments (values files relative to the
-# repository root, --set switches the chart's tests turn on). Blank lines and # lines are skipped.
+# repository root, --set switches). tests/test-crd-schemas.sh requires a line for every
+# `enabled: false` toggle of each chart's values.yaml. Blank lines and # lines are skipped.
 homelab-pilot-crew -f homelab-pilot-crew/tests/fixtures/homelab-pilot-values.yaml
-homelab-pilot-crew --set perPerson.enabled=true
-homelab-pilot-crew --set perPerson.connectedAccount.enabled=true
 homelab-pilot-crew --set ragSources.enabled=true
-homelab-pilot-crew --set oreilly.expert.enabled=true
-homelab-pilot-crew --set gooseSeat.enabled=true
-homelab-pilot-crew --set recruitment.enabled=true
-homelab-pilot-crew --set discussion.peerVerification.enabled=true
-homelab-pilot-crew --set discussion.factChecker.enabled=true
-homelab-pilot-crew --set discussion.signalTool.enabled=true
 homelab-pilot-crew --set fitness.peerErrors.enabled=true
 homelab-pilot-crew --set mcpServers.proxmox.enabled=true --set mcpServers.proxmox.image=ghcr.io/example/proxmox-mcp:1.0.0
 homelab-pilot-crew --set mcpServers.scheduling.enabled=true
@@ -19,4 +12,12 @@ homelab-pilot-crew --set mcpServers.kubernetesLegacy.enabled=true
 homelab-pilot-crew --set mcpServers.artifactReadOps.enabled=true
 homelab-pilot-crew --set skills.promqlResourceUsage.enabled=true
 homelab-pilot-crew --set skills.dcgmGpuMetrics.enabled=true
+homelab-pilot-crew --set mcpGateway.metaTools.discovery.enabled=true
+homelab-pilot-crew --set mcpCatalog.enabled=true
+oguide-crew --set oreilly.expert.enabled=true
+oguide-crew --set perPerson.enabled=true
+oguide-crew --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true
+oguide-crew --set gooseSeat.enabled=true
+oguide-crew --set mcpServers.codeSandbox.enabled=true
 chat-crew --set recruitment.enabled=true
+coach-crew --set mcpServers.codeSandbox.enabled=true
