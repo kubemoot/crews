@@ -22,5 +22,13 @@ check "the policy follows the crew's name" "night-shift" "$(policy .crewRef.name
 out="$(render --set mcpQualityPolicy.enabled=false)"
 check "no policy renders when it is off" "0" "$(grep -c 'kind: MCPQualityPolicy' <<<"$out" || true)"
 
+# Discovery is asked of a crew too: the gateway names no agent address.
+gw() { yq -N "select(.kind == \"MCPGateway\") | .spec.metaTools.discovery | $1" <<<"$2"; }
+out="$(render --set mcpGateway.metaTools.discovery.enabled=true --set mcpGateway.metaTools.discovery.crewRef.name=scout)"
+check "discovery asks the named crew" "scout" "$(gw .crewRef.name "$out")"
+check "discovery names no agent address" "null" "$(gw .agentEndpoint "$out")"
+out="$(render)"
+check "discovery by default is off and names no crew" "false null" "$(gw .enabled "$out") $(gw .crewRef "$out")"
+
 [ "$failures" -eq 0 ] || exit 1
 echo "PASS: quality policy render tests"

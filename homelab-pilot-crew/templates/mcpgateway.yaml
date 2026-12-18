@@ -87,8 +87,9 @@ spec:
     {{- if .Values.mcpGateway.metaTools.discovery }}
     discovery:
       enabled: {{ .Values.mcpGateway.metaTools.discovery.enabled | default false }}
-      {{- if .Values.mcpGateway.metaTools.discovery.agentEndpoint }}
-      agentEndpoint: {{ .Values.mcpGateway.metaTools.discovery.agentEndpoint }}
+      {{- with .Values.mcpGateway.metaTools.discovery.crewRef }}
+      crewRef:
+        {{- toYaml . | nindent 8 }}
       {{- end }}
     {{- end }}
   {{- end }}
