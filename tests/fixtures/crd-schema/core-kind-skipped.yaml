@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: core
+data:
+  a: b
+---
+apiVersion: kubemoot.ai/v1alpha1
+kind: Crew
+metadata:
+  name: fixture
+spec:
+  archetype:
+    name: panel

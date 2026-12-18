@@ -1,0 +1,5 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: NoSuchKind
+metadata:
+  name: fixture
+spec: {}

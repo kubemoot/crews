@@ -9,9 +9,10 @@
 #
 # Projects:
 #   release-scripts  brand copies, shellcheck, the script and chart render tests, ruff, the
-#                    fitness suite builder tests (ci-release-scripts.yaml)
+#                    fitness suite builder tests, the CRD schema check of every rendered Kubemoot
+#                    object (ci-release-scripts.yaml)
 #   oguide-search    the Go search server: tidy check, lint, tests (ci-oguide-search.yaml)
-# Needs: shellcheck, helm and python3 for release-scripts; go for oguide-search. The tests that
+# Needs: shellcheck, helm, yq, curl and python3 for release-scripts; go for oguide-search. The tests that
 # source release-lib.sh get it from release-actions at the commit CI pins (cached under ~/.cache).
 set -euo pipefail
 
@@ -85,7 +86,7 @@ verify_release_scripts() {
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh tests/test-shared-statements.sh
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/kubemoot-chart-lib.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh
   (
     export RELEASE_LIB="${lib}"
     bash .github/scripts/test-require-staging.sh
@@ -117,6 +118,8 @@ verify_release_scripts() {
     bash tests/test-prompt-files.sh
     bash tests/test-shared-statements.sh
     bash scripts/check-shared-statements.sh
+    bash tests/test-crd-schemas.sh
+    bash scripts/check-crd-schemas.sh
   )
   "${ruff}" check .
   python3 -m unittest discover -s scripts -p 'test_*.py' -v

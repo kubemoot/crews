@@ -1,0 +1,7 @@
+apiVersion: kubemoot.ai/v1alpha1
+kind: Crew
+metadata:
+  name: fixture
+spec:
+  archetype: panel
+  description: "A fixture crew"

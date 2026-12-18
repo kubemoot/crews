@@ -134,4 +134,6 @@ To add a crew:
 2. Add a per-crew workflow `.github/workflows/<your-crew>-release.yaml` modeled on the existing ones.
 3. Commit with a conventional-commit message. CI builds a release candidate of the chart; a maintainer publishes a tested candidate as a public release.
 
+`scripts/check-crd-schemas.sh` (part of `make verify-release-scripts`) renders every crew chart with its default values and with each render listed in `scripts/crd-schema-renders.txt`, and validates every `kubemoot.ai` object against the CRD schemas of the Kubemoot operator chart at the commit in `scripts/kubemoot-chart.ref` (kubeconform in strict mode, so a wrong field type or an unknown field fails the pull request, not the cluster). It downloads kubeconform and kubeconform's CRD converter once into `~/.cache/kubemoot-verify`, each pinned by sha256; when a chart uses a field the pinned CRDs lack, bump `scripts/kubemoot-chart.ref`. Run it alone with `scripts/check-crd-schemas.sh`, or pass manifest files to check them.
+
 Run `make verify-changed` before every push: it runs what CI's short gate runs for the projects you changed (`make verify` runs every project). A pre-push hook runs it for you; enable it once per clone with `pre-commit install --hook-type pre-push` (install [pre-commit](https://pre-commit.com) with `pipx install pre-commit`). CI stays the authority.
