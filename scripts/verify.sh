@@ -86,7 +86,7 @@ verify_release_scripts() {
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh
   (
     export RELEASE_LIB="${lib}"
     bash .github/scripts/test-require-staging.sh
@@ -120,6 +120,7 @@ verify_release_scripts() {
     bash tests/test-shared-statements.sh
     bash scripts/check-shared-statements.sh
     bash tests/test-docs-review-chart.sh
+    bash tests/test-surface-inventory.sh
     # The Vale word lists come from the shared style (a kubemoot-docs checkout in .kubemoot-docs-style, which CI
     # makes); a developer host without it skips the check, CI fails without it.
     if [ -d .kubemoot-docs-style/.vale/styles/Kubemoot ] || [ -n "${CI:-}" ]; then
