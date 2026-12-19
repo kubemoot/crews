@@ -43,7 +43,7 @@ for chart in homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coac
   check "${chart} holds one key per scenario file" "$(scenario_files "${repo}/${chart}" | tr '\n' ' ')" \
     "$(yq -N '.data | keys | .[]' <<<"$maps" | sort | tr '\n' ' ')"
   check "${chart} leaves fitness/README.md out" "false" "$(yq -N '.data | has("README.md")' <<<"$maps")"
-  first="$(scenario_files "${repo}/${chart}" | head -1)"
+  first="$(scenario_files "${repo}/${chart}" | sed -n 1p)"
   check "${chart} keeps ${first} byte for byte" "$(sha256sum < "${repo}/${chart}/fitness/${first}")" \
     "$(yq -N ".data.\"${first}\"" <<<"$maps" | head -c -1 | sha256sum)"
   check "${chart} renders no fitness run" 0 \
