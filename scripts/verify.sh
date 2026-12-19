@@ -52,7 +52,7 @@ release_lib() {
   if [ -n "${RELEASE_LIB:-}" ]; then echo "${RELEASE_LIB}"; return; fi
   if [ -n "${CI:-}" ]; then echo "verify: RELEASE_LIB is not set; the release-actions setup action sets it in CI" >&2; return 1; fi
   local sha dir
-  sha="$(sed -n 's|.*kubemoot/release-actions/setup@\([0-9a-f]\{40\}\).*|\1|p' .github/workflows/ci-release-scripts.yaml | head -1)"
+  sha="$(sed -n 's|.*kubemoot/release-actions/setup@\([0-9a-f]\{40\}\).*|\1|p' .github/workflows/ci-release-scripts.yaml | sed -n 1p)"
   [ -n "${sha}" ] || { echo "verify: no release-actions pin in ci-release-scripts.yaml; set RELEASE_LIB" >&2; return 1; }
   dir="${XDG_CACHE_HOME:-${HOME}/.cache}/kubemoot-verify/release-actions-${sha}"
   if [ "$(git -C "${dir}" rev-parse HEAD 2>/dev/null || true)" != "${sha}" ]; then

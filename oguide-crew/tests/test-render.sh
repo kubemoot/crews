@@ -360,7 +360,7 @@ check "every scenario except the empty-catalog one checks the reader links" "$((
 # Go's RE2, case-insensitive, and passes at one match; PCRE (grep -P) reads this pattern
 # the same way. -z makes the whole answer one record, so \A and \z are its two ends; the
 # trailing newline keeps an empty answer a record and changes no verdict.
-links_ok() { printf '%s\n' "$2" | grep -Pzq -- "(?i)$1"; }
+links_ok() { printf '%s\n' "$2" | grep -Pz -- "(?i)$1" >/dev/null; }
 good_answers=(
   ""
   "The O'Reilly catalog found nothing for that author."
