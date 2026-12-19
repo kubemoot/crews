@@ -206,7 +206,7 @@ refs() { render | yq -N "select(.kind == \"Agent\" and .metadata.name == \"$1\")
 [ "$(refs fitness-coordinator)" = "participation,careful-worker,synthesis,fitness-coordinator" ] || fail "the coordinator's promptRefs: $(refs fitness-coordinator)"
 for agent in fitness-judge fitness-coordinator; do
   for m in $(render | yq -N "select(.kind == \"Agent\" and .metadata.name == \"$agent\") | .spec.promptRefs[]"); do
-    ! render | yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" | grep -qi 'name the assumption you made' || fail "$agent receives an assumption line from $m"
+    ! render | yq -N "select(.kind == \"PromptModule\" and .metadata.name == \"$m\") | .spec.content" | grep -i 'name the assumption you made' >/dev/null || fail "$agent receives an assumption line from $m"
   done
 done
 [ "$(render | yq -N 'select(.kind == "PromptModule" and .metadata.name == "careful-worker") | .spec.file')" = "careful-worker.md" ] || fail "the careful-worker module does not replace the base file name"

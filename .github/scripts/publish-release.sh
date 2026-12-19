@@ -93,7 +93,7 @@ candidate_values() {
 verify_own_images() {
   local crew="$1" values="$2" final="$3" name digest read_back
   for name in ${CREW_OWN_IMAGES}; do
-    digest="$({ grep -oE "${name}@sha256:[0-9a-f]{64}" "$values" || true; } | head -n 1 | sed 's/^.*@//')"
+    digest="$({ grep -oE "${name}@sha256:[0-9a-f]{64}" "$values" || true; } | sed -n 1p | sed 's/^.*@//')"
     [ -n "$digest" ] || continue
     # shellcheck disable=SC2086 # the command is a word list on purpose
     read_back="$(${RL_DIGEST_CMD:-crane digest --insecure} "${OWN_IMAGE_REGISTRY}/${name}@${digest}")" \

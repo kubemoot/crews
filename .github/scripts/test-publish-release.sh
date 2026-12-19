@@ -362,7 +362,7 @@ check "the image is copied by digest from Harbor to the release registry under t
 check "the release registry login reads the token from stdin" 1 "$(grep -cx 'crane auth login ghcr.test -u u --password-stdin' "$LOG")"
 check "the image is signed by its digest" 1 "$(grep -cxF "cosign sign --yes ghcr.test/kubemoot/oguide-search@${img_digest}" "$LOG")"
 check "the image is in place before its chart is pushed" 1 \
-  "$([ "$(grep -n '^crane copy' "$LOG" | head -1 | cut -d: -f1)" -lt "$(grep -n '^helm push .*delta-0.1.0.tgz oci://harbor' "$LOG" | head -1 | cut -d: -f1)" ] && echo 1 || echo 0)"
+  "$([ "$(grep -n '^crane copy' "$LOG" | sed -n 1p | cut -d: -f1)" -lt "$(grep -n '^helm push .*delta-0.1.0.tgz oci://harbor' "$LOG" | sed -n 1p | cut -d: -f1)" ] && echo 1 || echo 0)"
 check "the attest matrix holds the chart and the image" "2" \
   "$(sed -n 's/^subjects=//p' "${root}/gh-ownreal" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
 check "provenance is mapped for the chart only" "1|delta-v0.1.0" \
