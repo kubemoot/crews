@@ -89,38 +89,13 @@ verify_release_scripts() {
   shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh
   (
     export RELEASE_LIB="${lib}"
-    bash .github/scripts/test-require-staging.sh
-    bash .github/scripts/test-staging-verdict.sh
-    bash .github/scripts/test-push-token.sh
-    bash .github/scripts/test-publish-release.sh
-    bash .github/scripts/test-stamp-crew.sh
-    bash .github/scripts/test-go-build-static.sh
-    bash .github/scripts/test-retag-image.sh
-    bash .github/scripts/test-create-github-releases.sh
-    bash .github/scripts/test-fitness-scenarios.sh
-    bash homelab-pilot-crew/tests/test-domains.sh
-    bash homelab-pilot-crew/tests/test-advisors.sh
-    bash homelab-pilot-crew/tests/test-placement-policy.sh
-    bash homelab-pilot-crew/tests/test-quality-policy.sh
-    bash homelab-pilot-crew/tests/test-access.sh
-    bash homelab-pilot-crew/tests/test-prompt-tools.sh
-    bash homelab-pilot-crew/tests/test-prompt-lint.sh
-    bash homelab-pilot-crew/tests/test-rbac.sh
-    bash homelab-pilot-crew/tests/test-resources.sh
-    bash homelab-pilot-crew/tests/test-bus-access.sh
-    bash kubemoot-fitness-crew/tests/test-render.sh
-    bash oguide-crew/tests/test-render.sh
-    bash tests/test-model-env.sh
-    bash chat-crew/tests/test-render.sh
-    bash coach-crew/tests/test-render.sh
-    bash docs-review-crew/tests/test-render.sh
-    bash tests/test-state-assumption.sh
-    bash tests/test-claims-switch.sh
-    bash tests/test-prompt-files.sh
-    bash tests/test-shared-statements.sh
+    # Every test script, found by glob: a hand-kept list let three tests never run.
+    local t
+    for t in .github/scripts/test-*.sh */tests/test-*.sh tests/test-*.sh; do
+      echo "==> bash ${t}"
+      bash "${t}"
+    done
     bash scripts/check-shared-statements.sh
-    bash tests/test-docs-review-chart.sh
-    bash tests/test-surface-inventory.sh
     # The Vale word lists come from the shared style (a kubemoot-docs checkout in .kubemoot-docs-style, which CI
     # makes); a developer host without it skips the check, CI fails without it.
     if [ -d .kubemoot-docs-style/.vale/styles/Kubemoot ] || [ -n "${CI:-}" ]; then
@@ -128,7 +103,6 @@ verify_release_scripts() {
     else
       echo "verify: no .kubemoot-docs-style checkout, so check-docs-review-chart.sh is skipped (CI runs it)"
     fi
-    bash tests/test-crd-schemas.sh
     bash scripts/check-crd-schemas.sh
   )
   "${ruff}" check .
