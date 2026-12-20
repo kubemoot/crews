@@ -18,11 +18,13 @@ Nothing else gathers: the chart renders no other agent and no other MCP server. 
 ## What it deploys
 
 - `shell-reader-mcp`: the Kubemoot code-sandbox image in reader mode (`SANDBOX_MODE=reader`), served over HTTP, under `shellReader.runtimeClassName`, running as the `<release>-kubernetes-mcp` ServiceAccount. `$PROMETHEUS_URL` is `shellReader.prometheusUrl`.
-- A NetworkPolicy that allows the pod DNS, Prometheus and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
+- A NetworkPolicy that allows the pod DNS (CoreDNS pods only), Prometheus (pods matching `shellReader.prometheusPodSelector`, default `app.kubernetes.io/name: prometheus`) and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
 - The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard.
 - The Crew, its CrewSchedulingPolicy (no model is named; the cluster's catalog supplies one), the MCPGateway, and the PromptModules.
 
-The render refuses: write access (`kubernetesAccess.write.namespaces`), Secret read (`kubernetesAccess.secretRead`), no route to the API server (neither `apiServer.cilium` nor `apiServer.cidrs`), and a Prometheus URL that is not `http(s)://service.namespace[:port]`.
+The render refuses: write access (`kubernetesAccess.write.namespaces`), Secret read (`kubernetesAccess.secretRead`), no route to the API server (neither `apiServer.cilium` nor `apiServer.cidrs`), and a Prometheus URL that is not `http(s)://service.namespace[:port]`. A `cidrs` entry needs a valid address and a prefix of at least 1.
+
+The shell reader's helpers (`shellReaderCheck`, the CIDR and Prometheus URL checks, the egress policy) are copied between `homelab-pilot-crew` and `homelab-shell-crew`: a fix to one goes to both until a shared library chart exists.
 
 ## Two releases for a namespaced applier
 

@@ -467,6 +467,8 @@ mcpServers:
 
 The code sandbox offers the same two tool names, so with the shell reader on the `compute` agent and the advisors name their tools by server (`code-sandbox-mcp/execute_code`); a bare name that two servers offer is not given to an agent. `tests/test-shell-reader.sh` pins all of this.
 
+The egress policy allows DNS only to CoreDNS pods (`k8s-app: kube-dns`) and Prometheus only to pods matching `shellReader.prometheusPodSelector` (default `app.kubernetes.io/name: prometheus`). A `cidrs` entry needs a valid address and a prefix of at least 1 (an entry of `/0` would allow every destination). The shell reader's helpers are copied between `homelab-pilot-crew` and `homelab-shell-crew`: a fix to one goes to both until a shared library chart exists.
+
 ```yaml
 shellReader:
   enabled: true
