@@ -57,7 +57,8 @@ folder holds it, any other file for its own name without .md. spec.file is alway
 {{- end }}
 {{- range $path, $_ := .Files.Glob "prompts/agents/*/*.md" }}
 {{- $name := include "homelab-pilot-crew.promptName" (dict "root" $ "path" $path) }}
-{{- if (include "homelab-pilot-crew.rbacTenant" $) }}
+{{- /* cluster-shell is an optional agent: its module renders only with shellReader.enabled. */}}
+{{- if and (include "homelab-pilot-crew.rbacTenant" $) (or $.Values.shellReader.enabled (ne (base (dir $path)) "cluster-shell")) }}
 {{ include "homelab-pilot-crew.promptModule" (dict "root" $ "path" $path "name" $name "order" $order "layer" "agent" "agent" (base (dir $path))) }}
 {{- end }}
 {{- end }}

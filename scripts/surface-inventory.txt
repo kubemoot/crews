@@ -252,6 +252,12 @@ chart-value	homelab-pilot-crew	ragSources.sources.[].paths.[]
 chart-value	homelab-pilot-crew	rbac
 chart-value	homelab-pilot-crew	rbac.namePrefix
 chart-value	homelab-pilot-crew	rbac.render
+chart-value	homelab-pilot-crew	shellReader
+chart-value	homelab-pilot-crew	shellReader.apiServer
+chart-value	homelab-pilot-crew	shellReader.apiServer.cidrs
+chart-value	homelab-pilot-crew	shellReader.apiServer.cilium
+chart-value	homelab-pilot-crew	shellReader.enabled
+chart-value	homelab-pilot-crew	shellReader.prometheusUrl
 chart-value	homelab-pilot-crew	skills
 chart-value	homelab-pilot-crew	skills.dcgmGpuMetrics
 chart-value	homelab-pilot-crew	skills.dcgmGpuMetrics.enabled

@@ -1,0 +1,60 @@
+{{- if include "homelab-pilot-crew.rbacTenant" . }}
+{{- if .Values.shellReader.enabled }}
+{{- if not .Values.mcpServers.kubernetes.enabled }}
+{{- fail "shellReader.enabled needs mcpServers.kubernetes.enabled: the shell reads the cluster as the <release>-kubernetes-mcp ServiceAccount" }}
+{{- end }}
+{{- $port := 3000 }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPServer
+metadata:
+  name: shell-reader-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "shell-reader-mcp") }}
+  description: "Runs a short bash program an agent writes in an isolated pod and returns stdout, stderr and the exit code. The program reads the cluster with kubectl as a read-only account and an HTTP service with ht, and filters with jq, grep, sort, uniq, wc and head."
+  # The code-sandbox image in reader mode (SANDBOX_MODE=reader). The pod's only credential is the
+  # ServiceAccount token of the crew's read-only Kubernetes account: the API server refuses a write,
+  # and that account holds no Secret read unless kubernetesAccess.secretRead grants it.
+  image: {{ include "homelab-pilot-crew.image" (dict "root" $ "image" .Values.mcpServers.codeSandbox.image) | quote }}
+  transport: http
+  healthPath: /healthz
+  readinessPath: /readyz
+  port: {{ $port }}
+  replicas: 1
+  serviceAccountName: {{ .Release.Name }}-kubernetes-mcp
+  # Runs as 1000:1000 in the default (relaxed) security mode, as the code sandbox does. The operator
+  # keeps drop-ALL capabilities, no privilege escalation and the RuntimeDefault seccomp profile.
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+  {{- with .Values.mcpServers.codeSandbox.runtimeClassName }}
+  runtimeClassName: {{ . | quote }}
+  {{- end }}
+  env:
+    # Below the gateway's 30 s tool-call timeout, so a program that runs too long comes back as
+    # the sandbox's own "stopped" result, not a gateway error.
+    - name: EXECUTION_TIMEOUT
+      value: "25"
+    - name: MCP_TRANSPORT
+      value: "http"
+    - name: PORT
+      value: {{ $port | quote }}
+    - name: SANDBOX_MODE
+      value: "reader"
+    - name: PROMETHEUS_URL
+      value: {{ include "homelab-pilot-crew.shellReaderPrometheusUrl" . | quote }}
+  capabilities:
+    - kubernetes
+    - observability
+    - shell
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+{{- end }}
+{{- end }}

@@ -174,7 +174,7 @@ homelab-pilot-crew/
     agent-*.yaml              # agent definitions
     promptmodules.yaml        # one PromptModule for each file under prompts/
     skills.yaml               # the Skills, from prompts/skills/
-    mcpserver-*.yaml          # tool servers (kubernetes, prometheus, proxmox, web search, ...)
+    mcpserver-*.yaml          # tool servers (kubernetes, prometheus, proxmox, web search, shell reader, ...)
     crewschedulingpolicy.yaml # phase rules and qualityBias
     crew.yaml                 # top-level Crew resource
   prompts/                    # the prompts as markdown (crew/, agents/<agent>/, skills/, order.yaml)
@@ -455,6 +455,24 @@ mcpServers:
 `stdio`, selectable with `transport: stdio`, reaches the sandbox through the operator's bridge sidecar, which talks to the server over FIFOs shared between the two containers. gVisor does not share FIFOs between containers, so the bridged setup cannot run there. With `http` the sandbox serves MCP over Streamable HTTP itself (`/mcp`, with `/healthz` and `/readyz`, on port 3000): the operator adds no bridge sidecar and no pipes volume, and the image launcher (`/cnb/process/web`, the image entrypoint), which runs the server under `tini`, starts it. With `stdio` the bridge runs that same launcher as its command. `http` needs a code-sandbox image that supports it, which means a Kubemoot release with Streamable HTTP in the code sandbox. Any other `transport` value fails the render.
 
 **On a plain cluster (for example kind) with no sandboxed runtime:** the sandbox confines each program by hiding the workspace, which needs user namespaces and mounts. The default `RuntimeDefault` seccomp profile blocks them, so every `execute_code` call fails with "the program could not start with the workspace hidden". Run the sandbox under gVisor (above), or set the image's `SANDBOX_CONFINEMENT=off`, which removes all isolation between runs; this chart does not set it. Without one of those, the compute tooler's `execute_code` calls fail.
+
+## Shell reader: an optional agent that reads through a shell
+
+`shellReader.enabled` (default `false`) adds one gather agent, `cluster-shell`, that reads live cluster state and metrics by writing short bash programs instead of calling one MCP tool per read. With the value off the chart renders exactly what it did before. With it on, the chart renders:
+
+- `shell-reader-mcp`, an MCPServer that runs the code-sandbox image (`mcpServers.codeSandbox.image`) with `SANDBOX_MODE=reader`, under the sandbox's `runtimeClassName` (for example `gvisor`) with the sandbox's resource limits. A program runs `kubectl` against the cluster, `ht GET $PROMETHEUS_URL/...` against Prometheus, and pipes the output through `jq`, `grep`, `sort`, `uniq`, `wc` and `head`, so the agent reads a few lines, not a whole result. `PROMETHEUS_URL` is `shellReader.prometheusUrl`, or `mcpServers.prometheus.endpoint` when that is empty.
+- The server runs as the crew's own read-only ServiceAccount, `<release>-kubernetes-mcp`, so it can read what the Kubernetes MCP server reads and nothing more: the chart adds no RBAC, and the account holds no Secret read unless `kubernetesAccess.secretRead` grants one. It needs `mcpServers.kubernetes.enabled`.
+- `shell-reader-egress`, a NetworkPolicy that limits the pod's egress to DNS, Prometheus (the namespace and port of the URL) and the API server. A NetworkPolicy cannot name the API server: set `shellReader.apiServer.cilium: true` for a CiliumNetworkPolicy that allows the `kube-apiserver` entity, or `shellReader.apiServer.cidrs` for the control plane's address ranges.
+- The `cluster-shell` agent and its prompt module. Its tools are `execute_code` and `validate_code` of `shell-reader-mcp`, and nothing else. Its description says what the coordinator selects it for; its prompt states the method (look first, read errors, return only what was examined, say what could not be verified) and names no metric or query.
+
+The code sandbox offers the same two tool names, so with the shell reader on the `compute` agent and the advisors name their tools by server (`code-sandbox-mcp/execute_code`); a bare name that two servers offer is not given to an agent. `tests/test-shell-reader.sh` pins all of this.
+
+```yaml
+shellReader:
+  enabled: true
+  apiServer:
+    cilium: true
+```
 
 ## Deployment
 
