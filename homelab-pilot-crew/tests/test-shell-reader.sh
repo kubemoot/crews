@@ -85,6 +85,12 @@ check "policy: API server ranges are allowed on 443 and 6443" "10.0.0.0/24 443,6
   "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | yq -N '.spec.egress[2] | [.to[0].ipBlock.cidr, ([.ports[].port] | join(","))] | join(" ")')"
 check "policy: a service name without a namespace fails the render" yes \
   "$(has "$(failure --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom:9090)" 'service.namespace')"
+check "policy: DNS only to CoreDNS pods" "k8s-app=kube-dns" \
+  "$(policy "$out" | yq -N '.spec.egress[0].to[0].podSelector.matchLabels | to_entries | .[] | .key + "=" + .value')"
+check "policy: Prometheus only to its pods, by default labels" "app.kubernetes.io/name=prometheus" \
+  "$(policy "$out" | yq -N '.spec.egress[1].to[0].podSelector.matchLabels | to_entries | .[] | .key + "=" + .value')"
+check "policy: the Prometheus pod labels follow shellReader.prometheusPodSelector" "app=prom" \
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusPodSelector.app=prom --set 'shellReader.prometheusPodSelector.app\.kubernetes\.io/name=null')" | yq -N '.spec.egress[1].to[0].podSelector.matchLabels | to_entries | .[] | .key + "=" + .value')"
 cilium() { yq -N 'select(.kind == "CiliumNetworkPolicy" and .metadata.name == "shell-reader-apiserver")' <<<"$1"; }
 check "cilium: not rendered when only cidrs are set" 0 "$(cilium "$(render --set shellReader.enabled=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | count)"
 check "cilium: allows the kube-apiserver entity" kube-apiserver \
@@ -109,6 +115,13 @@ check "refused: an empty cidrs list and no Cilium" yes "$(refused -f "$empty_lis
 REFUSAL='entries must be CIDR ranges'
 check "refused: a cidrs entry that is not a CIDR" yes "$(refused --set 'shellReader.apiServer.cidrs={not-a-cidr}')"
 check "refused: an empty cidrs entry" yes "$(refused --set 'shellReader.apiServer.cidrs={}')"
+REFUSAL='entries must be CIDR ranges'
+for c in 0.0.0.0/0 ::/0 10.0.0.0/33 999.1.1.1/24 10.0.0.0/0 ::1/129 fe80:::1/64 10.0.0.0; do
+  check "refused: cidrs entry $c" yes "$(refused --set "shellReader.apiServer.cidrs={$c}")"
+done
+for c in 10.0.0.0/24 192.168.1.0/32 fd00::/8 2001:db8::1/128; do
+  check "accepted: cidrs entry $c" no "$(refused --set "shellReader.apiServer.cidrs={$c}")"
+done
 REFUSAL='shellReader.apiServer.cilium=true or shellReader.apiServer.cidrs'
 check "accepted: cidrs alone" no "$(refused --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')"
 check "accepted: both Cilium and cidrs" no "$(refused --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')"

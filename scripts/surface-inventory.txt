@@ -257,6 +257,8 @@ chart-value	homelab-pilot-crew	shellReader.apiServer
 chart-value	homelab-pilot-crew	shellReader.apiServer.cidrs
 chart-value	homelab-pilot-crew	shellReader.apiServer.cilium
 chart-value	homelab-pilot-crew	shellReader.enabled
+chart-value	homelab-pilot-crew	shellReader.prometheusPodSelector
+chart-value	homelab-pilot-crew	shellReader.prometheusPodSelector."app.kubernetes.io/name"
 chart-value	homelab-pilot-crew	shellReader.prometheusUrl
 chart-value	homelab-pilot-crew	skills
 chart-value	homelab-pilot-crew	skills.dcgmGpuMetrics
@@ -307,6 +309,8 @@ chart-value	homelab-shell-crew	shellReader.apiServer
 chart-value	homelab-shell-crew	shellReader.apiServer.cidrs
 chart-value	homelab-shell-crew	shellReader.apiServer.cilium
 chart-value	homelab-shell-crew	shellReader.image
+chart-value	homelab-shell-crew	shellReader.prometheusPodSelector
+chart-value	homelab-shell-crew	shellReader.prometheusPodSelector."app.kubernetes.io/name"
 chart-value	homelab-shell-crew	shellReader.prometheusUrl
 chart-value	homelab-shell-crew	shellReader.runtimeClassName
 chart-value	homelab-shell-crew	workspace

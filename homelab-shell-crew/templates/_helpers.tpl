@@ -269,6 +269,28 @@ fails the render. */}}
 {{- printf "%s %d" (index $labels 1) $port -}}
 {{- end }}
 
+{{/* "true" when the string is an IPv4 or IPv6 range with a valid address and a prefix of at least 1
+(a /0 would allow every destination): IPv4 octets 0 to 255 and a prefix of 1 to 32; IPv6 hex groups of at
+most four digits, at most one "::", and a prefix of 1 to 128. Renders nothing otherwise. */}}
+{{- define "homelab-shell-crew.cidrValid" -}}
+{{- $parts := splitList "/" . -}}
+{{- if eq (len $parts) 2 -}}
+{{- $ip := index $parts 0 -}}
+{{- $prefix := index $parts 1 -}}
+{{- if contains ":" $ip -}}
+{{- $groups := splitList ":" $ip -}}
+{{- $compressed := contains "::" $ip -}}
+{{- $filled := 0 -}}
+{{- $groupsOk := true -}}
+{{- range $groups }}{{ if . }}{{ $filled = add1 $filled }}{{ if not (regexMatch `^[0-9a-fA-F]{1,4}$` .) }}{{ $groupsOk = false }}{{ end }}{{ end }}{{ end -}}
+{{- $edgesOk := and (or (not (hasPrefix ":" $ip)) (hasPrefix "::" $ip)) (or (not (hasSuffix ":" $ip)) (hasSuffix "::" $ip)) -}}
+{{- $shapeOk := or (and $compressed (le $filled 7) (eq (len (regexFindAll "::" $ip -1)) 1) (not (contains ":::" $ip))) (and (not $compressed) (eq $filled 8) (eq (len $groups) 8)) -}}
+{{- if and $groupsOk $edgesOk $shapeOk (regexMatch `^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$` $prefix) -}}true{{- end -}}
+{{- else if and (regexMatch `^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$` $ip) (regexMatch `^([1-9]|[12][0-9]|3[0-2])$` $prefix) -}}true
+{{- end -}}
+{{- end -}}
+{{- end }}
+
 {{/* Refuses a shell reader setup that is unsafe or cannot work. Included by each shell reader
 template, so the render fails whichever file Helm renders first. The shell runs programs a model
 wrote as the <release>-kubernetes-mcp account, so that account must hold no write and no Secret
@@ -288,8 +310,8 @@ read; the pod needs a route to the API server; and the Prometheus URL must name 
 {{- fail "shellReader.apiServer.cidrs must be a list of CIDR ranges" }}
 {{- end }}
 {{- range (default (list) .Values.shellReader.apiServer.cidrs) }}
-{{- if not (and (kindIs "string" .) (regexMatch `^[0-9a-fA-F:.]+/[0-9]+$` .)) }}
-{{- fail (printf "shellReader.apiServer.cidrs entries must be CIDR ranges such as 10.0.0.0/24, got %q" (toString .)) }}
+{{- if not (and (kindIs "string" .) (include "homelab-shell-crew.cidrValid" .)) }}
+{{- fail (printf "shellReader.apiServer.cidrs entries must be CIDR ranges with a valid address and a prefix of 1 to 32 (IPv4) or 1 to 128 (IPv6), such as 10.0.0.0/24, got %q" (toString .)) }}
 {{- end }}
 {{- end }}
 {{- $_ := include "homelab-shell-crew.shellReaderPrometheusTarget" . }}

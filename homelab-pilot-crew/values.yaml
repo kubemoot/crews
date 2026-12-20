@@ -472,6 +472,11 @@ shellReader:
   # The Prometheus base URL for $PROMETHEUS_URL. Empty uses mcpServers.prometheus.endpoint. A
   # service name needs its namespace (service.namespace), which the egress rule allows.
   prometheusUrl: ""
+  # The labels of the Prometheus pods the egress rule allows, within the Prometheus namespace. The
+  # default matches a Prometheus Operator pod (kube-prometheus-stack); set the labels your server's
+  # pods carry. The DNS rule allows only pods labelled k8s-app=kube-dns (CoreDNS) in kube-system.
+  prometheusPodSelector:
+    app.kubernetes.io/name: prometheus
   # How the pod reaches the Kubernetes API server, which a NetworkPolicy cannot name.
   apiServer:
     # true renders a CiliumNetworkPolicy that allows the kube-apiserver entity. Needs Cilium.
