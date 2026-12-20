@@ -47,8 +47,8 @@ echo "PASS: no Model and no latencyClass rendered"
 [ "$(rule mulling '.require.matchLabels | length')" = "1" ] || fail "mulling must require only capability/tool-calling"
 [ "$(rule mulling '.prefer')" = "null" ] || fail "mulling must have no prefer block, so qualityBias applies"
 [ "$(rule mulling '.preferFaster')" = "null" ] || fail "mulling must not set preferFaster"
-bias="$(render | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.qualityBias')"
-[ "$bias" = '{"reasoning":"0.7","tool-calling":"0.5","observability":"0.4","kubernetes":"0.4","default":"0.4"}' ] || fail "qualityBias changed: $bias"
+bias="$(render | yq -N -o=json -I=0 'select(.kind == "CrewSchedulingPolicy") | .spec.qualityBias | sort_keys(.)')"
+[ "$bias" = '{"default":"0.4","kubernetes":"0.4","observability":"0.4","reasoning":"0.7","tool-calling":"0.5"}' ] || fail "qualityBias changed: $bias"
 echo "PASS: mulling rule"
 
 # Triage: tool-calling is a hard need, speed is the wish, and size plays no part.

@@ -32,12 +32,16 @@ spec:
   # declared spec.capabilities, falling back to default when none match.
   # Strings, because the CRD field is map[string]string (no float precision
   # surprises in OpenAPI).
+  # From crew.qualityBias in values.yaml; each value is checked to be a number in [0.0, 1.0].
   qualityBias:
-    reasoning: "0.7"        # synthesis and multi-step reasoning lean to large models
-    tool-calling: "0.5"     # toolers land on medium: small models mis-formulate resource queries and under-report
-    observability: "0.4"    # a slight quality nudge, still medium
-    kubernetes: "0.4"
-    default: "0.4"          # for capabilities not listed above
+    {{- $bias := .Values.crew.qualityBias }}
+    {{- if not (kindIs "map" $bias) }}{{ fail "crew.qualityBias must be a map of capability to a number from 0.0 to 1.0" }}{{ end }}
+    {{- if not (hasKey $bias "default") }}{{ fail "crew.qualityBias needs a default entry" }}{{ end }}
+    {{- range $capability, $value := $bias }}
+    {{- $text := toString $value }}
+    {{- if not (regexMatch `^(0(\.[0-9]+)?|1(\.0+)?)$` $text) }}{{ fail (printf "crew.qualityBias.%s must be a number from 0.0 to 1.0, got %q" $capability $text) }}{{ end }}
+    {{ $capability }}: {{ $text | quote }}
+    {{- end }}
   rules:
     - phase: mulling
       require:

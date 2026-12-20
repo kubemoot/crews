@@ -302,6 +302,16 @@ Two crew [Skills](https://github.com/kubemoot/kubemoot/blob/main/docs/reference/
 | `skills.promqlResourceUsage.enabled` | `promql-resource-usage` | PromQL for CPU, memory, disk and network use of pods, namespaces and nodes, and for naming a host whose series carry only an address. |
 | `skills.dcgmGpuMetrics.enabled` | `dcgm-gpu-metrics` | The DCGM exporter's GPU metric names and units, queries over a window, and scrape health. |
 
+## Quality bias
+
+`crew.qualityBias` maps each capability (and a required `default`) to a number from 0.0 to 1.0
+that leans the crew's model calls toward small models (low) or large ones (high); the middle
+band lands on medium. An agent's bias is the highest value among its declared capabilities.
+The defaults lean to medium models for gathering and to large ones for reasoning; a cluster
+with a large model to spare can raise them, for example to 0.9. A value outside 0.0 to 1.0, a
+non-number, a missing `default` or a value that is not a map fails the render. Kubemoot still
+picks the model for each call. See the Kubemoot scheduler documentation, section "Quality bias".
+
 ## Placement policy
 
 `crew.placementPolicy` chooses how Kubemoot places this crew's model calls: `algorithm`,
