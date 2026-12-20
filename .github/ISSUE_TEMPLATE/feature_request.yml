@@ -19,6 +19,7 @@ body:
       label: Crew it touches
       options:
         - homelab-pilot-crew
+        - homelab-shell-crew
         - kubemoot-fitness-crew
         - chat-crew
         - coach-crew

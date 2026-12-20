@@ -1,0 +1,41 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: shell-coordinator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+    kubemoot.ai/crew: homelab-shell
+    kubemoot.ai/role: coordinator
+spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name" "shell-coordinator") }}
+  type: chat
+  description: "Briefs the shell agent with what a question needs to know and writes the answer from what the shell's programs returned."
+  discussRole: coordinator
+  work: answer
+  capabilities:
+    - tool-calling
+    - reasoning
+  discussChannels:
+    - kubernetes
+    - observability
+    - general
+  promptRefs: [homelab-shell-crew, shell-coordinator]
+  maxTokens: 4096
+  deployment:
+    replicas: 1
+    port: 8080
+    env:
+      # The coordinator has ZERO MCP tools: it delegates over the discussion bus. Its model calls
+      # are tool-free, so the gateway stays off (reading belongs to the shell agent).
+      - name: KUBEMOOT_GATEWAY_ENABLED
+        value: "false"
+      # The coordinator is a facilitator, not a tooler: disable DiscussionSubscriber.
+      - name: KUBEMOOT_DISCUSS_TOOLER
+        value: "false"
+      # Synthesis waits on the shell agent's programs and the model swaps between them.
+      - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
+        value: "180"
+      - name: KUBEMOOT_MODEL_TIMEOUT
+        value: "300s"
+{{- end }}

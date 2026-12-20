@@ -1,0 +1,17 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: Crew
+metadata:
+  name: {{ .Values.crew.name }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+  annotations:
+    kubemoot.ai/manage-namespace: "true"
+spec:
+  archetype:
+    name: panel
+  schedulingPolicyRef: {{ .Values.crew.name }}-scheduling
+  description: {{ .Values.crew.description | quote }}
+  discussion:
+    enabled: {{ .Values.crew.discussion.enabled }}
+{{- end }}

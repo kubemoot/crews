@@ -1,0 +1,63 @@
+# homelab-shell-crew
+
+A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. A coordinator briefs it with the intent of the question and writes the answer from what the program returned.
+
+- **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
+- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a RuntimeClass such as gVisor for the sandbox (recommended), and Cilium or the API server's address ranges (see below).
+- **What it does not do:** it changes nothing it reads. The shell's account holds no write verb and no Secret read, and the render fails if either is asked for.
+
+## The agents
+
+| Agent | Role | Kind of work | Tools |
+|---|---|---|---|
+| `shell-coordinator` | Briefs the shell agent with the intent of a question and writes the answer from what its programs returned. | `answer` | none |
+| `cluster-shell` | Designs and runs short programs that read cluster objects and Prometheus and return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
+
+Nothing else gathers: the chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 45). They teach a method (look first, compose in one program, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
+
+## What it deploys
+
+- `shell-reader-mcp`: the Kubemoot code-sandbox image in reader mode (`SANDBOX_MODE=reader`), served over HTTP, under `shellReader.runtimeClassName`, running as the `<release>-kubernetes-mcp` ServiceAccount. `$PROMETHEUS_URL` is `shellReader.prometheusUrl`.
+- A NetworkPolicy that allows the pod DNS, Prometheus and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
+- The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard.
+- The Crew, its CrewSchedulingPolicy (no model is named; the cluster's catalog supplies one), the MCPGateway, and the PromptModules.
+
+The render refuses: write access (`kubernetesAccess.write.namespaces`), Secret read (`kubernetesAccess.secretRead`), no route to the API server (neither `apiServer.cilium` nor `apiServer.cidrs`), and a Prometheus URL that is not `http(s)://service.namespace[:port]`.
+
+## Two releases for a namespaced applier
+
+`rbac.render` splits the chart: `cluster` renders only the RBAC objects (for an administrator), `namespaced` everything else (for a tenant applier such as a Flux ServiceAccount of the crew namespace). Set `rbac.namePrefix` on the `cluster` release to the release name of the `namespaced` one.
+
+## The Moot for this crew
+
+The chart does not render the Moot; apply one to the namespace, admitting only your administrators:
+
+```yaml
+apiVersion: kubemoot.ai/v1alpha1
+kind: Moot
+metadata:
+  name: moot
+  namespace: shell
+spec:
+  door:
+    access:
+      tokenReview: true
+      allowAnonymous: false
+```
+
+## Install
+
+```bash
+kubectl create namespace shell
+helm upgrade --install shell \
+  oci://ghcr.io/kubemoot/charts/homelab-shell-crew \
+  --version <version> \
+  -n shell \
+  --set 'kubernetesAccess.clusterWide=true' \
+  --set shellReader.runtimeClassName=gvisor \
+  --set shellReader.prometheusUrl=http://<service>.<namespace>:9090
+```
+
+## Tests
+
+`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest.

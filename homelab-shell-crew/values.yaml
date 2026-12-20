@@ -1,0 +1,123 @@
+global:
+  # Registry prefix for the Kubemoot image this chart pins (code-sandbox:<tag> becomes
+  # <imageRegistry>/code-sandbox:<tag>). An image value that already contains a "/" is used as
+  # written. The 0.0.0 tag is stamped at build with Kubemoot's latest code-sandbox version.
+  imageRegistry: ghcr.io/kubemoot
+
+crew:
+  name: homelab-shell
+  description: A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent that writes short programs
+  discussion:
+    enabled: true
+    # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
+    # renders. See the README, "The Moot for this crew".
+  # How Kubemoot places this crew's model calls: algorithm, learned, or shadow. Empty inherits
+  # the cluster default (KubemootConfig).
+  placementPolicy: ""
+
+# How the agents at the table record what they conclude. true (the default) makes the panel
+# archetype say to record each verdict with the signal tool the Kubemoot agent runtime offers;
+# false keeps the reply words an older Kubemoot parses (NOTHING_TO_ADD, NO_DATA, TOOL_GAP:).
+discussion:
+  signalTool:
+    enabled: true
+
+# The shell: the crew's one gatherer, the cluster-shell agent, reads live cluster state and
+# metrics by writing short bash programs. Its server, shell-reader-mcp, is the code-sandbox image
+# started with SANDBOX_MODE=reader: a program runs kubectl as the read-only
+# <release>-kubernetes-mcp ServiceAccount this chart creates, makes HTTP GETs against
+# $PROMETHEUS_URL with ht, and filters with jq, grep, sort, uniq, wc and head. The render fails
+# when kubernetesAccess.secretRead or kubernetesAccess.write is set (the shell would print raw
+# Secret values to the model, or let a program patch, scale and exec), and when neither
+# apiServer.cilium nor apiServer.cidrs is set (the pod would have no route to the API server).
+shellReader:
+  # Kubemoot code-sandbox (kubemoot/code-sandbox) in reader mode. The 0.0.0 tag is stamped at build
+  # with Kubemoot's latest released code-sandbox version.
+  image: "code-sandbox:0.0.0"
+  # The RuntimeClass the pod runs under, for example gvisor. Empty runs it under the cluster's
+  # default runtime. The programs are written by a model, so use a sandboxed runtime where one exists.
+  runtimeClassName: ""
+  # The Prometheus base URL for $PROMETHEUS_URL: http(s)://service.namespace[:port] with no path
+  # (a kube-prometheus-stack release in "monitoring" here). The egress rule allows its namespace.
+  prometheusUrl: "http://kube-prometheus-stack-prometheus.monitoring:9090"
+  # How the pod reaches the Kubernetes API server, which a NetworkPolicy cannot name.
+  apiServer:
+    # true (the default) renders a CiliumNetworkPolicy that allows the kube-apiserver entity, and
+    # needs Cilium. On another CNI set it false and list the API server's ranges in cidrs: the
+    # render fails when neither is set.
+    cilium: true
+    # Address ranges of the API server (the control plane nodes' addresses, for a CNI with no
+    # kube-apiserver entity), each allowed on tcp 443 and 6443 in the NetworkPolicy.
+    cidrs: []
+
+# MCP gateway the shell agent calls its tool through. It registers this release's MCPServers.
+mcpGateway:
+  name: homelab-shell-gateway
+  port: 8080
+  replicas: 1
+  # The Kubemoot gateway's JVM needs about 608Mi; 768Mi leaves headroom.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+# Pull secrets for the gateway, for a cluster that mirrors the Kubemoot images in a private registry.
+imagePullSecrets: []
+
+# Which part of the chart one release renders, so an admin and a tenant can install the same
+# chart from the same values. RBAC objects (ClusterRoles, ClusterRoleBindings, RoleBindings) need
+# rights a namespaced applier, such as a Flux ServiceAccount that holds only its crew
+# namespace, does not have.
+#   all         everything (the default; install the chart once)
+#   cluster     only the RBAC objects, for an admin to install
+#   namespaced  everything else, for the tenant to install
+# namePrefix is the release name of the "namespaced" release. Set it on the "cluster" release so
+# its bindings name the ServiceAccount that release creates. Leave it empty otherwise.
+rbac:
+  render: all
+  namePrefix: ""
+
+# What the shell's ServiceAccount (<release>-kubernetes-mcp) may read. It is read-only always: a
+# small ClusterRole of the cluster-scoped kinds (namespaces, nodes, persistentvolumes,
+# storageclasses, customresourcedefinitions, clusterroles, clusterrolebindings), because a
+# RoleBinding cannot grant them, and one namespaced read role (pods and logs, workloads, services,
+# ConfigMaps, events, volume claims, jobs, ingresses, network policies, autoscalers, Flux releases
+# and sources, Kubemoot resources, and ServiceAccounts, Roles and RoleBindings; never Secrets).
+# Creating a binding in a namespace is the consent for it, so whoever installs the chart needs the
+# right to create RoleBindings in the namespaces listed below. A listed namespace must exist.
+# With namespaces empty and clusterWide false the shell reads no namespace.
+kubernetesAccess:
+  namespaces: []
+  # true binds the read role cluster-wide with one ClusterRoleBinding instead, and ignores
+  # namespaces.
+  clusterWide: false
+  # This chart never grants these two tiers and refuses to render while either is set, because
+  # model-written programs run as the account: Secret read would let a program print raw Secret
+  # values to the model, write would let one patch, scale and exec. The keys exist so the refusal
+  # names the setting.
+  secretRead:
+    namespaces: []
+    clusterWide: false
+  write:
+    namespaces: []
+
+# The discussion workspace: declareAccess puts Agent.spec.workspace.access on the shell agent
+# (write: it stores a result by key and reads none). The coordinator declares nothing. false
+# renders no workspace field, for an operator whose Agent CRD has no spec.workspace.
+workspace:
+  declareAccess: true
+
+# Outbound network access per workload. Each map is keyed by the rendered name of an MCPServer
+# (mcpServers) or an Agent (agents); the value is copied verbatim into that resource's
+# spec.egress, so a field the operator adds later needs no chart change. Empty renders no
+# spec.egress. agentsDefault, when set (an empty map {} included), becomes spec.egress on every
+# Agent that has no entry of its own; a named agents entry replaces it entirely. MCP servers
+# never take it. The shell reader's own egress is the chart's NetworkPolicy (DNS, the API server,
+# Prometheus), not this value.
+egress:
+  # agentsDefault: {}
+  mcpServers: {}
+  agents: {}

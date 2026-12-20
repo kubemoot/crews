@@ -1,0 +1,41 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+{{- include "homelab-shell-crew.shellReaderCheck" . }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: cluster-shell
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+    kubemoot.ai/crew: homelab-shell
+    kubemoot.ai/role: tooler
+  annotations:
+    kubemoot.ai/discuss-priority: medium
+    kubemoot.ai/scale-to-zero: "true"
+spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name" "cluster-shell") }}
+  type: chat
+  description: "Reads live cluster state and metrics by writing short shell programs with kubectl and an HTTP client against Prometheus, filtering with jq and grep so it returns only what the question needs."
+  discussRole: tooler{{ include "homelab-shell-crew.workspaceAccess" (dict "root" $ "access" "write") }}
+  work: gather
+  think: false
+  capabilities: [tool-calling, kubernetes, observability]
+  discussChannels:
+    - kubernetes
+    - observability
+  triageSummary: "Answers a question about live cluster state or metrics by running a short shell program: kubectl reads of any kind the read-only account may see, and Prometheus HTTP API reads, piped through jq, grep, sort, uniq, wc and head so the result holds only the rows the question needs. Lists what exists (kinds, names, labels, metric names) before it asks for one thing by name."
+  promptRefs: [homelab-shell-crew, worker, cluster-shell]
+  enabledTools: [shell-reader-mcp/execute_code, shell-reader-mcp/validate_code]
+  domains:
+    - kubernetes
+    - k8s
+    - observability
+    - prometheus
+  discussKeywords:
+    - kubectl
+    - shell
+    - promql
+  maxTokens: 4096
+  deployment:
+    replicas: 1
+    port: 8080
+{{- end }}

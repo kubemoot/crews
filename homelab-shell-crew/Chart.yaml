@@ -1,0 +1,12 @@
+apiVersion: v2
+name: homelab-shell-crew
+description: Kubemoot crew that answers questions about a Kubernetes cluster and its metrics through one shell agent that writes short programs
+type: application
+version: 0.0.0
+appVersion: 0.0.0
+home: https://github.com/kubemoot/crews
+sources:
+  - https://github.com/kubemoot/crews/tree/main/homelab-shell-crew
+maintainers:
+  - name: Kubemoot maintainers
+    email: moot@kubemoot.org
