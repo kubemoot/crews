@@ -6,6 +6,7 @@ homelab-pilot-crew: 10
 findings: 15
 worker: 20
 advisor: 25
+cluster-shell: 30
 compute: 30
 internet-search: 30
 k8s-advisor: 30

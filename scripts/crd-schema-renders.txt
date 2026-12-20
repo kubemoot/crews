@@ -21,3 +21,4 @@ oguide-crew --set gooseSeat.enabled=true
 oguide-crew --set mcpServers.codeSandbox.enabled=true
 chat-crew --set recruitment.enabled=true
 coach-crew --set mcpServers.codeSandbox.enabled=true
+homelab-pilot-crew --set shellReader.enabled=true --set shellReader.apiServer.cilium=true

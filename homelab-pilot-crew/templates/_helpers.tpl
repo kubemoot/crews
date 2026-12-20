@@ -487,7 +487,7 @@ Arguments: root, name (the agent) and live (the live read tools, a list, possibl
 Renders the inside of a flow list.
 */}}
 {{- define "homelab-pilot-crew.advisorTools" -}}
-{{- $tools := list "execute_code" "workspace_head" "workspace_tail" "workspace_grep" -}}
+{{- $tools := list (ternary "code-sandbox-mcp/execute_code" "execute_code" .root.Values.shellReader.enabled) "workspace_head" "workspace_tail" "workspace_grep" -}}
 {{- if .root.Values.advisors.workspaceQuery -}}{{- $tools = concat $tools (list "workspace_query" "workspace_describe") -}}{{- end -}}
 {{- if .root.Values.advisors.liveRead -}}{{- $tools = concat $tools .live -}}{{- end -}}
 {{- join ", " $tools -}}{{ include "homelab-pilot-crew.ragSearchTools" (dict "root" .root "name" .name) }}
@@ -504,4 +504,19 @@ Renders the inside of a flow list.
      installed with reused values from before the switch has no claims block, which reads as off. */}}
 {{- define "homelab-pilot-crew.claimsSourced" -}}
 {{- if (.Values.claims | default dict).sourced -}}true{{- end -}}
+{{- end }}
+
+{{/* The Prometheus base URL the shell reader's programs read as $PROMETHEUS_URL:
+shellReader.prometheusUrl when set, otherwise the crew's Prometheus endpoint
+(mcpServers.prometheus.endpoint), so both read the same server. */}}
+{{- define "homelab-pilot-crew.shellReaderPrometheusUrl" -}}
+{{- default .Values.mcpServers.prometheus.endpoint .Values.shellReader.prometheusUrl -}}
+{{- end }}
+
+{{/* The tool entries of the code-sandbox server (execute_code, validate_code). The shell reader
+serves the same two tool names, and a bare name that two servers offer is ambiguous (the agent is
+given neither), so with the shell reader on, the compute agent and the advisors name its server. With it off the
+bare names render as they always did. */}}
+{{- define "homelab-pilot-crew.computeCodeTools" -}}
+{{- if .Values.shellReader.enabled -}}code-sandbox-mcp/execute_code, code-sandbox-mcp/validate_code{{- else -}}execute_code, validate_code{{- end -}}
 {{- end }}
