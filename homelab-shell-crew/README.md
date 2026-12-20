@@ -47,6 +47,16 @@ spec:
       allowAnonymous: false
 ```
 
+## Quality bias
+
+`crew.qualityBias` maps each capability (and a required `default`) to a number from 0.0 to 1.0
+that leans the crew's model calls toward small models (low) or large ones (high); the middle
+band lands on medium. An agent's bias is the highest value among its declared capabilities.
+The defaults lean to medium models for gathering and to large ones for reasoning; a cluster
+with a large model to spare can raise them, for example to 0.9. A value outside 0.0 to 1.0, a
+non-number, a missing `default` or a value that is not a map fails the render. Kubemoot still
+picks the model for each call. See the Kubemoot scheduler documentation, section "Quality bias".
+
 ## Install
 
 ```bash

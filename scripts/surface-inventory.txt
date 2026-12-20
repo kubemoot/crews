@@ -105,6 +105,12 @@ chart-value	homelab-pilot-crew	crew.discussion
 chart-value	homelab-pilot-crew	crew.discussion.enabled
 chart-value	homelab-pilot-crew	crew.name
 chart-value	homelab-pilot-crew	crew.placementPolicy
+chart-value	homelab-pilot-crew	crew.qualityBias
+chart-value	homelab-pilot-crew	crew.qualityBias.default
+chart-value	homelab-pilot-crew	crew.qualityBias.kubernetes
+chart-value	homelab-pilot-crew	crew.qualityBias.observability
+chart-value	homelab-pilot-crew	crew.qualityBias.reasoning
+chart-value	homelab-pilot-crew	crew.qualityBias.tool-calling
 chart-value	homelab-pilot-crew	discussion
 chart-value	homelab-pilot-crew	discussion.preFilterTopK
 chart-value	homelab-pilot-crew	discussion.signalTool
@@ -273,6 +279,12 @@ chart-value	homelab-shell-crew	crew.discussion
 chart-value	homelab-shell-crew	crew.discussion.enabled
 chart-value	homelab-shell-crew	crew.name
 chart-value	homelab-shell-crew	crew.placementPolicy
+chart-value	homelab-shell-crew	crew.qualityBias
+chart-value	homelab-shell-crew	crew.qualityBias.default
+chart-value	homelab-shell-crew	crew.qualityBias.kubernetes
+chart-value	homelab-shell-crew	crew.qualityBias.observability
+chart-value	homelab-shell-crew	crew.qualityBias.reasoning
+chart-value	homelab-shell-crew	crew.qualityBias.tool-calling
 chart-value	homelab-shell-crew	discussion
 chart-value	homelab-shell-crew	discussion.signalTool
 chart-value	homelab-shell-crew	discussion.signalTool.enabled
