@@ -1,0 +1,81 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+{{- include "homelab-shell-crew.shellReaderCheck" . }}
+{{- /* The Prometheus service the programs read: its namespace and port come from the URL. */}}
+{{- $target := splitList " " (include "homelab-shell-crew.shellReaderPrometheusTarget" .) }}
+{{- $promNamespace := index $target 0 }}
+{{- $promPort := index $target 1 | int }}
+# Egress of the shell reader pod: DNS, the Kubernetes API server and Prometheus, and nothing else.
+# The untrusted programs share this pod's network namespace, so this policy is their whole egress
+# surface: no internet, no bus, no other service. Ingress is untouched, so the gateway still
+# reaches the server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shell-reader-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: shell-reader-mcp
+  policyTypes:
+    - Egress
+  egress:
+    # DNS resolution for the service names.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Prometheus.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $promNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ $promPort }}
+    {{- with .Values.shellReader.apiServer.cidrs }}
+    # The Kubernetes API server.
+    - to:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+    {{- end }}
+{{- if .Values.shellReader.apiServer.cilium }}
+---
+# Cilium does not match the API server's node addresses with an ipBlock; its kube-apiserver entity
+# is the rule. Allows are additive with the NetworkPolicy above.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: shell-reader-apiserver
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: shell-reader-mcp
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+{{- end }}
+{{- end }}

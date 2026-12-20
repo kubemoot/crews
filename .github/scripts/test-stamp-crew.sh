@@ -18,7 +18,7 @@ failures=0
 check() {
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want [$2] got [$3]"; failures=$((failures + 1)); fi
 }
-crews=(homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew docs-review-crew)
+crews=(homelab-pilot-crew homelab-shell-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew docs-review-crew)
 
 # The rule as git holds it.
 for crew in "${crews[@]}"; do

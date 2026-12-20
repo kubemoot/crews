@@ -1,0 +1,25 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: MCPGateway
+metadata:
+  name: {{ .Values.mcpGateway.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+spec:
+  implementation: kubemoot
+  port: {{ .Values.mcpGateway.port }}
+  replicas: {{ .Values.mcpGateway.replicas }}
+  # Registers the MCPServers of this release: the shell reader.
+  mcpServerSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.mcpGateway.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

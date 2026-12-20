@@ -1,0 +1,104 @@
+{{/* RBAC for the shell reader's ServiceAccount.
+
+The chart grants the access itself, so the grant is visible in its own manifests and whoever can
+create a RoleBinding in a namespace is the one who consents for it:
+
+  <release>-kubernetes-mcp        ClusterRole of the cluster-scoped kinds, bound cluster-wide
+  <release>-kubernetes-mcp-read   namespaced reads (no Secrets), bound by kubernetesAccess: a
+                                  RoleBinding in each of kubernetesAccess.namespaces, or one
+                                  ClusterRoleBinding when kubernetesAccess.clusterWide is true
+
+Everything is get, list and watch: no write verb, no Secret, no wildcard. This chart never grants
+Secret read or write; the shell reader check refuses the render while either is asked for. With no
+namespace listed and clusterWide false there is no read binding (see NOTES.txt).
+
+The cluster-scoped kinds stay in one small read-only ClusterRole because a RoleBinding cannot
+grant them: namespaces, nodes, persistentvolumes, storageclasses, customresourcedefinitions,
+clusterroles and clusterrolebindings.
+*/}}
+{{- include "homelab-shell-crew.shellReaderCheck" . }}
+{{- $name := include "homelab-shell-crew.rbacName" . }}
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-kubernetes-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+{{- end }}
+{{- if include "homelab-shell-crew.rbacAdmin" . }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}-kubernetes-mcp
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+---
+{{ include "homelab-shell-crew.binding" (dict "root" . "role" (printf "%s-kubernetes-mcp" $name) "account" (printf "%s-kubernetes-mcp" $name) "cluster" true) }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}-kubernetes-mcp-read
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints", "configmaps", "events", "persistentvolumeclaims", "serviceaccounts", "resourcequotas", "limitranges", "replicationcontrollers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get", "list"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "daemonsets", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways", "httproutes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["helm.toolkit.fluxcd.io"]
+    resources: ["helmreleases"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["source.toolkit.fluxcd.io"]
+    resources: ["helmrepositories", "helmcharts", "ocirepositories"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kubemoot.ai"]
+    resources: ["agents", "mcpservers", "mcpgateways", "ragsources", "models", "modelservers"]
+    verbs: ["get", "list", "watch"]
+{{- include "homelab-shell-crew.tierBindings" (dict "root" . "role" (printf "%s-kubernetes-mcp-read" $name) "account" (printf "%s-kubernetes-mcp" $name) "path" "kubernetesAccess.namespaces" "namespaces" .Values.kubernetesAccess.namespaces "clusterWide" .Values.kubernetesAccess.clusterWide) }}
+{{- end }}

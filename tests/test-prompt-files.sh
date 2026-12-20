@@ -22,7 +22,7 @@ verdict() {
   if [ "$rc" = 1 ] && grep -q '^FAIL ' <<<"$err"; then grep -m1 '^FAIL ' <<<"$err"; else echo "$rc"; fi
 }
 
-for c in chat-crew coach-crew docs-review-crew kubemoot-fitness-crew oguide-crew homelab-pilot-crew; do
+for c in chat-crew coach-crew docs-review-crew kubemoot-fitness-crew oguide-crew homelab-pilot-crew homelab-shell-crew; do
   check "$c: the files agree with the rendering" 0 "$(verdict "$root/$c")"
 done
 check "chat-crew with recruitment on" 0 "$(verdict "$root/chat-crew" --set recruitment.enabled=true)"

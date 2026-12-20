@@ -22,7 +22,7 @@ coord_line='an assumption an agent stated stays visible in the answer'
 talker_line='only when none exists is the request unclear and left to the explainer'
 
 render() { helm template t "$root/$1" -n x --set ragSources.enabled=false 2>/dev/null | "$root/scripts/strip-prompt-frontmatter.sh"; }
-for c in oguide-crew coach-crew chat-crew kubemoot-fitness-crew homelab-pilot-crew; do
+for c in oguide-crew coach-crew chat-crew kubemoot-fitness-crew homelab-pilot-crew homelab-shell-crew; do
   out="$(render "$c")"
   check "$c: no module repeats the careful-worker or the panel synthesis assumption line" "" "$(holders "$out" "$agent_line")$(holders "$out" "$coord_line")"
 done
