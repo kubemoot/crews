@@ -461,10 +461,11 @@ workspace:
 # metrics by writing short bash programs. Its server, shell-reader-mcp, is the code-sandbox image
 # (mcpServers.codeSandbox.image, under the same runtimeClassName) started with SANDBOX_MODE=reader:
 # a program runs kubectl as the crew's read-only <release>-kubernetes-mcp ServiceAccount (no new
-# RBAC, and no Secret access unless kubernetesAccess.secretRead grants it to that account), and
-# HTTP GETs against $PROMETHEUS_URL with ht, and filters with jq, grep, sort, uniq, wc and head.
-# Needs mcpServers.kubernetes.enabled and a code-sandbox image with reader mode. Off renders
-# nothing of it. With it on, the compute agent names its tools by server (code-sandbox-mcp/execute_code),
+# RBAC), and HTTP GETs against $PROMETHEUS_URL with ht, and filters with jq, grep, sort, uniq, wc and head.
+# Needs mcpServers.kubernetes.enabled and a code-sandbox image with reader mode. The render fails
+# when kubernetesAccess.secretRead or kubernetesAccess.write is set (the shell would print raw Secret
+# values to the model, or let a program patch, scale and exec), and when neither apiServer.cilium nor
+# apiServer.cidrs is set. Off renders nothing of it. With it on, the compute agent names its tools by server (code-sandbox-mcp/execute_code),
 # because both servers offer execute_code and validate_code.
 shellReader:
   enabled: false

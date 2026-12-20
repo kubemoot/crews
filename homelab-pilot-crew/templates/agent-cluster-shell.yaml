@@ -1,5 +1,6 @@
 {{- if include "homelab-pilot-crew.rbacTenant" . }}
 {{- if .Values.shellReader.enabled }}
+{{- include "homelab-pilot-crew.shellReaderCheck" . }}
 apiVersion: kubemoot.ai/v1alpha1
 kind: Agent
 metadata:

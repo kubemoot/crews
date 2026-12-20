@@ -17,6 +17,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
   # Analyst role so it runs AFTER the toolers and receives their forwarded data,
   # but - unlike the reasoning-only analysts - it has ONE tool (execute_code) to
   # compute deterministically instead of tallying in its head.
+  {{- /* With shellReader.enabled the tool names are server-qualified (code-sandbox-mcp/execute_code), since both servers offer them. */}}
   discussRole: analyst{{ include "homelab-pilot-crew.workspaceAccess" (dict "root" $ "access" "readWrite") }}
   work: calculate
   think: {{ .Values.compute.think }}
@@ -61,6 +62,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "agents" "name
       # gateway OFF) but scoped via enabledTools to exactly execute_code/validate_code,
       # so triage sees 1-2 tools, not the full catalog - the reason analysts were
       # tool-free does not apply at this scope.
+      {{- /* With shellReader.enabled the two names are server-qualified. */}}
       - name: KUBEMOOT_GATEWAY_ENABLED
         value: "true"
 {{- end }}

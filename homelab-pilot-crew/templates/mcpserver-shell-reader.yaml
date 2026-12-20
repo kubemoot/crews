@@ -3,6 +3,7 @@
 {{- if not .Values.mcpServers.kubernetes.enabled }}
 {{- fail "shellReader.enabled needs mcpServers.kubernetes.enabled: the shell reads the cluster as the <release>-kubernetes-mcp ServiceAccount" }}
 {{- end }}
+{{- include "homelab-pilot-crew.shellReaderCheck" . }}
 {{- $port := 3000 }}
 apiVersion: kubemoot.ai/v1alpha1
 kind: MCPServer
