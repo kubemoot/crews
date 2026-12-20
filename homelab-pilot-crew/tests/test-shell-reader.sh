@@ -10,7 +10,7 @@ chart="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/lib.sh
 . "$chart/tests/lib.sh"
 
-on=(--set shellReader.enabled=true --set mcpServers.codeSandbox.runtimeClassName=gvisor)
+on=(--set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set mcpServers.codeSandbox.runtimeClassName=gvisor)
 off="$(render)"
 out="$(render "${on[@]}")"
 server() { yq -N 'select(.kind == "MCPServer" and .metadata.name == "shell-reader-mcp")' <<<"$1" | sed '/^$/d'; }
@@ -39,19 +39,19 @@ check "on: the server runs the code-sandbox image" \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.image' <<<"$out")" \
   "$(server "$out" | yq -N '.spec.image')"
 check "on: the image follows the code-sandbox image value" "ghcr.io/example/sandbox:9" \
-  "$(server "$(render --set shellReader.enabled=true --set mcpServers.codeSandbox.image=ghcr.io/example/sandbox:9)" | yq -N '.spec.image')"
+  "$(server "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set mcpServers.codeSandbox.image=ghcr.io/example/sandbox:9)" | yq -N '.spec.image')"
 check "on: transport http" http "$(server "$out" | yq -N '.spec.transport')"
 check "on: mode reader" reader "$(env_of "$out" SANDBOX_MODE)"
 check "on: execution timeout 25" 25 "$(env_of "$out" EXECUTION_TIMEOUT)"
 check "on: runs under gvisor, from the code-sandbox value" gvisor "$(server "$out" | yq -N '.spec.runtimeClassName')"
-check "on: no runtime class when the code sandbox has none" null "$(server "$(render --set shellReader.enabled=true)" | yq -N '.spec.runtimeClassName')"
+check "on: no runtime class when the code sandbox has none" null "$(server "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true)" | yq -N '.spec.runtimeClassName')"
 check "on: the read-only Kubernetes ServiceAccount" t-kubernetes-mcp "$(server "$out" | yq -N '.spec.serviceAccountName')"
 check "on: that account exists" t-kubernetes-mcp \
   "$(yq -N 'select(.kind == "ServiceAccount" and .metadata.name == "t-kubernetes-mcp") | .metadata.name' <<<"$out")"
 check "on: Prometheus is the crew's Prometheus endpoint" \
   "$(yq -N '.mcpServers.prometheus.endpoint' "$chart/values.yaml")" "$(env_of "$out" PROMETHEUS_URL)"
 check "on: shellReader.prometheusUrl overrides it" "http://prom.obs:9091" \
-  "$(env_of "$(render --set shellReader.enabled=true --set shellReader.prometheusUrl=http://prom.obs:9091)" PROMETHEUS_URL)"
+  "$(env_of "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs:9091)" PROMETHEUS_URL)"
 check "on: resource limits as the code sandbox" \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.resources | [.requests.cpu, .requests.memory, .limits.cpu, .limits.memory] | join(",")' <<<"$out" | sed '/^$/d')" \
   "$(server "$out" | yq -N '.spec.resources | [.requests.cpu, .requests.memory, .limits.cpu, .limits.memory] | join(",")')"
@@ -60,14 +60,14 @@ check "on: runs non-root as the sandbox does" "true 1000 1000" \
 check "on: no Secret mounted, no sidecar, no bus credential" "0 0 0" \
   "$(server "$out" | yq -N '[(.spec.secretVolumes // [] | length), (.spec.sidecars // [] | length), (.metadata.annotations // {} | keys | map(select(test("nats"))) | length)] | join(" ")')"
 check "on: a Kubernetes MCP server is required" yes \
-  "$(has "$(failure --set shellReader.enabled=true --set mcpServers.kubernetes.enabled=false)" 'shellReader.enabled needs mcpServers.kubernetes.enabled')"
+  "$(has "$(failure --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set mcpServers.kubernetes.enabled=false)" 'shellReader.enabled needs mcpServers.kubernetes.enabled')"
 
 # On: no new RBAC. The account the shell runs as holds no Secret read unless kubernetesAccess.secretRead
 # grants it, with the shell reader on or off.
 rbac() { yq -N 'select(.kind == "ClusterRole" or .kind == "Role" or .kind == "ClusterRoleBinding" or .kind == "RoleBinding") | .metadata.name + " " + .kind' <<<"$1" | sort; }
 check "on: the shell reader adds no Role, ClusterRole or binding" "$(rbac "$off")" "$(rbac "$out")"
-check "on: no role grants Secret read by default" 0 \
-  "$(yq -N 'select(.kind == "ClusterRole" or .kind == "Role") | .rules[] | select((.resources | contains(["secrets"])) or (.resources | contains(["*"])))' <<<"$out" | count)"
+check "on: no role grants Secret read, a wildcard resource, verb or apiGroup" 0 \
+  "$(yq -N 'select(.kind == "ClusterRole" or .kind == "Role") | .rules[] | select((.resources // [] | contains(["secrets"])) or (.resources // [] | contains(["*"])) or (.verbs // [] | contains(["*"])) or (.apiGroups // [] | contains(["*"])))' <<<"$out" | count)"
 
 # On: the egress policy is DNS, Prometheus and the API server, and nothing else.
 policy() { yq -N 'select(.kind == "NetworkPolicy" and .metadata.name == "shell-reader-egress")' <<<"$1"; }
@@ -76,19 +76,60 @@ check "policy: selects the shell reader pod, egress only" "shell-reader-mcp Egre
 check "policy: DNS and Prometheus by default" "kube-system monitoring" \
   "$(policy "$out" | yq -N '[.spec.egress[].to[].namespaceSelector.matchLabels."kubernetes.io/metadata.name"] | join(" ")')"
 check "policy: Prometheus port follows the URL" 9091 \
-  "$(policy "$(render --set shellReader.enabled=true --set shellReader.prometheusUrl=http://prom.obs:9091)" | yq -N '.spec.egress[1].ports[0].port')"
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs:9091)" | yq -N '.spec.egress[1].ports[0].port')"
 check "policy: Prometheus namespace follows the URL" obs \
-  "$(policy "$(render --set shellReader.enabled=true --set shellReader.prometheusUrl=http://prom.obs.svc:9091)" | yq -N '.spec.egress[1].to[0].namespaceSelector.matchLabels."kubernetes.io/metadata.name"')"
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs.svc:9091)" | yq -N '.spec.egress[1].to[0].namespaceSelector.matchLabels."kubernetes.io/metadata.name"')"
 check "policy: no rule allows every destination" 0 \
-  "$(policy "$(render --set shellReader.enabled=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | yq -N '.spec.egress[].to[] | select(.ipBlock.cidr == "0.0.0.0/0")' | count)"
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | yq -N '.spec.egress[].to[] | select(.ipBlock.cidr == "0.0.0.0/0")' | count)"
 check "policy: API server ranges are allowed on 443 and 6443" "10.0.0.0/24 443,6443" \
-  "$(policy "$(render --set shellReader.enabled=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | yq -N '.spec.egress[2] | [.to[0].ipBlock.cidr, ([.ports[].port] | join(","))] | join(" ")')"
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | yq -N '.spec.egress[2] | [.to[0].ipBlock.cidr, ([.ports[].port] | join(","))] | join(" ")')"
 check "policy: a service name without a namespace fails the render" yes \
-  "$(has "$(failure --set shellReader.enabled=true --set shellReader.prometheusUrl=http://prom:9090)" 'needs a service.namespace host')"
+  "$(has "$(failure --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom:9090)" 'service.namespace')"
 cilium() { yq -N 'select(.kind == "CiliumNetworkPolicy" and .metadata.name == "shell-reader-apiserver")' <<<"$1"; }
-check "cilium: off by default" 0 "$(cilium "$out" | count)"
+check "cilium: not rendered when only cidrs are set" 0 "$(cilium "$(render --set shellReader.enabled=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')" | count)"
 check "cilium: allows the kube-apiserver entity" kube-apiserver \
   "$(cilium "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true)" | yq -N '.spec.egress[0].toEntities[0]')"
+
+# On: the render refuses a setup that would hand the shell write or Secret access, leave it with no
+# route to the API server, or give the egress rule a Prometheus URL it cannot name a namespace for.
+refused() { has "$(failure --set shellReader.enabled=true "$@")" "$REFUSAL"; }
+REFUSAL='kubernetesAccess.write.namespaces empty'
+check "refused: write access (kubernetesAccess.write.namespaces)" yes \
+  "$(refused --set shellReader.apiServer.cilium=true --set 'kubernetesAccess.write.namespaces={apps}')"
+REFUSAL='kubernetesAccess.secretRead off'
+check "refused: Secret read in a namespace" yes \
+  "$(refused --set shellReader.apiServer.cilium=true --set 'kubernetesAccess.secretRead.namespaces={kube-system}')"
+check "refused: Secret read cluster-wide" yes \
+  "$(refused --set shellReader.apiServer.cilium=true --set kubernetesAccess.secretRead.clusterWide=true)"
+REFUSAL='shellReader.apiServer.cilium=true or shellReader.apiServer.cidrs'
+check "refused: no rule to the API server" yes "$(refused)"
+empty_list="$(mktemp)"; trap 'rm -f "$empty_list"' EXIT
+printf 'shellReader:\n  apiServer:\n    cidrs: []\n' >"$empty_list"
+check "refused: an empty cidrs list and no Cilium" yes "$(refused -f "$empty_list")"
+REFUSAL='entries must be CIDR ranges'
+check "refused: a cidrs entry that is not a CIDR" yes "$(refused --set 'shellReader.apiServer.cidrs={not-a-cidr}')"
+check "refused: an empty cidrs entry" yes "$(refused --set 'shellReader.apiServer.cidrs={}')"
+REFUSAL='shellReader.apiServer.cilium=true or shellReader.apiServer.cidrs'
+check "accepted: cidrs alone" no "$(refused --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')"
+check "accepted: both Cilium and cidrs" no "$(refused --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')"
+check "both set: the NetworkPolicy and the CiliumNetworkPolicy render" "1 1" \
+  "$(b="$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set 'shellReader.apiServer.cidrs={10.0.0.0/24}')"; echo "$(policy "$b" | grep -c 'cidr: ') $(cilium "$b" | grep -c toEntities)")"
+REFUSAL='cidrs must be a list'
+check "refused: cidrs that is not a list" yes "$(refused --set shellReader.apiServer.cilium=true --set shellReader.apiServer.cidrs=10.0.0.0/24)"
+REFUSAL='the Prometheus URL'
+for url in http://10.0.0.5:9090 http://prom:9090 http://prom.obs:9090/api http://prom.obs:9090/ ftp://prom.obs:9090 prom.obs:9090 'http://prom.obs:x'; do
+  check "refused: Prometheus URL $url" yes "$(refused --set shellReader.apiServer.cilium=true --set "shellReader.prometheusUrl=$url")"
+done
+check "refused: an empty Prometheus URL and an empty crew endpoint" yes \
+  "$(refused --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl= --set mcpServers.prometheus.endpoint=)"
+REFUSAL='must be a string'
+check "refused: a Prometheus URL that is not a string" yes "$(refused --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=9090)"
+check "https with no port reads 443" 443 \
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=https://prom.obs)" | yq -N '.spec.egress[1].ports[0].port')"
+check "service.namespace.svc.cluster.local reads its namespace" obs \
+  "$(policy "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs.svc.cluster.local:9090)" | yq -N '.spec.egress[1].to[0].namespaceSelector.matchLabels."kubernetes.io/metadata.name"')"
+check "off: none of these refusals apply" no \
+  "$(has "$(failure --set 'kubernetesAccess.write.namespaces={apps}' --set 'kubernetesAccess.secretRead.namespaces={kube-system}')" 'shellReader')"
 
 # On: the agent.
 check "agent: renders" cluster-shell "$(agent "$out" cluster-shell .metadata.name)"
@@ -120,7 +161,7 @@ done
 check "prompt: states what it could not verify" yes "$(has "$prompt" 'what you could not verify')"
 check "prompt: looks first, lists before it asks by name" yes "$(has "$prompt" 'you look first')"
 check "prompt: reads the error and changes the assumption" yes "$(has "$prompt" 'change the assumption')"
-check "prompt: no dash characters" 0 "$(grep -c -e '—' -e '–' <<<"$prompt" || true)"
+check "prompt: no dash characters" 0 "$(grep -c -e $'\xe2\x80\x94' -e $'\xe2\x80\x93' <<<"$prompt" || true)"
 budget="$(sed -n 's/^prompt_budget=\([0-9]*\)$/\1/p' "$chart/tests/test-prompt-tools.sh")"
 n=0
 for m in $(agent "$out" cluster-shell '.spec.promptRefs[]'); do

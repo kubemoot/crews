@@ -508,9 +508,33 @@ Renders the inside of a flow list.
 
 {{/* The Prometheus base URL the shell reader's programs read as $PROMETHEUS_URL:
 shellReader.prometheusUrl when set, otherwise the crew's Prometheus endpoint
-(mcpServers.prometheus.endpoint), so both read the same server. */}}
+(mcpServers.prometheus.endpoint), so both read the same server. It must be a string. */}}
 {{- define "homelab-pilot-crew.shellReaderPrometheusUrl" -}}
-{{- default .Values.mcpServers.prometheus.endpoint .Values.shellReader.prometheusUrl -}}
+{{- $url := default .Values.mcpServers.prometheus.endpoint .Values.shellReader.prometheusUrl -}}
+{{- if not (kindIs "string" $url) -}}
+{{- fail (printf "shellReader.prometheusUrl must be a string, got %v" (kindOf $url)) -}}
+{{- end -}}
+{{- $url -}}
+{{- end }}
+
+{{/* The namespace and port of the shell reader's Prometheus URL, "namespace port", for the egress
+rule. The URL is http(s)://service.namespace[.svc[.cluster.local]][:port] with no path: the rule
+names a namespace, so an IP address or a host without a namespace cannot be turned into one and
+fails the render. */}}
+{{- define "homelab-pilot-crew.shellReaderPrometheusTarget" -}}
+{{- $url := include "homelab-pilot-crew.shellReaderPrometheusUrl" . -}}
+{{- if not (regexMatch `^https?://[a-z0-9]([a-z0-9-]*[a-z0-9])?\.[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.svc(\.cluster\.local)?)?(:[0-9]+)?$` $url) -}}
+{{- fail (printf "shellReader: the Prometheus URL %q must be http(s)://service.namespace[:port] with no path (a service.namespace DNS name, not an IP address), so the egress rule can name the namespace" $url) -}}
+{{- end -}}
+{{- $hostPort := index (splitList "/" (trimPrefix "//" (trimPrefix "https:" (trimPrefix "http:" $url)))) 0 -}}
+{{- $hostParts := splitList ":" $hostPort -}}
+{{- $labels := splitList "." (index $hostParts 0) -}}
+{{- if regexMatch `^[0-9]+$` (index $labels 0) -}}
+{{- fail (printf "shellReader: the Prometheus URL %q has an IP address or a numeric host; use a service.namespace DNS name so the egress rule can name the namespace" $url) -}}
+{{- end -}}
+{{- $port := ternary 443 80 (hasPrefix "https:" $url) -}}
+{{- if gt (len $hostParts) 1 }}{{ $port = int (index $hostParts 1) }}{{ end -}}
+{{- printf "%s %d" (index $labels 1) $port -}}
 {{- end }}
 
 {{/* The tool entries of the code-sandbox server (execute_code, validate_code). The shell reader
@@ -519,4 +543,30 @@ given neither), so with the shell reader on, the compute agent and the advisors 
 bare names render as they always did. */}}
 {{- define "homelab-pilot-crew.computeCodeTools" -}}
 {{- if .Values.shellReader.enabled -}}code-sandbox-mcp/execute_code, code-sandbox-mcp/validate_code{{- else -}}execute_code, validate_code{{- end -}}
+{{- end }}
+
+{{/* Refuses a shell reader setup that is unsafe or cannot work. Included by each shell reader
+template, so the render fails whichever file Helm renders first. The shell runs programs a model
+wrote as the <release>-kubernetes-mcp account, so that account must hold no write and no Secret
+read; the pod needs a route to the API server; and the Prometheus URL must name a namespace. */}}
+{{- define "homelab-pilot-crew.shellReaderCheck" -}}
+{{- if include "homelab-pilot-crew.writeOn" . }}
+{{- fail "shellReader.enabled needs kubernetesAccess.write.namespaces empty: the shell runs model-written programs as the <release>-kubernetes-mcp ServiceAccount, which write access would let patch, scale and exec" }}
+{{- end }}
+{{- if include "homelab-pilot-crew.secretReadOn" . }}
+{{- fail "shellReader.enabled needs kubernetesAccess.secretRead off: the shell runs as the <release>-kubernetes-mcp ServiceAccount, and Secret read would let a program print raw Secret values to the model" }}
+{{- end }}
+{{- /* The pod must reach the API server, or every kubectl call fails. */}}
+{{- if and (not .Values.shellReader.apiServer.cilium) (not .Values.shellReader.apiServer.cidrs) }}
+{{- fail "shellReader.enabled needs shellReader.apiServer.cilium=true or shellReader.apiServer.cidrs: without a rule to the API server every kubectl call fails" }}
+{{- end }}
+{{- if not (kindIs "slice" (default (list) .Values.shellReader.apiServer.cidrs)) }}
+{{- fail "shellReader.apiServer.cidrs must be a list of CIDR ranges" }}
+{{- end }}
+{{- range (default (list) .Values.shellReader.apiServer.cidrs) }}
+{{- if not (and (kindIs "string" .) (regexMatch `^[0-9a-fA-F:.]+/[0-9]+$` .)) }}
+{{- fail (printf "shellReader.apiServer.cidrs entries must be CIDR ranges such as 10.0.0.0/24, got %q" (toString .)) }}
+{{- end }}
+{{- end }}
+{{- $_ := include "homelab-pilot-crew.shellReaderPrometheusTarget" . }}
 {{- end }}

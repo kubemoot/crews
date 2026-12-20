@@ -1,18 +1,10 @@
 {{- if include "homelab-pilot-crew.rbacTenant" . }}
 {{- if .Values.shellReader.enabled }}
-{{- /* The Prometheus service the programs read: its namespace (the second label of the host) and
-     port come from the URL, so the rule follows the value the pod's $PROMETHEUS_URL holds. */}}
-{{- $url := include "homelab-pilot-crew.shellReaderPrometheusUrl" . }}
-{{- $secure := hasPrefix "https://" $url }}
-{{- $hostPort := index (splitList "/" (trimPrefix "http://" (trimPrefix "https://" $url))) 0 }}
-{{- $hostParts := splitList ":" $hostPort }}
-{{- $labels := splitList "." (index $hostParts 0) }}
-{{- if lt (len $labels) 2 }}
-{{- fail (printf "shellReader: the Prometheus URL %q needs a service.namespace host so the egress rule can name the namespace" $url) }}
-{{- end }}
-{{- $promNamespace := index $labels 1 }}
-{{- $promPort := ternary 443 80 $secure }}
-{{- if gt (len $hostParts) 1 }}{{ $promPort = int (index $hostParts 1) }}{{ end }}
+{{- include "homelab-pilot-crew.shellReaderCheck" . }}
+{{- /* The Prometheus service the programs read: its namespace and port come from the URL. */}}
+{{- $target := splitList " " (include "homelab-pilot-crew.shellReaderPrometheusTarget" .) }}
+{{- $promNamespace := index $target 0 }}
+{{- $promPort := index $target 1 | int }}
 # Egress of the shell reader pod: DNS, the Kubernetes API server and Prometheus, and nothing else.
 # The untrusted programs share this pod's network namespace, so this policy is their whole egress
 # surface: no internet, no bus, no other service. Ingress is untouched, so the gateway still
