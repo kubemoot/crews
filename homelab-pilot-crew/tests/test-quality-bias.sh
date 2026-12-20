@@ -22,10 +22,16 @@ over="$(bias --set crew.qualityBias.default=0.9 --set crew.qualityBias.tool-call
 [ "$(yq -r '.["tool-calling"]' <<<"$over")" = "1" ] || fail "an overridden capability did not render: $over"
 [ "$(yq -r '.default | type' <<<"$over")" = "!!str" ] || fail "values must render as strings: $over"
 [ "$(yq -r '.default' <<<"$(bias --set crew.qualityBias.default=0)")" = "0" ] || fail "0 must be allowed"
+[ "$(yq -r '.default' <<<"$(bias --set-string crew.qualityBias.default=1.0)")" = "1.0" ] || fail "1.0 must render as written"
+[ "$(yq -r '.default' <<<"$(bias --set-string crew.qualityBias.default=0.10)")" = "0.10" ] || fail "0.10 must render as written"
 echo "PASS: qualityBias renders the defaults and overrides"
 
 refused --set crew.qualityBias.default=1.5
 refused --set crew.qualityBias.default=-0.1
+refused --set-string crew.qualityBias.default=01
+refused --set-string crew.qualityBias.default=1.01
+refused --set-string crew.qualityBias.default=
+refused --set-string crew.qualityBias.default=1e-1
 refused --set-string crew.qualityBias.default=high
 refused --set-string crew.qualityBias.reasoning=0.9x
 refused --set crew.qualityBias.default=null
