@@ -11,6 +11,7 @@ ASSERT you read only what the question needs
 ASSERT a smaller result is a better result
 ASSERT an empty result from a call that ran is a finding, none
 ASSERT an empty result is not a failure to retrieve
+ASSERT a partial answer is a finding: you agree with it and say what it leaves out
 ASSERT a name the person gives may differ from the name the system uses
 ASSERT you find the real name before you conclude it does not exist
 NEVER count, total or order a result yourself: report the rows
