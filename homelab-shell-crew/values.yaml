@@ -46,11 +46,18 @@ shellReader:
   # with Kubemoot's latest released code-sandbox version.
   image: "code-sandbox:0.0.0"
   # The RuntimeClass the pod runs under, for example gvisor. Empty runs it under the cluster's
-  # default runtime. The programs are written by a model, so use a sandboxed runtime where one exists.
+  # default runtime. Set a sandboxed one: the programs are written by a model, and a plain runtime with
+  # the default seccomp profile blocks the user namespaces the sandbox needs, so every program fails.
   runtimeClassName: ""
   # The Prometheus base URL for $PROMETHEUS_URL: http(s)://service.namespace[:port] with no path
   # (a kube-prometheus-stack release in "monitoring" here). The egress rule allows its namespace.
   prometheusUrl: "http://kube-prometheus-stack-prometheus.monitoring:9090"
+  # More programs for the shell, beside the kubectl, ht, jq and curl it always has. The image holds a
+  # bin directory of statically linked programs and is mounted read-only at /toolbox. It must be
+  # pinned by digest (registry/name@sha256:...). A program adds no access: what it may read is still
+  # the ServiceAccount's RBAC and the egress policy. Needs Kubernetes 1.35 or later. Empty mounts none.
+  toolbox:
+    image: ""
   # The labels of the Prometheus pods the egress rule allows, within the Prometheus namespace. The
   # default matches a Prometheus Operator pod (kube-prometheus-stack); set the labels your server's
   # pods carry. The DNS rule allows only pods labelled k8s-app=kube-dns (CoreDNS) in kube-system.

@@ -183,5 +183,19 @@ done
 echo "     prompt size: cluster-shell $n of $budget, headroom $((budget - n))"
 check "prompt: cluster-shell is under the prompt budget" yes "$([ "$n" -le "$budget" ] && echo yes || echo no)"
 
+# The crew's own programs: an image pinned by digest, mounted read-only, first on PATH.
+digest="sha256:$(printf 'a%.0s' $(seq 1 64))"
+toolbox() { render "${on[@]}" --set "shellReader.toolbox.image=$1"; }
+tb="$(toolbox "ghcr.io/example/toolbox@$digest")"
+check "toolbox: none by default, and the tools directory is the image's" "null 0" \
+  "$(server "$out" | yq -N .spec.imageVolumes) $(env_of "$out" SANDBOX_TOOLS_DIR | count)"
+check "toolbox: mounted at /toolbox by digest" "1 ghcr.io/example/toolbox@$digest /toolbox" \
+  "$(server "$tb" | yq -N '.spec.imageVolumes | [length, .[0].image, .[0].mountPath] | join(" ")')"
+check "toolbox: its programs come first" "/toolbox/bin:/workspace/reader-bin" "$(env_of "$tb" SANDBOX_TOOLS_DIR)"
+for image in ghcr.io/example/toolbox:1.0 ghcr.io/example/toolbox "ghcr.io/example/toolbox@sha256:abc" "@$digest" 5; do
+  check "refused: toolbox image $image" yes \
+    "$(has "$(failure "${on[@]}" --set "shellReader.toolbox.image=$image")" 'must be pinned by digest')"
+done
+
 [ "$failures" = 0 ] || exit 1
 echo "all passed"

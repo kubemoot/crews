@@ -291,6 +291,16 @@ most four digits, at most one "::", and a prefix of 1 to 128. Renders nothing ot
 {{- end -}}
 {{- end }}
 
+{{/* The crew's own sandbox programs: shellReader.toolbox.image, or nothing when it is empty. The
+image must be pinned by digest, so the programs change only when the crew is deployed. */}}
+{{- define "homelab-shell-crew.shellReaderToolbox" -}}
+{{- $image := (default (dict) .Values.shellReader.toolbox).image | default "" -}}
+{{- if and $image (not (and (kindIs "string" $image) (regexMatch `^[^@[:space:]]+@sha256:[0-9a-f]{64}$` (toString $image)))) -}}
+{{- fail (printf "shellReader.toolbox.image must be pinned by digest (registry/name@sha256:<64 hex digits>), got %q" (toString $image)) -}}
+{{- end -}}
+{{- $image -}}
+{{- end }}
+
 {{/* Refuses a shell reader setup that is unsafe or cannot work. Included by each shell reader
 template, so the render fails whichever file Helm renders first. The shell runs programs a model
 wrote as the <release>-kubernetes-mcp account, so that account must hold no write and no Secret
@@ -315,4 +325,5 @@ read; the pod needs a route to the API server; and the Prometheus URL must name 
 {{- end }}
 {{- end }}
 {{- $_ := include "homelab-shell-crew.shellReaderPrometheusTarget" . }}
+{{- $_ := include "homelab-shell-crew.shellReaderToolbox" . }}
 {{- end }}

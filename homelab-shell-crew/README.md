@@ -3,7 +3,7 @@
 A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. A coordinator briefs it with the intent of the question and writes the answer from what the program returned.
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
-- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a RuntimeClass such as gVisor for the sandbox (recommended), and Cilium or the API server's address ranges (see below).
+- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (a plain runtime with the default seccomp profile blocks the user namespaces the sandbox needs, and every program then fails), and Cilium or the API server's address ranges (see below).
 - **What it does not do:** it changes nothing it reads. The shell's account holds no write verb and no Secret read, and the render fails if either is asked for.
 
 ## The agents
@@ -69,6 +69,10 @@ helm upgrade --install shell \
   --set shellReader.runtimeClassName=gvisor \
   --set shellReader.prometheusUrl=http://<service>.<namespace>:9090
 ```
+
+## More programs for the shell
+
+The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs, set `shellReader.toolbox.image` to an image pinned by digest that holds a `bin` directory of statically linked programs: it is mounted read-only at `/toolbox`, and its programs come first on `PATH`. The render refuses an image without a digest. A program adds no access: the ServiceAccount's RBAC and the egress policy still decide what it can read. This needs a Kubemoot whose MCPServer has `spec.imageVolumes` (0.99 or later), and Kubernetes 1.35 or later with containerd 2.1 or CRI-O 1.31.
 
 ## Tests
 

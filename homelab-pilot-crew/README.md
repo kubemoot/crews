@@ -477,6 +477,8 @@ mcpServers:
 
 The code sandbox offers the same two tool names, so with the shell reader on the `compute` agent and the advisors name their tools by server (`code-sandbox-mcp/execute_code`); a bare name that two servers offer is not given to an agent. `tests/test-shell-reader.sh` pins all of this.
 
+The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs, set `shellReader.toolbox.image` to an image pinned by digest that holds a `bin` directory of statically linked programs: it is mounted read-only at `/toolbox`, and its programs come first on `PATH`. The render refuses an image without a digest. A program adds no access: the ServiceAccount's RBAC and the egress policy still decide what it can read. This needs a Kubemoot whose MCPServer has `spec.imageVolumes` (0.99 or later), and Kubernetes 1.35 or later with containerd 2.1 or CRI-O 1.31.
+
 The egress policy allows DNS only to CoreDNS pods (`k8s-app: kube-dns`) and Prometheus only to pods matching `shellReader.prometheusPodSelector` (default `app.kubernetes.io/name: prometheus`). A `cidrs` entry needs a valid address and a prefix of at least 1 (an entry of `/0` would allow every destination). The shell reader's helpers are copied between `homelab-pilot-crew` and `homelab-shell-crew`: a fix to one goes to both until a shared library chart exists.
 
 ```yaml
