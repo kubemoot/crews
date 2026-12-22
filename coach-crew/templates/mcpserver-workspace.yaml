@@ -34,8 +34,6 @@ spec:{{ include "coach-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "w
       value: "mcp"
     - name: NATS_URL
       value: {{ .Values.nats.url | quote }}
-    - name: WORKSPACE_BUCKET
-      value: "kubemoot_workspace"
     - name: WORKSPACE_QUERY_MEMORY
       value: {{ .Values.mcpServers.workspace.queryMemory | quote }}
   capabilities:

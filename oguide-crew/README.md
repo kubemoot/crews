@@ -523,8 +523,9 @@ egress key still applies for one release.
    replaces `workspace.queryMemory` the same way.
 3. The Kubemoot image is `workspace-access` and the MCPServer field is
    `kubemootImage: workspaceAccess`; set `images.workspaceAccess` in KubemootConfig.
-4. The workspace bucket is `kubemoot_workspace`, the server reads `WORKSPACE_*` environment
-   variables, and the operator setting `artifacts.queryEngine` is now `workspace.queryEngine`.
+4. The workspace bucket is the crew's own, `kubemoot_workspace_<crew>`, which the reader uses when
+   `WORKSPACE_BUCKET` is unset; the server reads `WORKSPACE_*` environment variables, and the
+   operator setting `artifacts.queryEngine` is now `workspace.queryEngine`.
    Data in the old bucket is temporary and needs no copy.
 
 ### The prompt lint
