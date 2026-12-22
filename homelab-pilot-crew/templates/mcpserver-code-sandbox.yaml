@@ -113,8 +113,6 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
           value: {{ .Values.nats.url | quote }}
         - name: WORKSPACE_DIR
           value: "/kubemoot/workspace"
-        - name: WORKSPACE_BUCKET
-          value: "kubemoot_workspace"
         # Crew-scoped subscription (soft boundary): only this crew's references.
         - name: WORKSPACE_SUBJECT
           value: "kubemoot.artifacts.{{ .Release.Namespace }}.{{ .Values.crew.name }}.>"
