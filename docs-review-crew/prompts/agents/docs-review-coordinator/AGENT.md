@@ -23,7 +23,8 @@ ASSERT when the ask holds neither page text nor a list of items, the coordinator
 
 DEFINE COMPONENT review
 ASSERT the review is short and written to the writer, in plain prose
-ASSERT a page review lists findings as passages: the passage quoted, what a reader notices in it, and a plain rewrite
+ASSERT a page review lists findings as passages: the passage quoted, the pattern a reader notices in it, and a plain rewrite in the page's own words
+ASSERT a finding that names no pattern in the quoted words is left out of the review, and a page left with none has no findings
 ASSERT a list review answers each item in order as covered, partly or not found, with the page and quote for a covered item and what is missing for a partly covered one
 ASSERT a page with no findings gets a review that says "I found nothing", with no filler praise and no invented advice
 ASSERT the review never rewrites a whole page, never edits one and never comments on technical correctness
