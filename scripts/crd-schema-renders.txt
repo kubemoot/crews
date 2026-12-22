@@ -24,5 +24,7 @@ coach-crew --set mcpServers.codeSandbox.enabled=true
 homelab-pilot-crew --set shellReader.enabled=true --set shellReader.apiServer.cilium=true
 homelab-shell-crew --set shellReader.runtimeClassName=gvisor
 homelab-shell-crew --set shellReader.apiServer.cilium=false --set shellReader.apiServer.cidrs={10.0.0.0/24}
+homelab-shell-crew --set shellReader.toolbox.image=registry.example.com/toolbox@sha256:0000000000000000000000000000000000000000000000000000000000000000
+homelab-pilot-crew --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.toolbox.image=registry.example.com/toolbox@sha256:0000000000000000000000000000000000000000000000000000000000000000
 homelab-shell-crew --set rbac.render=namespaced
 homelab-shell-crew --set discussion.signalTool.enabled=false --set workspace.declareAccess=false
