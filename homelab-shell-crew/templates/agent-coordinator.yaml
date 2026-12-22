@@ -21,6 +21,9 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name
     - observability
     - general
   promptRefs: [homelab-shell-crew, shell-coordinator]
+  # The shell agent's programs did the work, and the coordinator writes it up. A reasoning model that
+  # thinks first can spend all of maxTokens on it and return no answer at all.
+  think: false
   maxTokens: 4096
   deployment:
     replicas: 1
