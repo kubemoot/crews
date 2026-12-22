@@ -1,6 +1,6 @@
 # docs-review-crew
 
-An advisory reviewer of documentation prose. It reads one docs page and flags the passages that read as machine-generated: for each one it quotes the passage, names in plain words what gives it away, and offers a plain rewrite. A page that reads as written by a careful person gets "no findings" and nothing invented. It never edits a page, never changes a fact and never comments on technical correctness. It calls no tools.
+An advisory reviewer of documentation prose. It reads one docs page and flags the passages that read as machine-generated: for each one it quotes the passage, names the pattern that gives it away, and offers a plain rewrite in the page's own words. Tables, lists and code keep their form. A page that reads as written by a careful person gets "no findings" and nothing invented. It never edits a page, never changes a fact and never comments on technical correctness. It calls no tools.
 
 - **Who it is for:** documentation writers and the people who review docs, and a docs pipeline that wants a reviewer to read a page after the mechanical checks have passed.
 - **Advisory:** it reports and never fails a build. A finding is a reader's note to the writer, not a gate.
