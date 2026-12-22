@@ -65,8 +65,10 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
     requests:
       cpu: "100m"
       memory: "256Mi"
+    # A program that lists every pod as JSON and filters it with jq holds a few hundred MiB, and
+    # programs that run at the same time share this limit.
     limits:
       cpu: "500m"
-      memory: "512Mi"
+      memory: "1Gi"
 {{- end }}
 {{- end }}
