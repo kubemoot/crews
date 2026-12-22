@@ -32,6 +32,7 @@ agent() { doc "$out" Agent "$1" "$2"; }
 check "the coordinator coordinates and answers" "coordinator answer" "$(agent shell-coordinator '[.spec.discussRole, .spec.work] | join(" ")')"
 check "the coordinator has no tool and no gateway" "false" "$(agent shell-coordinator '.spec.deployment.env[] | select(.name == "KUBEMOOT_GATEWAY_ENABLED") | .value')"
 check "the coordinator lists no enabled tool" null "$(agent shell-coordinator .spec.enabledTools)"
+check "the coordinator answers without thinking first" false "$(agent shell-coordinator .spec.think)"
 check "the shell agent is a tooler that gathers" "tooler gather" "$(agent cluster-shell '[.spec.discussRole, .spec.work] | join(" ")')"
 check "the shell agent has only execute_code and validate_code, on the shell reader" "shell-reader-mcp/execute_code,shell-reader-mcp/validate_code" \
   "$(agent cluster-shell '.spec.enabledTools | join(",")')"
