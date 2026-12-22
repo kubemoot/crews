@@ -40,8 +40,19 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "mcpServers" "
       value: {{ $port | quote }}
     - name: SANDBOX_MODE
       value: "reader"
+    {{- if include "homelab-shell-crew.shellReaderToolbox" . }}
+    # The crew's programs come before the image's own on PATH.
+    - name: SANDBOX_TOOLS_DIR
+      value: "/toolbox/bin:/workspace/reader-bin"
+    {{- end }}
     - name: PROMETHEUS_URL
       value: {{ include "homelab-shell-crew.shellReaderPrometheusUrl" . | quote }}
+  {{- with include "homelab-shell-crew.shellReaderToolbox" . }}
+  # The crew's own programs, mounted read-only as files from an image pinned by digest.
+  imageVolumes:
+    - image: {{ . | quote }}
+      mountPath: /toolbox
+  {{- end }}
   capabilities:
     - kubernetes
     - observability

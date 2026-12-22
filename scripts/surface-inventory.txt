@@ -266,6 +266,8 @@ chart-value	homelab-pilot-crew	shellReader.enabled
 chart-value	homelab-pilot-crew	shellReader.prometheusPodSelector
 chart-value	homelab-pilot-crew	shellReader.prometheusPodSelector."app.kubernetes.io/name"
 chart-value	homelab-pilot-crew	shellReader.prometheusUrl
+chart-value	homelab-pilot-crew	shellReader.toolbox
+chart-value	homelab-pilot-crew	shellReader.toolbox.image
 chart-value	homelab-pilot-crew	skills
 chart-value	homelab-pilot-crew	skills.dcgmGpuMetrics
 chart-value	homelab-pilot-crew	skills.dcgmGpuMetrics.enabled
@@ -325,6 +327,8 @@ chart-value	homelab-shell-crew	shellReader.prometheusPodSelector
 chart-value	homelab-shell-crew	shellReader.prometheusPodSelector."app.kubernetes.io/name"
 chart-value	homelab-shell-crew	shellReader.prometheusUrl
 chart-value	homelab-shell-crew	shellReader.runtimeClassName
+chart-value	homelab-shell-crew	shellReader.toolbox
+chart-value	homelab-shell-crew	shellReader.toolbox.image
 chart-value	homelab-shell-crew	workspace
 chart-value	homelab-shell-crew	workspace.declareAccess
 chart-value	kubemoot-fitness-crew	crew
