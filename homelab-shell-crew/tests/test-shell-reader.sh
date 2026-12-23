@@ -30,7 +30,7 @@ check "that account exists" t-kubernetes-mcp "$(doc "$out" ServiceAccount t-kube
 check "Prometheus is shellReader.prometheusUrl" "http://kube-prometheus-stack-prometheus.monitoring:9090" "$(env_of "$out" PROMETHEUS_URL)"
 check "shellReader.prometheusUrl overrides it" "http://prom.obs:9091" \
   "$(env_of "$(render --set shellReader.prometheusUrl=http://prom.obs:9091)" PROMETHEUS_URL)"
-check "resource requests and limits are set" "100m 256Mi 500m 1Gi" \
+check "resource requests and limits are set" "100m 256Mi 2 1Gi" \
   "$(server "$out" '.spec.resources | [.requests.cpu, .requests.memory, .limits.cpu, .limits.memory] | join(" ")')"
 check "runs non-root as 1000" "true 1000 1000" \
   "$(server "$out" '.spec.securityContext | [.runAsNonRoot, .runAsUser, .runAsGroup] | join(" ")')"

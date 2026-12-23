@@ -66,9 +66,10 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
       cpu: "100m"
       memory: "256Mi"
     # A program that lists every pod as JSON and filters it with jq holds a few hundred MiB, and
-    # programs that run at the same time share this limit.
+    # programs that run at the same time share this limit. Each kubectl call costs CPU to start: at 500m
+    # a loop over 25 kinds took half of the 25 s a program may run.
     limits:
-      cpu: "500m"
+      cpu: "2"
       memory: "1Gi"
 {{- end }}
 {{- end }}

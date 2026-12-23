@@ -52,10 +52,11 @@ check "on: Prometheus is the crew's Prometheus endpoint" \
   "$(yq -N '.mcpServers.prometheus.endpoint' "$chart/values.yaml")" "$(env_of "$out" PROMETHEUS_URL)"
 check "on: shellReader.prometheusUrl overrides it" "http://prom.obs:9091" \
   "$(env_of "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs:9091)" PROMETHEUS_URL)"
-# Its memory limit is its own: it lists the whole cluster as JSON, which the code sandbox does not.
+# Its limits are its own: it lists the whole cluster as JSON and starts kubectl many times, which the code sandbox does not.
 check "on: resource limits as the code sandbox" \
-  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.resources | [.requests.cpu, .requests.memory, .limits.cpu] | join(",")' <<<"$out" | sed '/^$/d')" \
-  "$(server "$out" | yq -N '.spec.resources | [.requests.cpu, .requests.memory, .limits.cpu] | join(",")')"
+  "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.resources | [.requests.cpu, .requests.memory] | join(",")' <<<"$out" | sed '/^$/d')" \
+  "$(server "$out" | yq -N '.spec.resources | [.requests.cpu, .requests.memory] | join(",")')"
+check "on: CPU for a loop of kubectl calls" "2" "$(server "$out" | yq -N '.spec.resources.limits.cpu')"
 check "on: memory for a listing of the whole cluster" "1Gi" "$(server "$out" | yq -N '.spec.resources.limits.memory')"
 check "on: runs non-root as the sandbox does" "true 1000 1000" \
   "$(server "$out" | yq -N '.spec.securityContext | [.runAsNonRoot, .runAsUser, .runAsGroup] | join(" ")')"
