@@ -177,6 +177,7 @@ done
 check "prompt: states what it could not verify" yes "$(has "$prompt" 'what you could not verify')"
 check "prompt: looks first, lists before it asks by name" yes "$(has "$prompt" 'you look first')"
 check "prompt: reads the error and changes the assumption" yes "$(has "$prompt" 'change the assumption')"
+check "prompt: never hides a program's errors" yes "$(has "$prompt" 'never hides its errors')"
 check "prompt: no dash characters" 0 "$(grep -c -e $'\xe2\x80\x94' -e $'\xe2\x80\x93' <<<"$prompt" || true)"
 budget="$(sed -n 's/^prompt_budget=\([0-9]*\)$/\1/p' "$chart/tests/test-prompt-tools.sh")"
 n=0
