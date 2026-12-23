@@ -40,6 +40,9 @@ check "shell: looks first, lists before it asks by name" yes "$(has "$shell" 'yo
 check "shell: composes filters and joins in one program" yes "$(has "$shell" 'one program composes the filters, joins and loops')"
 check "shell: reads the error and changes the assumption" yes "$(has "$shell" 'change the assumption')"
 check "shell: claims only what the output holds" yes "$(has "$shell" "states only what a program's output")"
+check "shell: checks the fields behind an empty result or a zero" yes "$(has "$shell" 'an empty result or a zero counts only after you checked')"
+check "shell: never hides a program's errors" yes "$(has "$shell" 'never hides its errors')"
+check "shell: never shows a refused or missing read as 0" yes "$(has "$shell" 'never as 0')"
 check "shell: states what it could not verify" yes "$(has "$shell" 'what you could not verify')"
 check "the coordinator says what could not be verified" yes "$(has "$coord" 'could not be verified')"
 
