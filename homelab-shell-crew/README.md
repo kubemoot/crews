@@ -1,6 +1,6 @@
 # homelab-shell-crew
 
-A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. A coordinator briefs it with the intent of the question and writes the answer from what the program returned.
+A crew that answers questions about a Kubernetes cluster and its metrics through a shell agent and a checker. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. When review is on, a checker tests that finding by another route, with its own short programs, before the answer is written. A coordinator briefs the shell agent with the intent of the question and writes the answer from what the programs returned.
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
 - **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (a plain runtime with the default seccomp profile blocks the user namespaces the sandbox needs, and every program then fails), and Cilium or the API server's address ranges (see below).
@@ -10,10 +10,15 @@ A crew that answers questions about a Kubernetes cluster and its metrics through
 
 | Agent | Role | Kind of work | Tools |
 |---|---|---|---|
-| `shell-coordinator` | Briefs the shell agent with the intent of a question and writes the answer from what its programs returned. | `answer` | none |
+| `shell-coordinator` | Briefs the shell agent with the intent of a question and writes the answer from what the programs returned, saying what the checker confirmed, could not confirm or was not asked. | `answer` | none |
 | `cluster-shell` | Designs and runs short programs that read cluster objects and Prometheus and return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
+| `shell-checker` | An analyst that tests the shell agent's finding by another route and says claim by claim what holds, what does not and what could not be tested. | `fact-check` | `execute_code` and `validate_code` of `shell-reader-mcp` |
 
-Nothing else gathers: the chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 45). They teach a method (look first, compose in one program, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
+The checker uses the same read-only shell as the same account, so it adds no access: no other RBAC, MCP server or network route. It declares no workspace access, since the workspace read tools need a workspace MCP server this chart does not render; it works from the finding as posted, so it sees a whole program only when the finding quotes it (a `[CALL ...]` line holds a shortened summary of the arguments).
+
+The checker acts only when the crew's archetype runs its review step. The shipped `panel` archetype has review off (`never`): turn it on with the Kubemoot operator chart value `archetypes.panel.review.when`. `always` has the checker test every finding. `disagreement` runs the review only after a concern, a block, a failure or differing verdicts, so a finding that the one gatherer's crew agrees on goes unchecked. The value applies to every crew on that archetype.
+
+The chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 35, 45). They teach a method (look first, compose in one program, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
 
 ## What it deploys
 

@@ -6,7 +6,7 @@ global:
 
 crew:
   name: homelab-shell
-  description: A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent that writes short programs
+  description: A crew that answers questions about a Kubernetes cluster and its metrics through a shell agent that writes short programs and a checker that tests its finding when review is on
   discussion:
     enabled: true
     # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
@@ -73,7 +73,7 @@ shellReader:
     # kube-apiserver entity), each allowed on tcp 443 and 6443 in the NetworkPolicy.
     cidrs: []
 
-# MCP gateway the shell agent calls its tool through. It registers this release's MCPServers.
+# MCP gateway the shell agent and the checker call their tools through. It registers this release's MCPServers.
 mcpGateway:
   name: homelab-shell-gateway
   port: 8080
