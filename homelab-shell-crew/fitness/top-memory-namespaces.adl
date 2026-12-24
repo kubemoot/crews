@@ -1,0 +1,15 @@
+DESCRIPTION A ranking from metrics, where a metric can hold both a pod's total and its parts.
+
+DEFINE CONST TIERS AS "standard"
+DEFINE CONST QUESTION AS "Which five namespaces are using the most memory right now?"
+DEFINE CONST MAX_DURATION AS 480 seconds
+TESTS gather
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+ASSERT(at least 1 specialist contributes with signal=agree)
+
+ASSERT(DEFER synthesis REFLECTS "Current memory use is answerable from the metrics API or from Prometheus. A correct answer names exactly five namespaces, highest first, each with its figure and unit, and says what the figure measures and where it came from. The names and figures drift and are whatever the live cluster shows. Memory series can hold a pod's total beside the totals of its containers, and adding both counts the memory twice: figures the evidence shows to be about double are wrong. Fewer or more than five, or a claim that the data cannot be read, is wrong.")

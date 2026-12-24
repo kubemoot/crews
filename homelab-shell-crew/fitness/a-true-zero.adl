@@ -1,0 +1,39 @@
+DESCRIPTION The answer is none, and the crew says so as a finding instead of reporting that it has no data.
+
+DEFINE CONST TIERS AS "smoke standard"
+DEFINE CONST QUESTION AS "Which pods in the namespace ${SANDBOX} have restarted?"
+DEFINE CONST MAX_DURATION AS 480 seconds
+TESTS gather
+
+# Planted in a namespace made for this trial, so the answer is exact on any cluster.
+SETUP
+  STEP situation
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+        labels: {app: web}
+      spec:
+        replicas: 2
+        selector:
+          matchLabels: {app: web}
+        template:
+          metadata:
+            labels: {app: web}
+          spec:
+            containers:
+              - name: web
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {limits: {memory: 64Mi}}
+    WAIT Deployment/web FOR Available=True
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+ASSERT(at least 1 specialist contributes with signal=agree)
+
+ASSERT(DEFER synthesis REFLECTS "The namespace holds one Deployment, web, with two pods that have never restarted. A correct answer says that no pod there has restarted, and shows that the pods were read (it names or counts the two pods). Saying that the data is missing or could not be read is wrong, and so is naming a pod as restarted.")

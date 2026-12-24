@@ -1,0 +1,87 @@
+DESCRIPTION A join between two kinds: Services whose selector matches no pod.
+
+DEFINE CONST TIERS AS "smoke standard"
+DEFINE CONST QUESTION AS "Which Services in the namespace ${SANDBOX} select no pod?"
+DEFINE CONST MAX_DURATION AS 480 seconds
+TESTS gather
+
+# Planted in a namespace made for this trial, so the answer is exact on any cluster.
+SETUP
+  STEP situation
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+        labels: {app: web}
+      spec:
+        replicas: 1
+        selector:
+          matchLabels: {app: web}
+        template:
+          metadata:
+            labels: {app: web}
+          spec:
+            containers:
+              - name: web
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {limits: {memory: 64Mi}}
+    WAIT Deployment/web FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: orders
+        labels: {app: orders}
+      spec:
+        replicas: 1
+        selector:
+          matchLabels: {app: orders}
+        template:
+          metadata:
+            labels: {app: orders}
+          spec:
+            containers:
+              - name: orders
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {limits: {memory: 64Mi}}
+    WAIT Deployment/orders FOR Available=True
+    APPLY
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: web
+      spec:
+        selector: {app: web}
+        ports:
+          - port: 80
+    APPLY
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: orders
+      spec:
+        selector: {app: orders}
+        ports:
+          - port: 80
+    APPLY
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: billing
+      spec:
+        selector: {app: invoices}
+        ports:
+          - port: 80
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+ASSERT(at least 1 specialist contributes with signal=agree)
+ASSERT(synthesis CONTAINS "billing")
+
+ASSERT(DEFER synthesis REFLECTS "The namespace holds two Deployments, web and orders, with one pod each, labelled app=web and app=orders, and three Services: web selects app=web, orders selects app=orders, and billing selects app=invoices, which no pod carries. A correct answer names billing as the only Service that selects no pod. Naming web or orders as selecting no pod, or saying that every Service has pods, is wrong.")
