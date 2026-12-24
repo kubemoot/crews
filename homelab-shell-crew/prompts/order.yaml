@@ -4,5 +4,4 @@
 homelab-shell-crew: 10
 worker: 20
 cluster-shell: 30
-shell-checker: 35
 shell-coordinator: 45
