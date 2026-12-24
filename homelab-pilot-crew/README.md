@@ -342,16 +342,15 @@ The crew needs an operator whose Agent CRD has `spec.workspace` and a workspace 
 
 ## The Moot for this crew
 
-A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once, before or with the crew. Install notes remind you.
+A Moot is the namespace's front door: a cluster-scoped resource, named for the project, that owns the namespace of that name and serves every crew in it; a namespace has one Moot. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it to the cluster once, after installing the crew: the operator has by then made a default Moot named `crew-homelab-pilot` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused. Install notes remind you.
 
-For this crew, in the namespace you install it into (`crew-homelab-pilot` here):
+For this crew, named for the namespace you install it into (`crew-homelab-pilot` here):
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: crew-homelab-pilot
+  name: crew-homelab-pilot
 spec:
   door:
     access:

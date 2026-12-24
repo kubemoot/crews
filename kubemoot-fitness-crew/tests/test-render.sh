@@ -113,7 +113,7 @@ echo "PASS: the install notes name the Moot"
 
 # The README carries the Moot manifest an installer applies.
 moot="$(awk '/^## The Moot for this crew/{f=1;next} /^## /{f=0} f&&/^```yaml/{g=1;next} f&&/^```/{g=0} f&&g' "$chart/README.md")"
-[ "$(yq '.kind + " " + .metadata.name' <<<"$moot")" = "Moot moot" ] || fail "the README Moot is not a Moot named moot"
+[ "$(yq '.kind + " " + .metadata.name' <<<"$moot")" = "Moot crew-kubemoot-fitness" ] || fail "the README Moot is not named for the namespace"
 [ "$(yq '.spec.door.access.tokenReview' <<<"$moot")|$(yq '.spec.door.access.allowAnonymous' <<<"$moot")" = "true|false" ] || fail "the README Moot does not require a token"
 echo "PASS: the README Moot"
 

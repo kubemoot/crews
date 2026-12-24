@@ -39,7 +39,7 @@ check "the notes point at the Moot, and no Crew value tells who may ask" "no|yes
 readme="$(cat "$chart/README.md")"
 check "the README has the Moot section" "yes" "$(has "$readme" '## The Moot for this crew')"
 moot="$(awk '/^## The Moot for this crew/{f=1} f&&/^```yaml/{g=1;next} g&&/^```/{exit} g' "$chart/README.md")"
-check "the README Moot manifest is a Moot named moot" "Moot|moot" \
+check "the README Moot manifest is a Moot named for the namespace" "Moot|crew-homelab-pilot" \
   "$(yq '.kind' <<<"$moot")|$(yq '.metadata.name' <<<"$moot")"
 check "the README Moot requires a token and refuses anonymous callers" "true|false" \
   "$(yq '.spec.door.access.tokenReview' <<<"$moot")|$(yq '.spec.door.access.allowAnonymous' <<<"$moot")"

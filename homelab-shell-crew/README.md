@@ -46,14 +46,13 @@ Anyone allowed to ask the crew can read every field, spec and status, of every K
 
 ## The Moot for this crew
 
-The chart does not render the Moot; apply one to the namespace, admitting only your administrators:
+The chart does not render the Moot; apply one to the cluster, admitting only your administrators. A Moot is cluster-scoped, named for the project, and owns the namespace of that name (`shell`); a namespace has one Moot. Apply it after installing the crew: the operator has by then made a default Moot named `shell` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused.
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: shell
+  name: shell
 spec:
   door:
     access:

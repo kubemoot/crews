@@ -25,14 +25,13 @@ The coach may change only its own experiment settings (which question variants, 
 
 ## The Moot for this crew
 
-A crew is reached through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the namespace (`recursive-dogfooding`), shared with [chat-crew](../chat-crew/) and any other crew the coach measures:
+A crew is reached through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the cluster. A Moot is cluster-scoped, named for the project, and owns the namespace of that name; a namespace has one Moot. This one, `recursive-dogfooding`, is shared with [chat-crew](../chat-crew/) and any other crew the coach measures. Apply it after installing the crew: the operator has by then made a default Moot named `recursive-dogfooding` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused.
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: recursive-dogfooding
+  name: recursive-dogfooding
 spec:
   door:
     access:
