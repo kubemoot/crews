@@ -15,7 +15,8 @@ spec:{{ include "docs-review-crew.egress" (dict "root" $ "kind" "agents" "name" 
     - general
   promptRefs: [docs-review-coordinator]
   temperature: "0.2"
-  maxTokens: 2048
+  # A review quotes and rewrites passages, after any reasoning the model writes first.
+  maxTokens: 4096
   deployment:
     replicas: 1
     port: 8080
