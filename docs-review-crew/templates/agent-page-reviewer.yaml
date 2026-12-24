@@ -15,7 +15,8 @@ spec:{{ include "docs-review-crew.egress" (dict "root" $ "kind" "agents" "name" 
   triageSummary: "Reads a documentation page as a skeptical engineer, quotes passages that read as generated with what a reader notices and a plain rewrite; checks a list of items for presence in the pages."
   promptRefs: [docs-review-crew, page-reviewer, must-cover]
   temperature: "0.3"
-  maxTokens: 2048
+  # A review quotes and rewrites passages, after any reasoning the model writes first.
+  maxTokens: 4096
   deployment:
     replicas: 1
     port: 8080
