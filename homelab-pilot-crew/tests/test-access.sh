@@ -29,7 +29,7 @@ check "values.yaml no longer holds access or network" "null|null" \
 
 n="$(notes_full -n crew-homelab-pilot)"
 check "the install notes tell the installer to apply the Moot" "yes|yes" \
-  "$(has "$n" 'MOOT: this chart does not render')|$(has "$n" 'crew-homelab-pilot/moot')"
+  "$(has "$n" 'MOOT: this chart does not render')|$(has "$n" 'Moot named crew-homelab-pilot')"
 check "the tenant and the default render print the Moot note" "yes|yes" \
   "$(has "$(notes_full --set rbac.render=namespaced)" 'MOOT:')|$(has "$(notes_full)" 'MOOT:')"
 check "the notes point at the Moot, and no Crew value tells who may ask" "no|yes" \

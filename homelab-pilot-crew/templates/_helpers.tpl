@@ -347,9 +347,10 @@ on the cluster with its ServiceAccounts and the RBAC granted under kubernetesAcc
 its door to a general audience or the internet.
 
 MOOT: this chart does not render the namespace's Moot, and a Crew can no longer set who may ask. Apply
-the Moot ({{ .Release.Namespace }}/moot) once for the namespace, with spec.door.access that admits only your
+a cluster-scoped Moot named {{ .Release.Namespace }} once for the namespace, with spec.door.access that admits only your
 administrators and, if a web server fronts the crew, spec.door.network.allowedIngress. The manifest is in
-the chart README, "The Moot for this crew".
+the chart README, "The Moot for this crew". Until a declared Moot owns
+{{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
 
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}

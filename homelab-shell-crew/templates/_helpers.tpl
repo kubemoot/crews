@@ -188,9 +188,10 @@ ADMINISTRATORS ONLY: this crew is for cluster administrators. Everyone who can a
 runs programs on the cluster as the {{ include "homelab-shell-crew.rbacName" . }}-kubernetes-mcp ServiceAccount, with the read-only RBAC granted
 under kubernetesAccess. Do not expose its door to a general audience or the internet.
 
-MOOT: this chart does not render the namespace's Moot. Apply the Moot ({{ .Release.Namespace }}/moot) once for
+MOOT: this chart does not render the namespace's Moot. Apply a cluster-scoped Moot named {{ .Release.Namespace }} once for
 the namespace, with spec.door.access that admits only your administrators. The manifest is in the
-chart README, "The Moot for this crew".
+chart README, "The Moot for this crew". Until a declared Moot owns
+{{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
 
 {{- if include "homelab-shell-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}
