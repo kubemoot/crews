@@ -21,6 +21,7 @@ Nothing else gathers: the chart renders no other agent and no other MCP server. 
 - A NetworkPolicy that allows the pod DNS (CoreDNS pods only), Prometheus (pods matching `shellReader.prometheusPodSelector`, default `app.kubernetes.io/name: prometheus`) and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
 - The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard.
 - The Crew, its CrewSchedulingPolicy (no model is named; the cluster's catalog supplies one), the MCPGateway, and the PromptModules.
+- The ConfigMap `homelab-shell-fitness`: the crew's fitness scenarios (see [Fitness](#fitness)). An applier of the `namespaced` release needs `create` on ConfigMaps and `get`, `update`, `patch` and `delete` on this one.
 
 The render refuses: write access (`kubernetesAccess.write.namespaces`), Secret read (`kubernetesAccess.secretRead`), no route to the API server (neither `apiServer.cilium` nor `apiServer.cidrs`), and a Prometheus URL that is not `http(s)://service.namespace[:port]`. A `cidrs` entry needs a valid address and a prefix of at least 1.
 
