@@ -34,9 +34,7 @@ The account has `get`, `list` and `watch`, nothing else, and never on a Secret.
 | Scope | Bound | Kubemoot kinds (`kubemoot.ai`) |
 |---|---|---|
 | Cluster | Always, cluster-wide, whatever `kubernetesAccess` says. | `busaccesses`, `crewarchetypes`, `kubemootconfigs`, `mootarchetypes`, `moots` |
-| Namespaced | In `kubernetesAccess.namespaces`, or everywhere with `kubernetesAccess.clusterWide`. | `agentpolicies`, `agents`, `crewfitnesses`, `crewfitnesssuites`, `crews`, `crewschedulingpolicies`, `embeddingmodels`, `mcpcatalogs`, `mcpgateways`, `mcpqualitypolicies`, `mcpserverreports`, `mcpservers`, `modelgroups`, `models`, `modelservers`, `notificationsinks`, `promptmodules`, `ragsources`, `recruitments`, `skills` |
-
-`agentpolicies` and `modelgroups` exist only on a cluster where an older Kubemoot installed them.
+| Namespaced | In `kubernetesAccess.namespaces`, or everywhere with `kubernetesAccess.clusterWide`. | `agents`, `crewfitnesses`, `crewfitnesssuites`, `crews`, `crewschedulingpolicies`, `embeddingmodels`, `mcpcatalogs`, `mcpgateways`, `mcpqualitypolicies`, `mcpserverreports`, `mcpservers`, `models`, `modelservers`, `notificationsinks`, `promptmodules`, `ragsources`, `recruitments`, `skills` |
 
 Anyone allowed to ask the crew can read every field, spec and status, of every Kubemoot object in the namespaces the crew may read, and of every cluster-scoped Kubemoot object. A value written inline in such an object, not in a Secret, is therefore readable through the crew: for example a webhook URL or header value of a `NotificationSink`, an `env` value of an `Agent`, `MCPServer` or `RAGSource`, or a repository URL that carries a token. Keep credentials in Secrets and reference them.
 
@@ -107,4 +105,4 @@ Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homel
 
 ## Tests
 
-`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest. The repository's `tests/test-shell-crew-kinds.sh` fails when a Kubemoot CRD at the pinned commit (`scripts/kubemoot-chart.ref`) is not in the role of its scope.
+`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest. The repository's `tests/test-shell-crew-kinds.sh` fails when a Kubemoot CRD at the pinned commit (`scripts/kubemoot-chart.ref`) is not in the role of its scope, or a role lists a kind with no such CRD.

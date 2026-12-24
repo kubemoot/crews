@@ -174,12 +174,11 @@ list that is not clusterWide. */}}
 
 {{/* Every kubemoot.ai kind the shell's account reads, by the scope of its CRD, as JSON. This is the
 only list: the cluster-scoped kinds go in the ClusterRole bound cluster-wide, the namespaced ones
-in the read role that kubernetesAccess binds. agentpolicies and modelgroups are CRDs that only an
-older Kubemoot installed. tests/test-shell-crew-kinds.sh fails when Kubemoot has a kind that is
-not listed here. */}}
+in the read role that kubernetesAccess binds. tests/test-shell-crew-kinds.sh fails when Kubemoot has
+a kind that is not listed here, or this list has a kind Kubemoot does not. */}}
 {{- define "homelab-shell-crew.kubemootKinds" -}}
 {{- $cluster := list "busaccesses" "crewarchetypes" "kubemootconfigs" "mootarchetypes" "moots" -}}
-{{- $namespaced := list "agentpolicies" "agents" "crewfitnesses" "crewfitnesssuites" "crews" "crewschedulingpolicies" "embeddingmodels" "mcpcatalogs" "mcpgateways" "mcpqualitypolicies" "mcpserverreports" "mcpservers" "modelgroups" "models" "modelservers" "notificationsinks" "promptmodules" "ragsources" "recruitments" "skills" -}}
+{{- $namespaced := list "agents" "crewfitnesses" "crewfitnesssuites" "crews" "crewschedulingpolicies" "embeddingmodels" "mcpcatalogs" "mcpgateways" "mcpqualitypolicies" "mcpserverreports" "mcpservers" "models" "modelservers" "notificationsinks" "promptmodules" "ragsources" "recruitments" "skills" -}}
 {{- dict "cluster" $cluster "namespaced" $namespaced | toJson -}}
 {{- end }}
 

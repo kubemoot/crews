@@ -43,10 +43,10 @@ check "no binding reaches a built-in role" 0 "$(yq -N 'select((.kind == "Cluster
 
 # Every Kubemoot kind, by scope, read-only, whatever binds the roles.
 cluster_kinds="busaccesses,crewarchetypes,kubemootconfigs,mootarchetypes,moots"
-namespaced_kinds="agentpolicies,agents,crewfitnesses,crewfitnesssuites,crews,crewschedulingpolicies,embeddingmodels,mcpcatalogs,mcpgateways,mcpqualitypolicies,mcpserverreports,mcpservers,modelgroups,models,modelservers,notificationsinks,promptmodules,ragsources,recruitments,skills"
+namespaced_kinds="agents,crewfitnesses,crewfitnesssuites,crews,crewschedulingpolicies,embeddingmodels,mcpcatalogs,mcpgateways,mcpqualitypolicies,mcpserverreports,mcpservers,models,modelservers,notificationsinks,promptmodules,ragsources,recruitments,skills"
 kubemoot_of() { doc "$1" ClusterRole "$2" '.rules[] | select(.apiGroups[] == "kubemoot.ai") | .resources[]' | sort | paste -sd, -; }
 kubemoot_verbs_of() { doc "$1" ClusterRole "$2" '.rules[] | select(.apiGroups[] == "kubemoot.ai") | .verbs | join(" ")'; }
-check "all 25 Kubemoot kinds render, each once" "25 25" \
+check "all 23 Kubemoot kinds render, each once" "23 23" \
   "$(all="$( (kubemoot_of "$out" t-kubernetes-mcp; kubemoot_of "$out" t-kubernetes-mcp-read) | tr ',' '\n')"; echo "$(count <<<"$all") $(sort -u <<<"$all" | count)")"
 for variant in "default:" "clusterWide true:--set kubernetesAccess.clusterWide=true" "clusterWide false with a namespace:--set kubernetesAccess.clusterWide=false --set kubernetesAccess.namespaces={a}" "cluster release:--set rbac.render=cluster"; do
   # shellcheck disable=SC2086  # the variant's flags are words on purpose
