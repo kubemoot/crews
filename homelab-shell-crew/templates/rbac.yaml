@@ -14,10 +14,12 @@ namespace listed and clusterWide false there is no read binding (see NOTES.txt).
 
 The cluster-scoped kinds stay in one small read-only ClusterRole because a RoleBinding cannot
 grant them: namespaces, nodes, persistentvolumes, storageclasses, customresourcedefinitions,
-clusterroles and clusterrolebindings.
+clusterroles, clusterrolebindings and the cluster-scoped kubemoot.ai kinds. Every kubemoot.ai kind
+is listed by name in the "homelab-shell-crew.kubemootKinds" helper.
 */}}
 {{- include "homelab-shell-crew.shellReaderCheck" . }}
 {{- $name := include "homelab-shell-crew.rbacName" . }}
+{{- $kubemoot := include "homelab-shell-crew.kubemootKinds" . | fromJson }}
 {{- if include "homelab-shell-crew.rbacTenant" . }}
 apiVersion: v1
 kind: ServiceAccount
@@ -47,6 +49,9 @@ rules:
     verbs: ["get", "list", "watch"]
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kubemoot.ai"]
+    resources: {{ $kubemoot.cluster | toJson }}
     verbs: ["get", "list", "watch"]
 ---
 {{ include "homelab-shell-crew.binding" (dict "root" . "role" (printf "%s-kubernetes-mcp" $name) "account" (printf "%s-kubernetes-mcp" $name) "cluster" true) }}
@@ -98,7 +103,7 @@ rules:
     resources: ["helmrepositories", "helmcharts", "ocirepositories"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["kubemoot.ai"]
-    resources: ["agents", "mcpservers", "mcpgateways", "ragsources", "models", "modelservers"]
+    resources: {{ $kubemoot.namespaced | toJson }}
     verbs: ["get", "list", "watch"]
 {{- include "homelab-shell-crew.tierBindings" (dict "root" . "role" (printf "%s-kubernetes-mcp-read" $name) "account" (printf "%s-kubernetes-mcp" $name) "path" "kubernetesAccess.namespaces" "namespaces" .Values.kubernetesAccess.namespaces "clusterWide" .Values.kubernetesAccess.clusterWide) }}
 {{- end }}
