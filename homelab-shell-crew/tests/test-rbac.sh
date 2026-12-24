@@ -54,6 +54,7 @@ check "namespaces given as a string fail the render" yes "$(has "$(failure --set
 admin="$(render --set rbac.render=cluster --set rbac.namePrefix=crew-shell --set 'kubernetesAccess.namespaces={kube-system}')"
 check "cluster release: the roles carry the prefix" "crew-shell-kubernetes-mcp crew-shell-kubernetes-mcp-read" "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$admin" | sort | paste -sd' ' -)"
 check "cluster release: the bindings name the tenant's account" "default/crew-shell-kubernetes-mcp" "$(subjects "$admin" crew-shell-kubernetes-mcp-read)"
+check "cluster release: no fitness scenarios, the tenant's release holds them" 0 "$(yq -N 'select(.kind == "ConfigMap")' <<<"$admin" | count)"
 check "cluster release: no account is created" 0 "$(yq -N 'select(.kind == "ServiceAccount")' <<<"$admin" | count)"
 tenant="$(render --set rbac.render=namespaced)"
 check "namespaced release: the account, no role or binding" "1 0" \

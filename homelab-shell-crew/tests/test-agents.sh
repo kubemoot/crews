@@ -19,7 +19,7 @@ check "renders exactly one MCPServer, the shell reader" "shell-reader-mcp" \
 check "renders exactly one MCPGateway" "homelab-shell-gateway" "$(yq -N 'select(.kind == "MCPGateway") | .metadata.name' <<<"$out")"
 check "the kinds the crew renders" \
   "$(printf '%s\n' 'Agent cluster-shell' 'Agent shell-coordinator' 'ClusterRole t-kubernetes-mcp' 'ClusterRole t-kubernetes-mcp-read' \
-    'ClusterRoleBinding t-kubernetes-mcp' 'CiliumNetworkPolicy shell-reader-apiserver' 'Crew homelab-shell' 'CrewSchedulingPolicy homelab-shell-scheduling' \
+    'ClusterRoleBinding t-kubernetes-mcp' 'CiliumNetworkPolicy shell-reader-apiserver' 'ConfigMap homelab-shell-fitness' 'Crew homelab-shell' 'CrewSchedulingPolicy homelab-shell-scheduling' \
     'MCPGateway homelab-shell-gateway' 'MCPServer shell-reader-mcp' 'NetworkPolicy shell-reader-egress' 'PromptModule cluster-shell' \
     'PromptModule homelab-shell-crew' 'PromptModule shell-coordinator' 'PromptModule worker' 'ServiceAccount t-kubernetes-mcp' | sort)" \
   "$(kinds "$out")"

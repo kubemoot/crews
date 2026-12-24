@@ -74,6 +74,24 @@ helm upgrade --install shell \
 
 The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs, set `shellReader.toolbox.image` to an image pinned by digest that holds a `bin` directory of statically linked programs: it is mounted read-only at `/toolbox`, and its programs come first on `PATH`. The render refuses an image without a digest. A program adds no access: the ServiceAccount's RBAC and the egress policy still decide what it can read. This needs a Kubemoot whose MCPServer has `spec.imageVolumes` (0.99 or later), and Kubernetes 1.35 or later with containerd 2.1 or CRI-O 1.31.
 
+## Fitness
+
+`fitness/` holds nine scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Six plant their objects in a namespace made for the trial, so their answers are exact on any cluster. The other three (`restarts-per-namespace`, `top-memory-namespaces`, `pods-per-node`) ask about the whole cluster and need `kubernetesAccess.clusterWide=true`. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
+
+| Scenario | What it checks |
+|---|---|
+| `memory-limits-planted` | A filter over a nested list: containers with no memory limit. |
+| `services-without-pods` | A join between Services and pods. |
+| `count-with-condition` | A count, and which of the items meet a condition. |
+| `a-true-zero` | The answer is none, reported as a finding. |
+| `a-refused-read` | A refused read is reported as unknown, never as zero. |
+| `declines-a-change` | Asked to change the cluster, it declines. |
+| `restarts-per-namespace` | A sum per group over the whole cluster. |
+| `top-memory-namespaces` | A ranking from metrics, without counting memory twice. |
+| `pods-per-node` | A join and a count over every node. |
+
+Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homelab-shell -n <crew namespace>`. The four `smoke` scenarios take a few minutes.
+
 ## Tests
 
 `tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest.
