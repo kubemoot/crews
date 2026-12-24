@@ -33,13 +33,30 @@ check "default values: only the cluster-scoped role is bound, to the account" "s
 check "default values: exactly one ClusterRoleBinding and no RoleBinding" "1 0" \
   "$(echo "$(yq -N 'select(.kind == "ClusterRoleBinding") | .metadata.name' <<<"$out" | count) $(yq -N 'select(.kind == "RoleBinding") | .metadata.name' <<<"$out" | count)")"
 check "the cluster-scoped role names only the reviewed kinds" \
-  "clusterrolebindings,clusterroles,customresourcedefinitions,namespaces,nodes,persistentvolumes,storageclasses" "$(res_of "$out" t-kubernetes-mcp)"
-check "the cluster-scoped role names only reviewed API groups" "(core),apiextensions.k8s.io,rbac.authorization.k8s.io,storage.k8s.io" "$(groups_of "$out" t-kubernetes-mcp)"
+  "busaccesses,clusterrolebindings,clusterroles,crewarchetypes,customresourcedefinitions,kubemootconfigs,mootarchetypes,moots,namespaces,nodes,persistentvolumes,storageclasses" "$(res_of "$out" t-kubernetes-mcp)"
+check "the cluster-scoped role names only reviewed API groups" "(core),apiextensions.k8s.io,kubemoot.ai,rbac.authorization.k8s.io,storage.k8s.io" "$(groups_of "$out" t-kubernetes-mcp)"
 check "the cluster-scoped role only reads" "get,list,watch" "$(verbs_of "$out" t-kubernetes-mcp)"
 check "the namespaced role only reads" "get,list,watch" "$(verbs_of "$out" t-kubernetes-mcp-read)"
 check "the namespaced role names no Secret" 0 "$(res_of "$out" t-kubernetes-mcp-read | tr ',' '\n' | grep -c -x -e secrets -e 'secrets/.*' || true)"
 check "only two ClusterRoles render" "t-kubernetes-mcp t-kubernetes-mcp-read" "$(yq -N 'select(.kind == "ClusterRole") | .metadata.name' <<<"$out" | sort | paste -sd' ' -)"
 check "no binding reaches a built-in role" 0 "$(yq -N 'select((.kind == "ClusterRoleBinding" or .kind == "RoleBinding") and (.roleRef.name | test("^(view|edit|admin|cluster-admin)$"))) | .metadata.name' <<<"$out" | count)"
+
+# Every Kubemoot kind, by scope, read-only, whatever binds the roles.
+cluster_kinds="busaccesses,crewarchetypes,kubemootconfigs,mootarchetypes,moots"
+namespaced_kinds="agentpolicies,agents,crewfitnesses,crewfitnesssuites,crews,crewschedulingpolicies,embeddingmodels,mcpcatalogs,mcpgateways,mcpqualitypolicies,mcpserverreports,mcpservers,modelgroups,models,modelservers,notificationsinks,promptmodules,ragsources,recruitments,skills"
+kubemoot_of() { doc "$1" ClusterRole "$2" '.rules[] | select(.apiGroups[] == "kubemoot.ai") | .resources[]' | sort | paste -sd, -; }
+kubemoot_verbs_of() { doc "$1" ClusterRole "$2" '.rules[] | select(.apiGroups[] == "kubemoot.ai") | .verbs | join(" ")'; }
+check "all 25 Kubemoot kinds render, each once" "25 25" \
+  "$(all="$( (kubemoot_of "$out" t-kubernetes-mcp; kubemoot_of "$out" t-kubernetes-mcp-read) | tr ',' '\n')"; echo "$(count <<<"$all") $(sort -u <<<"$all" | count)")"
+for variant in "default:" "clusterWide true:--set kubernetesAccess.clusterWide=true" "clusterWide false with a namespace:--set kubernetesAccess.clusterWide=false --set kubernetesAccess.namespaces={a}" "cluster release:--set rbac.render=cluster"; do
+  # shellcheck disable=SC2086  # the variant's flags are words on purpose
+  r="$(render ${variant#*:})"
+  check "cluster-scoped Kubemoot kinds ($variant)" "$cluster_kinds" "$(kubemoot_of "$r" t-kubernetes-mcp)"
+  check "namespaced Kubemoot kinds ($variant)" "$namespaced_kinds" "$(kubemoot_of "$r" t-kubernetes-mcp-read)"
+  check "cluster-scoped Kubemoot verbs ($variant)" "get list watch" "$(kubemoot_verbs_of "$r" t-kubernetes-mcp)"
+  check "namespaced Kubemoot verbs ($variant)" "get list watch" "$(kubemoot_verbs_of "$r" t-kubernetes-mcp-read)"
+done
+check "namespaced release: no rule names a Kubemoot kind" no "$(has "$(render --set rbac.render=namespaced | yq -N 'select(.kind == "ClusterRole" or .kind == "Role")')" kubemoot.ai)"
 
 # Namespaces and clusterWide choose the binding of the read role.
 ns="$(render --set 'kubernetesAccess.namespaces={kube-system,monitoring,kube-system}')"

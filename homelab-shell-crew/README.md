@@ -19,13 +19,26 @@ Nothing else gathers: the chart renders no other agent and no other MCP server. 
 
 - `shell-reader-mcp`: the Kubemoot code-sandbox image in reader mode (`SANDBOX_MODE=reader`), served over HTTP, under `shellReader.runtimeClassName`, running as the `<release>-kubernetes-mcp` ServiceAccount. `$PROMETHEUS_URL` is `shellReader.prometheusUrl`.
 - A NetworkPolicy that allows the pod DNS (CoreDNS pods only), Prometheus (pods matching `shellReader.prometheusPodSelector`, default `app.kubernetes.io/name: prometheus`) and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
-- The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard.
+- The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard. See [What the crew can read](#what-the-crew-can-read).
 - The Crew, its CrewSchedulingPolicy (no model is named; the cluster's catalog supplies one), the MCPGateway, and the PromptModules.
 - The ConfigMap `homelab-shell-fitness`: the crew's fitness scenarios (see [Fitness](#fitness)). An applier of the `namespaced` release needs `create` on ConfigMaps and `get`, `update`, `patch` and `delete` on this one.
 
 The render refuses: write access (`kubernetesAccess.write.namespaces`), Secret read (`kubernetesAccess.secretRead`), no route to the API server (neither `apiServer.cilium` nor `apiServer.cidrs`), and a Prometheus URL that is not `http(s)://service.namespace[:port]`. A `cidrs` entry needs a valid address and a prefix of at least 1.
 
 The shell reader's helpers (`shellReaderCheck`, the CIDR and Prometheus URL checks, the egress policy) are copied between `homelab-pilot-crew` and `homelab-shell-crew`: a fix to one goes to both until a shared library chart exists.
+
+## What the crew can read
+
+The account has `get`, `list` and `watch`, nothing else, and never on a Secret.
+
+| Scope | Bound | Kubemoot kinds (`kubemoot.ai`) |
+|---|---|---|
+| Cluster | Always, cluster-wide, whatever `kubernetesAccess` says. | `busaccesses`, `crewarchetypes`, `kubemootconfigs`, `mootarchetypes`, `moots` |
+| Namespaced | In `kubernetesAccess.namespaces`, or everywhere with `kubernetesAccess.clusterWide`. | `agentpolicies`, `agents`, `crewfitnesses`, `crewfitnesssuites`, `crews`, `crewschedulingpolicies`, `embeddingmodels`, `mcpcatalogs`, `mcpgateways`, `mcpqualitypolicies`, `mcpserverreports`, `mcpservers`, `modelgroups`, `models`, `modelservers`, `notificationsinks`, `promptmodules`, `ragsources`, `recruitments`, `skills` |
+
+`agentpolicies` and `modelgroups` exist only on a cluster where an older Kubemoot installed them.
+
+Anyone allowed to ask the crew can read every field, spec and status, of every Kubemoot object in the namespaces the crew may read, and of every cluster-scoped Kubemoot object. A value written inline in such an object, not in a Secret, is therefore readable through the crew: for example a webhook URL or header value of a `NotificationSink`, an `env` value of an `Agent`, `MCPServer` or `RAGSource`, or a repository URL that carries a token. Keep credentials in Secrets and reference them.
 
 ## Two releases for a namespaced applier
 
@@ -95,4 +108,4 @@ Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homel
 
 ## Tests
 
-`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest.
+`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest. The repository's `tests/test-shell-crew-kinds.sh` fails when a Kubemoot CRD at the pinned commit (`scripts/kubemoot-chart.ref`) is not in the role of its scope.

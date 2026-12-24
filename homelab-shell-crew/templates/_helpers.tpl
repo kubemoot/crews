@@ -172,6 +172,17 @@ list that is not clusterWide. */}}
 {{- end }}
 {{- end }}
 
+{{/* Every kubemoot.ai kind the shell's account reads, by the scope of its CRD, as JSON. This is the
+only list: the cluster-scoped kinds go in the ClusterRole bound cluster-wide, the namespaced ones
+in the read role that kubernetesAccess binds. agentpolicies and modelgroups are CRDs that only an
+older Kubemoot installed. tests/test-shell-crew-kinds.sh fails when Kubemoot has a kind that is
+not listed here. */}}
+{{- define "homelab-shell-crew.kubemootKinds" -}}
+{{- $cluster := list "busaccesses" "crewarchetypes" "kubemootconfigs" "mootarchetypes" "moots" -}}
+{{- $namespaced := list "agentpolicies" "agents" "crewfitnesses" "crewfitnesssuites" "crews" "crewschedulingpolicies" "embeddingmodels" "mcpcatalogs" "mcpgateways" "mcpqualitypolicies" "mcpserverreports" "mcpservers" "modelgroups" "models" "modelservers" "notificationsinks" "promptmodules" "ragsources" "recruitments" "skills" -}}
+{{- dict "cluster" $cluster "namespaced" $namespaced | toJson -}}
+{{- end }}
+
 {{/* The install notes about Kubernetes access. NOTES.txt prints it. */}}
 {{- define "homelab-shell-crew.accessNotes" -}}
 ADMINISTRATORS ONLY: this crew is for cluster administrators. Everyone who can ask it a question
@@ -186,8 +197,8 @@ chart README, "The Moot for this crew".
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}
 WARNING: kubernetesAccess lists no namespaces and clusterWide is false, so this release binds no
 namespaced read role. The shell can list the cluster-scoped kinds (namespaces, nodes, persistent
-volumes, storage classes, CRDs, cluster RBAC) and read nothing inside a namespace. Grant the read
-role where the crew should look:
+volumes, storage classes, CRDs, cluster RBAC, cluster-scoped Kubemoot kinds) and read nothing
+inside a namespace. Grant the read role where the crew should look:
 
   helm upgrade {{ .Release.Name }} ... --set 'kubernetesAccess.namespaces={kube-system,monitoring}'
   helm upgrade {{ .Release.Name }} ... --set kubernetesAccess.clusterWide=true

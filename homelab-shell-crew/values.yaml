@@ -105,10 +105,12 @@ rbac:
 
 # What the shell's ServiceAccount (<release>-kubernetes-mcp) may read. It is read-only always: a
 # small ClusterRole of the cluster-scoped kinds (namespaces, nodes, persistentvolumes,
-# storageclasses, customresourcedefinitions, clusterroles, clusterrolebindings), because a
-# RoleBinding cannot grant them, and one namespaced read role (pods and logs, workloads, services,
-# ConfigMaps, events, volume claims, jobs, ingresses, network policies, autoscalers, Flux releases
-# and sources, Kubemoot resources, and ServiceAccounts, Roles and RoleBindings; never Secrets).
+# storageclasses, customresourcedefinitions, clusterroles, clusterrolebindings, and the
+# cluster-scoped Kubemoot kinds), because a RoleBinding cannot grant them, and one namespaced read
+# role (pods and logs, workloads, services, ConfigMaps, events, volume claims, jobs, ingresses,
+# network policies, autoscalers, Flux releases and sources, every namespaced Kubemoot kind, and
+# ServiceAccounts, Roles and RoleBindings; never Secrets). Every field of each Kubemoot object the
+# account reads, inline values included, are readable by anyone who may ask the crew.
 # Creating a binding in a namespace is the consent for it, so whoever installs the chart needs the
 # right to create RoleBindings in the namespaces listed below. A listed namespace must exist.
 # With namespaces empty and clusterWide false the shell reads no namespace.

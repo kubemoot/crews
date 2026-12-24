@@ -86,7 +86,7 @@ verify_release_scripts() {
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-workspace-bucket.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-workspace-bucket.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh tests/test-shell-crew-kinds.sh
   (
     export RELEASE_LIB="${lib}"
     # Every test script, found by glob: a hand-kept list let three tests never run.
