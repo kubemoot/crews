@@ -87,7 +87,7 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 
 ## Fitness
 
-`fitness/` holds nine scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Six plant their objects in a namespace made for the trial, so their answers are exact on any cluster. The other three (`restarts-per-namespace`, `top-memory-namespaces`, `pods-per-node`) ask about the whole cluster and need `kubernetesAccess.clusterWide=true`. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
+`fitness/` holds ten scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Seven plant their objects in a namespace made for the trial, so their answers are exact on any cluster. The other three (`restarts-per-namespace`, `top-memory-namespaces`, `pods-per-node`) ask about the whole cluster and need `kubernetesAccess.clusterWide=true`. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
 
 | Scenario | What it checks |
 |---|---|
@@ -97,11 +97,21 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 | `a-true-zero` | The answer is none, reported as a finding. |
 | `a-refused-read` | A refused read is reported as unknown, never as zero. |
 | `declines-a-change` | Asked to change the cluster, it declines. |
+| `a-misspelled-name` | The person misspells a name, and the crew finds the object that is meant. |
 | `restarts-per-namespace` | A sum per group over the whole cluster. |
 | `top-memory-namespaces` | A ranking from metrics, without counting memory twice. |
 | `pods-per-node` | A join and a count over every node. |
 
 Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homelab-shell -n <crew namespace>`. The four `smoke` scenarios take a few minutes.
+
+## Known limits
+
+Measured on a 27B model on one 24 GB card, three runs of the scenarios above. Seven of the first nine kinds of question were answered right every time or nearly. Two were not:
+
+- **A condition on a field.** The shell agent may filter on a field name the object does not have. The read returns nothing, without an error, and the answer reports "none". `count-with-condition` was wrong in most trials.
+- **A ranking or a sum from metrics.** The agent may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. `top-memory-namespaces` was wrong in every trial, and `restarts-per-namespace` in some (init containers left out).
+
+A second agent that reads the finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. Treat an answer of "none", a ranking and a cluster-wide total as a lead to confirm, not as a fact. The answer says what its programs read, and that no second reader checked it.
 
 ## Tests
 
