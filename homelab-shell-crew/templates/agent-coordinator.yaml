@@ -10,7 +10,7 @@ metadata:
     kubemoot.ai/role: coordinator
 spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name" "shell-coordinator") }}
   type: chat
-  description: "Briefs the shell agent with what a question needs to know and writes the answer from what the crew's programs returned."
+  description: "Briefs the shell agent with what a question needs to know and writes the answer from what the shell's programs returned."
   discussRole: coordinator
   work: answer
   capabilities:
@@ -30,7 +30,7 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name
     port: 8080
     env:
       # The coordinator has ZERO MCP tools: it delegates over the discussion bus. Its model calls
-      # are tool-free, so the gateway stays off (reading belongs to the shell agent and the checker).
+      # are tool-free, so the gateway stays off (reading belongs to the shell agent).
       - name: KUBEMOOT_GATEWAY_ENABLED
         value: "false"
       # The coordinator is a facilitator, not a tooler: disable DiscussionSubscriber.

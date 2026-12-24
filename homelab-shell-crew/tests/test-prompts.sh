@@ -17,13 +17,12 @@ crew="$(module homelab-shell-crew)"
 coord="$(module shell-coordinator)"
 shell="$(module cluster-shell)"
 worker="$(module worker)"
-checker="$(module shell-checker)"
 
-check "five modules render" "cluster-shell homelab-shell-crew shell-checker shell-coordinator worker" \
+check "four modules render" "cluster-shell homelab-shell-crew shell-coordinator worker" \
   "$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort | paste -sd' ' -)"
 check "every module is loaded by an agent" "" \
   "$(comm -23 <(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort -u) <(yq -N 'select(.kind == "Agent") | .spec.promptRefs[]' <<<"$out" | sort -u) | paste -sd' ' -)"
-for m in homelab-shell-crew worker cluster-shell shell-checker shell-coordinator; do
+for m in homelab-shell-crew worker cluster-shell shell-coordinator; do
   check "$m is ADL: opens with DEFINE DOMAIN" yes "$(grep -q '^DEFINE DOMAIN ' < <(module "$m" | head -1) && echo yes || echo no)"
   check "$m has no Markdown headings" 0 "$(module "$m" | grep -c '^#' || true)"
 done
@@ -46,17 +45,6 @@ check "shell: never hides a program's errors" yes "$(has "$shell" 'never hides i
 check "shell: never shows a refused or missing read as 0" yes "$(has "$shell" 'never as 0')"
 check "shell: states what it could not verify" yes "$(has "$shell" 'what you could not verify')"
 check "the coordinator says what could not be verified" yes "$(has "$coord" 'could not be verified')"
-
-check "CREW.md: a checker tests the finding by another route" yes "$(has "$crew" 'by another route')"
-check "the coordinator reports what the checker confirmed" yes "$(has "$coord" 'what the checker confirmed')"
-check "the coordinator says what the checker was not asked" yes "$(has "$coord" 'was not asked')"
-check "the coordinator counts an empty result only with its check shown" yes "$(has "$coord" 'shown checked')"
-check "the coordinator never gives a refuted value alone" yes "$(has "$coord" 'never the unchecked value alone')"
-# The checker's goal and method.
-check "checker: takes another route than the finding" yes "$(has "$checker" 'another route')"
-check "checker: its program never hides its errors" yes "$(has "$checker" 'never hides its errors')"
-check "checker: reports claim by claim" yes "$(has "$checker" 'claim by claim')"
-check "checker: agrees only with what its program confirmed" yes "$(has "$checker" 'your own program confirmed')"
 
 # No answer, metric, query or resource shaped to a question, in any module or either signal mode.
 for variant in "on:$out" "off:$off"; do
