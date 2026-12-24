@@ -129,16 +129,15 @@ Only one Moot per namespace declares connected accounts, so every crew in the na
 
 ## The Moot for this crew
 
-A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in, the connected accounts and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity`, `spec.connectedAccounts` or `spec.network` is refused, so the chart sets none.
+A Moot is the namespace's front door: a cluster-scoped resource, named for the project, that owns the namespace of that name and serves every crew in it; a namespace has one Moot. Who may ask, how callers sign in, the connected accounts and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it to the cluster once, after installing the crew: the operator has by then made a default Moot named `crew-oguide` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity`, `spec.connectedAccounts` or `spec.network` is refused, so the chart sets none.
 
-Without per-person access (`perPerson.enabled=false`, the default), the Moot only states who may ask. This is also what a namespace with no Moot runs on:
+Without per-person access (`perPerson.enabled=false`, the default), the Moot only states who may ask. These are also the rules of the default Moot the operator makes:
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: crew-oguide
+  name: crew-oguide
 spec:
   door:
     access:
@@ -162,8 +161,7 @@ With `perPerson.enabled=true`, add the O'Reilly verifier and the hash key Secret
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: crew-oguide
+  name: crew-oguide
 spec:
   door:
     access:
@@ -188,8 +186,7 @@ With `perPerson.connectedAccount.enabled=true` (and `perPerson.enabled=true`), t
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: crew-oguide
+  name: crew-oguide
 spec:
   door:
     access:

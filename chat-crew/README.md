@@ -19,14 +19,13 @@ It renders no Moot and no access, identity or network fields. Who may ask is the
 
 ## The Moot for this crew
 
-A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the crew's namespace (`recursive-dogfooding`, where the [coach crew](../coach-crew/) runs and asks this crew its questions):
+A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the cluster. A Moot is cluster-scoped, named for the project, and owns the namespace of that name (`recursive-dogfooding`, where the [coach crew](../coach-crew/) runs and asks this crew its questions); a namespace has one Moot. Apply it after installing the crew: the operator has by then made a default Moot named `recursive-dogfooding` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused.
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: recursive-dogfooding
+  name: recursive-dogfooding
 spec:
   door:
     access:
@@ -34,7 +33,7 @@ spec:
       allowAnonymous: false
 ```
 
-Apply it once for the namespace, whichever of the two crews you install first. With no Moot in the namespace the crew has no door.
+Apply it once for the namespace, whichever of the two crews you install first. Until you apply it, the door runs on the default Moot's rules: every caller presents a Kubernetes token.
 
 ## Install
 

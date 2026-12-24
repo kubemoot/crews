@@ -21,14 +21,13 @@ It renders no Moot and no access, identity or network fields. Who may ask is the
 
 ## The Moot for this crew
 
-A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the crew's namespace (`docs-review`):
+A crew is asked through its Moot's door, and the door's access settings live on the Moot. The chart does not render the Moot; apply this one to the cluster. A Moot is cluster-scoped, named for the project, and owns the namespace of that name (`docs-review`); a namespace has one Moot. Apply it after installing the crew: the operator has by then made a default Moot named `docs-review` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused.
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: docs-review
+  name: docs-review
 spec:
   door:
     access:
@@ -36,7 +35,7 @@ spec:
       allowAnonymous: false
 ```
 
-Apply it once for the namespace, whichever crew you install first. With no Moot in the namespace the crew has no door.
+Apply it once for the namespace, whichever crew you install first. Until you apply it, the door runs on the default Moot's rules: every caller presents a Kubernetes token.
 
 ## Install
 

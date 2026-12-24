@@ -606,7 +606,7 @@ check "the install notes name the connected account when it is on" "1" \
   "$(full_notes --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true | grep -c 'connected account "oreilly"')"
 # moot_n N: the Nth yaml block of the README section "The Moot for this crew".
 moot_n() { awk -v n="$1" '/^## The Moot for this crew/{f=1;next} /^## /{f=0} f&&/^```yaml/{c++;g=(c==n);next} f&&/^```/{g=0} f&&g' "${chart}/README.md"; }
-check "the README has three Moot manifests, each a Moot named moot" "Moot moot|Moot moot|Moot moot" \
+check "the README has three Moot manifests, each named for the namespace" "Moot crew-oguide|Moot crew-oguide|Moot crew-oguide" \
   "$(moot_n 1 | yq '.kind + " " + .metadata.name')|$(moot_n 2 | yq '.kind + " " + .metadata.name')|$(moot_n 3 | yq '.kind + " " + .metadata.name')"
 check "the README default Moot requires a token, refuses anonymous callers and keeps the ingress rule" "true|false|my-web-namespace" \
   "$(moot_n 1 | yq '.spec.door.access.tokenReview')|$(moot_n 1 | yq '.spec.door.access.allowAnonymous')|$(moot_n 1 | yq '.spec.door.network.allowedIngress[0].matchLabels["kubernetes.io/metadata.name"]')"

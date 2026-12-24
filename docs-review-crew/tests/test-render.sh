@@ -126,7 +126,7 @@ check "agentsDefault {} reaches every Agent" "2" "$(render --set-json 'egress={"
 readme="$chart/README.md"
 check "README has 'The Moot for this crew'" "1" "$(grep -c '^## The Moot for this crew$' "$readme")"
 moot="$(awk '/^## The Moot for this crew$/{f=1} f&&/^```yaml$/{y=1;next} y&&/^```$/{exit} y' "$readme")"
-check "README Moot namespace" "docs-review" "$(yq '.metadata.namespace' <<<"$moot")"
+check "README Moot name is the namespace" "docs-review" "$(yq '.metadata.name' <<<"$moot")"
 check "README Moot kind" "Moot" "$(yq '.kind' <<<"$moot")"
 check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=json -I=0 '.spec.door.access' <<<"$moot")"
 

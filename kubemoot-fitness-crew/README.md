@@ -48,16 +48,15 @@ To change the judge's model, change the catalog: add the model to the cluster (a
 
 ## The Moot for this crew
 
-A Moot is the namespace's front door: one per namespace, named `moot`, serving every crew in it. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it once. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity` or `network` is refused, so the chart sets none.
+A Moot is the namespace's front door: a cluster-scoped resource, named for the project, that owns the namespace of that name and serves every crew in it; a namespace has one Moot. Who may ask, how callers sign in and which namespaces may reach the door are the Moot's `spec.door`, set once for the namespace. This chart never renders the Moot (a second crew chart in the same namespace would collide with it), so the installer applies it to the cluster once, after installing the crew: the operator has by then made a default Moot named `crew-kubemoot-fitness` for the namespace, and applying this one updates it. Applying it before the namespace exists also works, and the operator then creates the namespace. A Moot applied to a namespace that already exists and holds no crew is refused. The install notes remind you. A Crew that sets `spec.discussion.access`, `identity` or `network` is refused, so the chart sets none.
 
-For this crew, in the namespace you install it into (`crew-kubemoot-fitness` here):
+For this crew, named for the namespace you install it into (`crew-kubemoot-fitness` here):
 
 ```yaml
 apiVersion: kubemoot.ai/v1alpha1
 kind: Moot
 metadata:
-  name: moot
-  namespace: crew-kubemoot-fitness
+  name: crew-kubemoot-fitness
 spec:
   door:
     access:

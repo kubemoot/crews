@@ -146,7 +146,7 @@ check "agentsDefault {} reaches every Agent and no MCPServer" "5,0" "$(render --
 readme="$chart/README.md"
 check "README has 'The Moot for this crew'" "1" "$(grep -c '^## The Moot for this crew$' "$readme")"
 moot="$(awk '/^## The Moot for this crew$/{f=1} f&&/^```yaml$/{y=1;next} y&&/^```$/{exit} y' "$readme")"
-check "README Moot namespace" "recursive-dogfooding" "$(yq '.metadata.namespace' <<<"$moot")"
+check "README Moot name is the namespace" "recursive-dogfooding" "$(yq '.metadata.name' <<<"$moot")"
 check "README Moot kind" "Moot" "$(yq '.kind' <<<"$moot")"
 check "README Moot door" '{"tokenReview":true,"allowAnonymous":false}' "$(yq -o=json -I=0 '.spec.door.access' <<<"$moot")"
 check "README lists what the coach still needs" "1" "$(grep -c '^## What the coach still needs from Kubemoot$' "$readme")"
