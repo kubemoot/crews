@@ -1,0 +1,35 @@
+{{- if include "homelab-shell-crew.rbacTenant" . }}
+{{- include "homelab-shell-crew.shellReaderCheck" . }}
+apiVersion: kubemoot.ai/v1alpha1
+kind: Agent
+metadata:
+  name: shell-checker
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-shell-crew.labels" . | nindent 4 }}
+    kubemoot.ai/crew: homelab-shell
+    kubemoot.ai/role: analyst
+  annotations:
+    kubemoot.ai/discuss-priority: medium
+    kubemoot.ai/scale-to-zero: "true"
+spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name" "shell-checker") }}
+  type: chat
+  description: "Tests the shell agent's finding by another route, with its own short shell programs, before the answer is written, and says which claims hold."
+  # No workspace access: the workspace read tools need a workspace MCP server, which this chart
+  # does not render.
+  discussRole: analyst
+  work: fact-check
+  think: false
+  capabilities: [tool-calling, kubernetes, observability]
+  # No domains: an analyst with none is a generalist and joins every review.
+  discussChannels:
+    - kubernetes
+    - observability
+  triageSummary: "Tests the claims of the shell agent's finding by another route, with short read-only kubectl and Prometheus programs of its own, and says claim by claim which hold, which do not and which could not be tested."
+  promptRefs: [homelab-shell-crew, shell-checker]
+  enabledTools: [shell-reader-mcp/execute_code, shell-reader-mcp/validate_code]
+  maxTokens: 4096
+  deployment:
+    replicas: 1
+    port: 8080
+{{- end }}
