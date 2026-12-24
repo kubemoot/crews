@@ -599,7 +599,7 @@ full_notes() {
 }
 notes_default="$(full_notes)"
 check "the install notes tell the installer to apply the Moot of the release namespace" "1|1" \
-  "$(grep -c 'MOOT: this chart does not render' <<<"$notes_default")|$(grep -c 'crew-oguide/moot' <<<"$notes_default")"
+  "$(grep -c 'MOOT: this chart does not render' <<<"$notes_default")|$(grep -c 'Moot named crew-oguide' <<<"$notes_default")"
 check "the install notes name the verifier when per-person access is on" "1" \
   "$(full_notes --set perPerson.enabled=true | grep -c 'verifier "oreilly" in serviceTokens')"
 check "the install notes name the connected account when it is on" "1" \

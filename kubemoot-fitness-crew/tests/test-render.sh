@@ -108,7 +108,7 @@ printf '%s\n' 'apiVersion: v1' 'kind: ConfigMap' 'metadata:' '  name: notes-prob
 notes="$(helm template t "$probe" -n crew-kubemoot-fitness | yq -N 'select(.metadata.name == "notes-probe") | .data.notes')"
 rm -rf "$probe"
 grep -q 'MOOT: this chart does not render' <<<"$notes" || fail "the install notes do not tell the installer to apply the Moot: $notes"
-grep -q 'crew-kubemoot-fitness/moot' <<<"$notes" || fail "the install notes do not name the release namespace's Moot: $notes"
+grep -q 'Moot named crew-kubemoot-fitness' <<<"$notes" || fail "the install notes do not name the release namespace's Moot: $notes"
 echo "PASS: the install notes name the Moot"
 
 # The README carries the Moot manifest an installer applies.

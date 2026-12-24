@@ -1,11 +1,12 @@
 The chat crew "{{ .Values.crew.name }}" is installed in {{ .Release.Namespace }}. It renders no Moot and no access fields: a Moot
-holds the door, and a crew is asked through its Moot's door. A namespace with no Moot gets no door for this crew.
+holds the door, and a crew is asked through its Moot's door. A Moot is cluster-scoped, named for the project, and owns
+one namespace. Unless a declared Moot already owns {{ .Release.Namespace }}, the operator's default Moot named {{ .Release.Namespace }} serves this crew: every caller presents a Kubernetes token.
 
-Apply a Moot to the namespace (the manifest is in the README, "The Moot for this crew"), for example:
+To set the rules yourself, apply a Moot to the cluster (the manifest is in the README, "The Moot for this crew"), for example:
 
   apiVersion: kubemoot.ai/v1alpha1
   kind: Moot
-  metadata: {name: moot, namespace: {{ .Release.Namespace }}}
+  metadata: {name: {{ .Release.Namespace }}}
   spec:
     door:
       access: {tokenReview: true, allowAnonymous: false}

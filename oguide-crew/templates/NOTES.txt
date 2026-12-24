@@ -17,5 +17,6 @@ per-person server.
 {{- end }}
 
 MOOT: this chart does not render the namespace's Moot, and a Crew can no longer set who may ask, its
-sign-in, connected accounts or network rules. Apply the Moot ({{ .Release.Namespace }}/moot) once for the
-namespace with spec.door.access{{ if .Values.perPerson.enabled }} (the O'Reilly {{ if .Values.perPerson.connectedAccount.enabled }}connected account "{{ .Values.perPerson.connectedAccount.name }}" and the door's trustedHops{{ else }}verifier "{{ .Values.perPerson.verifier.name }}" in serviceTokens{{ end }}, and the hashKeySecretRef){{ end }}. The manifest is in the chart README, "The Moot for this crew".
+sign-in, connected accounts or network rules. Apply a cluster-scoped Moot named {{ .Release.Namespace }} once for the
+namespace with spec.door.access{{ if .Values.perPerson.enabled }} (the O'Reilly {{ if .Values.perPerson.connectedAccount.enabled }}connected account "{{ .Values.perPerson.connectedAccount.name }}" and the door's trustedHops{{ else }}verifier "{{ .Values.perPerson.verifier.name }}" in serviceTokens{{ end }}, and the hashKeySecretRef){{ end }}. The manifest is in the chart README, "The Moot for this crew". Until a declared Moot owns
+{{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.

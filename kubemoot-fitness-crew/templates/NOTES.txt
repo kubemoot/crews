@@ -1,4 +1,5 @@
 MOOT: this chart does not render the namespace's Moot, and a Crew can no longer set who may ask or its
-network rules. Apply the Moot ({{ .Release.Namespace }}/moot) once for the namespace with spec.door.access
+network rules. Apply a cluster-scoped Moot named {{ .Release.Namespace }} once for the namespace with spec.door.access
 (tokenReview: true; the operator's fitness runner presents a Kubernetes token). The manifest is in the
-chart README, "The Moot for this crew".
+chart README, "The Moot for this crew". Until a declared Moot owns
+{{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
