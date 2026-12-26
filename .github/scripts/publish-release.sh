@@ -49,6 +49,12 @@
 #                     RL_DIGEST_CMD (default "crane digest --insecure") reads digests there
 #   CREWS             crew chart directories (default below)
 #   OUT_DIR           where packaged charts and notes land (default: release-files)
+#   RL_HIGHLIGHTS_FILE
+#                     the hand-written highlights every crew's release of this run leads with,
+#                     set by the workflow (default: .github/release-highlights.md; see
+#                     rl_highlights). Its marker names the final version of the run's lead
+#                     release, the first crew of CREWS that is published; a marker that does not
+#                     stops the run before any push.
 #   HIGHLIGHTS_DIR    holds the optional hand-written highlights of each crew's release notes,
 #                     <crew>.md (default: .github/release-highlights; see rl_highlights)
 #   RELEASE_LIB       release-lib.sh of kubemoot/release-actions (its actions set it)
@@ -63,6 +69,9 @@ source "${RELEASE_LIB:?RELEASE_LIB must point to release-lib.sh from kubemoot/re
 RC_TAG="${RC_TAG:-latest}"
 CREWS="${CREWS:-homelab-pilot-crew homelab-shell-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew docs-review-crew}"
 HIGHLIGHTS_DIR="${HIGHLIGHTS_DIR:-.github/release-highlights}"
+HIGHLIGHTS_FILE="${RL_HIGHLIGHTS_FILE:-.github/release-highlights.md}"
+LEAD_TAG=""        # the final tag of the first crew this run publishes
+RUN_HIGHLIGHTS=""  # the highlights every release of this run leads with
 OUT_DIR="$(mkdir -p "${OUT_DIR:-release-files}" && cd "${OUT_DIR:-release-files}" && pwd)"
 : "${REGISTRY:?REGISTRY required}"
 : "${RELEASE_REGISTRY:?RELEASE_REGISTRY required}"
@@ -168,9 +177,18 @@ push_chart() {
   rl_sign_artifact "$repo" "$digest"
 }
 
+# load_run_highlights TAG: reads the run's highlights once, checked against the lead release
+# TAG; dies, after rl_highlights' reason, when the file is for another release.
+load_run_highlights() {
+  [ -z "$LEAD_TAG" ] || return 0
+  LEAD_TAG="$1"
+  RUN_HIGHLIGHTS="$(rl_highlights "$HIGHLIGHTS_FILE" "$LEAD_TAG")" || die "the release highlights do not fit ${LEAD_TAG}"
+}
+
 write_notes() {
   local crew="$1" final="$2" src="$3" prev="$4"
   {
+    [ -z "$RUN_HIGHLIGHTS" ] || printf '%s\n\n## Install\n\n' "$RUN_HIGHLIGHTS"
     echo "Kubemoot crew chart ${crew} ${final}."
     echo
     echo '```bash'
@@ -204,6 +222,7 @@ publish_crew() {
   prev=$(rl_latest_final "$prefix" "$src")
   echo "${crew}: ${rc_tag} -> ${prefix}${final}"
   record_commit "$src"
+  load_run_highlights "${prefix}${final}"
   package_crew "$crew" "$rc_tag" "$final"
   rl_make_tag "${prefix}${final}" "$rc_tag"
   write_notes "$crew" "$final" "$src" "$prev"

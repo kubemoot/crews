@@ -182,6 +182,35 @@ check "a dry run with a crew highlights file succeeds" 0 "$status"
 check "alpha notes carry its highlights before the list" 1 "$(awk '/^- The new scenario\./{h=NR} /^## Changes since/{c=NR} END{print (h && c && h < c) ? 1 : 0}' "${root}/out-hl/alpha.md")"
 check "beta notes carry no highlights" 0 "$(grep -c 'Alpha learns' "${root}/out-hl/beta.md" || true)"
 rm -rf .github/release-highlights
+# The run's highlights lead every release; their marker names the lead release (alpha).
+printf '<!-- release: 0.5.0 -->\nTwo crews move.\n\n### Fixed\n\n- Both of them.\n' > .github/release-highlights.md
+DRY_RUN=true run_publish runhl && status=0 || status=$?
+check "a dry run with run highlights succeeds" 0 "$status"
+check "they lead every release" "Two crews move.|Two crews move." \
+  "$(head -n 1 "${root}/out-runhl/alpha.md")|$(head -n 1 "${root}/out-runhl/beta.md")"
+check "the install command follows them" 1 "$(awk '/^- Both of them\./{h=NR} /^helm install alpha /{i=NR} END{print (h && i && h < i) ? 1 : 0}' "${root}/out-runhl/alpha.md")"
+printf '<!-- release: 0.30.1 -->\nStale.\n' > .github/release-highlights.md
+: > "$LOG"
+DRY_RUN=true run_publish stalehl && status=0 || status=$?
+check "highlights for another release than the lead fail a dry run" "1|1" \
+  "${status}|$(grep -c 'is for release 0.30.1, not 0.5.0' "${root}/run-stalehl.log")"
+# A first crew with nothing to publish is not the lead: the next one is.
+CREWS="gamma beta" DRY_RUN=true run_publish skiplead && status=0 || status=$?
+check "the first published crew is the lead when an earlier one has no candidate" "0|Stale." \
+  "${status}|$(head -n 1 "${root}/out-skiplead/beta.md")"
+printf 'No marker.\n' > .github/release-highlights.md
+DRY_RUN=false run_publish nomarker && status=0 || status=$?
+check "unmarked highlights fail a real run before any push" "1|1|0" \
+  "${status}|$(grep -c 'must open with <!-- release: 0.5.0 -->' "${root}/run-nomarker.log")|$(grep -c '^helm push' "$LOG" || true)"
+rm -f .github/release-highlights.md
+: > "$LOG"
+# This repository's highlights are valid for the version their marker names, and the workflow names them.
+highlights_version="$(sed -nE '1s/^<!-- release: ([0-9]+\.[0-9]+\.[0-9]+) -->$/\1/p' "${here}/../release-highlights.md")"
+# shellcheck disable=SC2016 # expanded by the inner bash
+check "the highlights file passes rl_highlights for the version it names" 1 \
+  "$(bash -c 'source "$1"; text="$(rl_highlights "$2" "$3")" && [ -n "$text" ] && echo 1' _ "$RELEASE_LIB" "${here}/../release-highlights.md" "${highlights_version:-none}")"
+check "publish-release.yaml names the highlights file" 1 \
+  "$(grep -c '^ *RL_HIGHLIGHTS_FILE: \.github/release-highlights\.md$' "${here}/../workflows/publish-release.yaml")"
 check "dry run pushes nothing" 0 "$(grep -c '^helm push' "$LOG" || true)"
 check "dry run tags nothing" "" "$(git tag -l alpha-v0.5.0)"
 check "dry run checks cosign and the signing identity" 1 \

@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - '.github/scripts/**'
+      - '.github/release-highlights.md'
+      - '.github/workflows/publish-release.yaml'
       - '.github/workflows/ci-release-scripts.yaml'
       - '.github/workflows/*-release.yaml'
       - '*/Chart.yaml'
@@ -23,6 +25,8 @@ on:
     branches-ignore: [main]
     paths:
       - '.github/scripts/**'
+      - '.github/release-highlights.md'
+      - '.github/workflows/publish-release.yaml'
       - '.github/workflows/ci-release-scripts.yaml'
       - '.github/workflows/*-release.yaml'
       - '*/Chart.yaml'
