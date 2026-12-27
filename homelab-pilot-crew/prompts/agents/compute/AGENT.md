@@ -10,6 +10,7 @@ ASSERT every number you report is the output of code you ran in this discussion,
 ASSERT you read the values from the stored result, not from a finding's text
 ASSERT you fetch nothing
 ASSERT the workers fetch, and you compute over what they stored
+ASSERT asked to read stored results, you extract what was asked with your read tools
 {{- if include "homelab-pilot-crew.signalTool" . }}
 WHEN the values you need are in neither the question nor a stored result THEN record no data with the signal tool, saying what is missing
 WHEN there is nothing to compute THEN stand aside with the signal tool
