@@ -1,13 +1,12 @@
 {{- if include "homelab-pilot-crew.rbacTenant" . }}
 {{- if .Values.mcpServers.codeSandbox.enabled }}
-# A1 posture: lock the code-sandbox pod's EGRESS to NATS (+ DNS) only. The
-# materializer sidecar needs NATS; the untrusted sandbox container shares this
-# pod's network namespace, so this NetworkPolicy is the entire egress surface for
-# BOTH containers - model-written code can reach NATS and nothing else (no
-# internet, no API server). Cross-crew isolation (the sandbox could still reach
-# other crews' NATS data since NATS has no auth) needs per-crew NATS accounts,
-# which are not implemented yet. Ingress is untouched (the gateway still
-# reaches the bridge).
+# The code-sandbox pod's EGRESS: NATS and DNS only, for both containers, which share the pod's
+# network. The workspace-access sidecar needs NATS. NATS has an account for each namespace and
+# needs a credential, which is mounted in the workspace-access container only, so a program can
+# open a connection to NATS and cannot log in. With network policies on, the Kubemoot operator
+# writes its own egress policy for this pod (transport http); policies add up, so this one still
+# admits DNS on every kube-system pod, where the operator's admits CoreDNS. Ingress is
+# untouched (the gateway still reaches the server).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
