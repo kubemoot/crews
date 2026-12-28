@@ -20,6 +20,10 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "mcpServers" "
   port: {{ $port }}
   replicas: 1
   serviceAccountName: {{ .Release.Name }}-kubernetes-mcp
+  # The program runs in a second container of the pod, and the account's token is mounted there
+  # only: the server that takes calls holds no credential. A pod runs one program at a time.
+  isolatedExecution:
+    clusterAccess: true
   # Runs as 1000:1000 in the default (relaxed) security mode, as the code sandbox does. The operator
   # keeps drop-ALL capabilities, no privilege escalation and the RuntimeDefault seccomp profile.
   securityContext:
