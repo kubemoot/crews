@@ -8,7 +8,11 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "homelab-shell-crew.labels" . | nindent 4 }}
-spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "shell-reader-mcp") }}
+{{- /* What the programs reach besides DNS and the API server (clusterAccess): the Prometheus Service.
+An egress.mcpServers.shell-reader-mcp entry in values replaces this one. */}}
+{{- $target := splitList " " (include "homelab-shell-crew.shellReaderPrometheusTarget" .) }}
+{{- $prometheus := dict "namespace" (index $target 0) "name" (index $target 2) "ports" (list (index $target 1 | int)) }}
+spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "shell-reader-mcp" "default" (dict "allowedServices" (list $prometheus))) }}
   description: "Runs a short bash program an agent writes in an isolated pod and returns stdout, stderr and the exit code. The program reads the cluster with kubectl as a read-only account and an HTTP service with ht, and filters with jq, grep, sort, uniq, wc and head."
   # The code-sandbox image in reader mode (SANDBOX_MODE=reader). The pod's only credential is the
   # ServiceAccount token of the crew's read-only Kubernetes account: the API server refuses a write,

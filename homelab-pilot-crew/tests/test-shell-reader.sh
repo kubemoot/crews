@@ -204,5 +204,14 @@ for image in ghcr.io/example/toolbox:1.0 ghcr.io/example/toolbox "ghcr.io/exampl
     "$(has "$(failure "${on[@]}" --set "shellReader.toolbox.image=$image")" 'must be pinned by digest')"
 done
 
+# The egress the operator enforces on the two sandbox pods, declared by the servers themselves.
+egress_of() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name == \"$2\") | .spec.egress" <<<"$1" | sed '/^$/d;/^null$/d'; }
+check "egress: the shell reader declares Prometheus" \
+  '{"allowedServices":[{"name":"prom","namespace":"obs","ports":[9091]}]}' \
+  "$(egress_of "$(render "${on[@]}" --set shellReader.prometheusUrl=http://prom.obs:9091)" shell-reader-mcp)"
+check "egress: the code sandbox declares the bus and nothing else" '{"bus":true}' "$(egress_of "$out" code-sandbox-mcp)"
+check "egress: a values entry replaces the shell reader's" '{"allowedHosts":["api.example.com"]}' \
+  "$(egress_of "$(render "${on[@]}" --set 'egress.mcpServers.shell-reader-mcp.allowedHosts[0]=api.example.com')" shell-reader-mcp)"
+
 [ "$failures" = 0 ] || exit 1
 echo "all passed"

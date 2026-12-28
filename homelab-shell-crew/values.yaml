@@ -140,8 +140,11 @@ workspace:
 # spec.egress, so a field the operator adds later needs no chart change. Empty renders no
 # spec.egress. agentsDefault, when set (an empty map {} included), becomes spec.egress on every
 # Agent that has no entry of its own; a named agents entry replaces it entirely. MCP servers
-# never take it. The shell reader's own egress is the chart's NetworkPolicy (DNS, the API server,
-# Prometheus), not this value.
+# never take it. The shell reader runs programs in their own container, so the Kubemoot operator
+# gives its pod an egress policy in every egress mode: DNS, the API server, and what its spec.egress
+# declares. Unset, that is the Prometheus Service of shellReader.prometheusUrl; an
+# mcpServers.shell-reader-mcp entry here replaces it, so name Prometheus in it too. The chart's own
+# NetworkPolicy adds to the operator's, never narrows it.
 egress:
   # agentsDefault: {}
   mcpServers: {}
