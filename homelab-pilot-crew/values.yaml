@@ -447,6 +447,10 @@ mcpServers:
 # Example: egress.mcpServers.search-mcp.allowedHosts=[api.example.com], ports=[443].
 # Needs a Kubemoot operator with egress policies and security.networkPolicies.egress.mode:
 # Declared on the operator chart; see the README.
+# The two sandbox servers (code-sandbox-mcp, shell-reader-mcp) run programs in their own container, so
+# the operator gives their pods an egress policy in every egress mode: DNS and what spec.egress
+# declares (the shell reader also the API server). Unset, the chart declares the bus for
+# code-sandbox-mcp and the Prometheus Service for shell-reader-mcp; an entry here replaces that.
 # agentsDefault, when set (an empty map {} included), becomes spec.egress on every Agent
 # that has no entry of its own under agents; a named agents entry replaces it entirely.
 # MCP servers never take it. {} limits agents to the operator's automatic allows.

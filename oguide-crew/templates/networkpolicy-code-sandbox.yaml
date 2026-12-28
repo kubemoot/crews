@@ -2,7 +2,9 @@
 # Default deny for the code sandbox pod's egress. The sandbox runs programs a model wrote
 # and needs no outbound connection (no bus, no DNS, no API server): date arithmetic and
 # time-zone conversion run on the image alone. With no egress rule, model-written code
-# reaches nothing. Ingress is untouched, so the gateway still reaches the server.
+# reaches nothing by this policy. Where the server runs programs in their own container
+# (isolatedExecution), the Kubemoot operator adds its own egress policy, which allows DNS; the
+# two add up, so DNS is then open. Ingress is untouched, so the gateway still reaches the server.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

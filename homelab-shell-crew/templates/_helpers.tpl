@@ -80,6 +80,9 @@ Renders nothing when nothing applies. An empty map is a value, not an absence: i
 {{- if and (eq .kind "agents") (kindIs "invalid" $entry) -}}
 {{- $entry = index $egress "agentsDefault" -}}
 {{- end -}}
+{{- if and (kindIs "invalid" $entry) (hasKey . "default") -}}
+{{- $entry = .default -}}
+{{- end -}}
 {{- if not (kindIs "invalid" $entry) }}
   egress:
     {{- if $entry }}
@@ -277,7 +280,7 @@ fails the render. */}}
 {{- end -}}
 {{- $port := ternary 443 80 (hasPrefix "https:" $url) -}}
 {{- if gt (len $hostParts) 1 }}{{ $port = int (index $hostParts 1) }}{{ end -}}
-{{- printf "%s %d" (index $labels 1) $port -}}
+{{- printf "%s %d %s" (index $labels 1) $port (index $labels 0) -}}
 {{- end }}
 
 {{/* "true" when the string is an IPv4 or IPv6 range with a valid address and a prefix of at least 1

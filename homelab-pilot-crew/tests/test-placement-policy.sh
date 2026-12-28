@@ -133,16 +133,26 @@ echo "PASS: crew names no vector store"
 # no refused Crew field and no Moot renders.
 
 # egress.mcpServers.<name> and egress.agents.<name> copy a map verbatim into that resource's
-# spec.egress. Nothing renders by default, so a Kubemoot without egress policies still
-# applies the chart, and a field the operator adds later needs no chart change.
+# spec.egress. By default only the code sandbox declares one (the bus, for its sidecar; its pod
+# runs programs in their own container, where the operator enforces it), and a field the
+# operator adds later needs no chart change.
 egress_extra=(--set mcpServers.proxmox.enabled=true --set mcpServers.proxmox.image=x --set mcpServers.codeSandbox.enabled=true --set mcpServers.scheduling.enabled=true)
 egress_render() { render "${egress_extra[@]}" "$@"; }
-# egress_holders RENDERED: Kind/name of every MCPServer and Agent that has spec.egress.
+# The chart's own declaration, which egress_holders leaves out.
+sandbox_egress='{"bus":true}'
+# egress_holders RENDERED: Kind/name of every MCPServer and Agent that has a spec.egress other than
+# the code sandbox's own default.
 egress_holders() {
-  yq -N 'select(.kind == "MCPServer" or .kind == "Agent") | select(.spec | has("egress")) | .kind + "/" + .metadata.name' <<<"$1" | paste -sd, -
+  local holders
+  holders="$(yq -N 'select(.kind == "MCPServer" or .kind == "Agent") | select(.spec | has("egress")) | .kind + "/" + .metadata.name' <<<"$1")"
+  if [ "$(sandbox_declares "$1")" = "$sandbox_egress" ]; then holders="$(grep -vx 'MCPServer/code-sandbox-mcp' <<<"$holders" || true)"; fi
+  sed '/^$/d' <<<"$holders" | paste -sd, -
 }
+sandbox_declares() { yq -N -o=json -I=0 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.egress' <<<"$1" | sed '/^$/d;/^null$/d'; }
 egress_out="$(egress_render)"
 [ -z "$(egress_holders "$egress_out")" ] || fail "the default renders spec.egress: $(egress_holders "$egress_out")"
+[ "$(sandbox_declares "$egress_out")" = "$sandbox_egress" ] || fail "the code sandbox must declare the bus by default"
+[ -z "$(sandbox_declares "$(egress_render --set mcpServers.codeSandbox.transport=stdio)")" ] || fail "a stdio code sandbox declares no egress"
 want_egress='{"allowedHosts":["api.example.com"],"ports":[443]}'
 egress_count=0
 for kind in MCPServer Agent; do
@@ -173,7 +183,7 @@ got="$(egress_render --set-json "egress={\"agents\":{\"$first\":{\"apiServer\":t
 # egress.agentsDefault gives every Agent without its own egress.agents entry a spec.egress;
 # a named entry replaces it entirely; MCP servers never take it.
 agent_names="$(yq -N 'select(.kind == "Agent") | .metadata.name' <<<"$egress_out" | paste -sd, -)"
-holders_of() { yq -N "select(.kind == \"$1\") | select(.spec | has(\"egress\")) | .metadata.name" <<<"$2" | paste -sd, -; }
+holders_of() { egress_holders "$2" | tr ',' '\n' | sed -n "s|^$1/||p" | paste -sd, -; }
 got="$(egress_render --set-json 'egress={"agentsDefault":null}')"
 [ "$got" = "$egress_out" ] || fail "a null agentsDefault changed the output"
 got="$(egress_render --set-json 'egress={"agentsDefault":{}}')"
