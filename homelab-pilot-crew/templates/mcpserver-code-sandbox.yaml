@@ -48,6 +48,12 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
   {{- end }}
   port: {{ $port }}
   replicas: 1
+  {{- if eq $transport "http" }}
+  # The program an agent writes runs in a second container of the pod that mounts none of the
+  # server's volumes. A pod runs one program at a time; more replicas run more. Needs transport
+  # http: with stdio the sandbox hides the workspace with user namespaces instead.
+  isolatedExecution: {}
+  {{- end }}
   # The pod runs the sandbox as 1000:1000 in the default (relaxed) security mode, whatever
   # user the image sets: 1000 is the workspace-access materializer's user, and the Paketo
   # image's own user is 1002. The operator keeps drop-ALL capabilities, no privilege

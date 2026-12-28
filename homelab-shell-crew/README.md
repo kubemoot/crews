@@ -3,7 +3,7 @@
 A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. A coordinator briefs it with the intent of the question and writes the answer from what the program returned.
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
-- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (a plain runtime with the default seccomp profile blocks the user namespaces the sandbox needs, and every program then fails), and Cilium or the API server's address ranges (see below).
+- **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (recommended: it keeps model-written code away from the node's kernel; the shell itself needs no user namespaces), and Cilium or the API server's address ranges (see below).
 - **What it does not do:** it changes nothing it reads. The shell's account holds no write verb and no Secret read, and the render fails if either is asked for.
 
 ## The agents
@@ -17,7 +17,7 @@ Nothing else gathers: the chart renders no other agent and no other MCP server. 
 
 ## What it deploys
 
-- `shell-reader-mcp`: the Kubemoot code-sandbox image in reader mode (`SANDBOX_MODE=reader`), served over HTTP, under `shellReader.runtimeClassName`, running as the `<release>-kubernetes-mcp` ServiceAccount. `$PROMETHEUS_URL` is `shellReader.prometheusUrl`.
+- `shell-reader-mcp`: the Kubemoot code-sandbox image in reader mode (`SANDBOX_MODE=reader`), served over HTTP, under `shellReader.runtimeClassName`, running as the `<release>-kubernetes-mcp` ServiceAccount. Programs run in a second container of the pod (`isolatedExecution` with `clusterAccess`), which alone holds the account's token; the pod runs one program at a time, and more replicas run more. `$PROMETHEUS_URL` is `shellReader.prometheusUrl`.
 - A NetworkPolicy that allows the pod DNS (CoreDNS pods only), Prometheus (pods matching `shellReader.prometheusPodSelector`, default `app.kubernetes.io/name: prometheus`) and the API server, and nothing else, and (with `shellReader.apiServer.cilium`, the default) a CiliumNetworkPolicy for the `kube-apiserver` entity. On another CNI set `cilium=false` and list the API server's ranges in `shellReader.apiServer.cidrs`.
 - The account and its read-only RBAC: a small ClusterRole of the cluster-scoped kinds, and one namespaced read role bound in each of `kubernetesAccess.namespaces` (or cluster-wide with `kubernetesAccess.clusterWide`). No Secret, no write verb, no wildcard. See [What the crew can read](#what-the-crew-can-read).
 - The Crew, its CrewSchedulingPolicy (no model is named; the cluster's catalog supplies one), the MCPGateway, and the PromptModules.

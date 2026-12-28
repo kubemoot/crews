@@ -52,6 +52,8 @@ check "on: Prometheus is the crew's Prometheus endpoint" \
   "$(yq -N '.mcpServers.prometheus.endpoint' "$chart/values.yaml")" "$(env_of "$out" PROMETHEUS_URL)"
 check "on: shellReader.prometheusUrl overrides it" "http://prom.obs:9091" \
   "$(env_of "$(render --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set shellReader.prometheusUrl=http://prom.obs:9091)" PROMETHEUS_URL)"
+check "on: the code sandbox runs programs in a second container with no credential" '{}' \
+  "$(yq -N -o=json -I=0 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.isolatedExecution' <<<"$out" | sed '/^$/d;/^null$/d')"
 # Its limits are its own: it lists the whole cluster as JSON and starts kubectl many times, which the code sandbox does not.
 check "on: resource limits as the code sandbox" \
   "$(yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp") | .spec.resources | [.requests.cpu, .requests.memory] | join(",")' <<<"$out" | sed '/^$/d')" \
@@ -62,6 +64,7 @@ check "on: runs non-root as the sandbox does" "true 1000 1000" \
   "$(server "$out" | yq -N '.spec.securityContext | [.runAsNonRoot, .runAsUser, .runAsGroup] | join(" ")')"
 check "on: no Secret mounted, no sidecar, no bus credential" "0 0 0" \
   "$(server "$out" | yq -N '[(.spec.secretVolumes // [] | length), (.spec.sidecars // [] | length), (.metadata.annotations // {} | keys | map(select(test("nats"))) | length)] | join(" ")')"
+check "on: programs run in their own container, which alone gets the token" true "$(server "$out" | yq -N '.spec.isolatedExecution.clusterAccess')"
 check "on: a Kubernetes MCP server is required" yes \
   "$(has "$(failure --set shellReader.enabled=true --set shellReader.apiServer.cilium=true --set mcpServers.kubernetes.enabled=false)" 'shellReader.enabled needs mcpServers.kubernetes.enabled')"
 

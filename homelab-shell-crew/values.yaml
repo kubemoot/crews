@@ -46,8 +46,8 @@ shellReader:
   # with Kubemoot's latest released code-sandbox version.
   image: "code-sandbox:0.0.0"
   # The RuntimeClass the pod runs under, for example gvisor. Empty runs it under the cluster's
-  # default runtime. Set a sandboxed one: the programs are written by a model, and a plain runtime with
-  # the default seccomp profile blocks the user namespaces the sandbox needs, so every program fails.
+  # default runtime. Set a sandboxed one: the programs are written by a model. The programs run in a second
+  # container of the pod (spec.isolatedExecution), which needs no user namespaces.
   runtimeClassName: ""
   # The Prometheus base URL for $PROMETHEUS_URL: http(s)://service.namespace[:port] with no path
   # (a kube-prometheus-stack release in "monitoring" here). The egress rule allows its namespace.
