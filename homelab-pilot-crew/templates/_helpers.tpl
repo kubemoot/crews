@@ -667,3 +667,38 @@ read; the pod needs a route to the API server; and the Prometheus URL must name 
 {{- $_ := include "homelab-pilot-crew.shellReaderPrometheusTarget" . }}
 {{- $_ := include "homelab-pilot-crew.shellReaderToolbox" . }}
 {{- end }}
+
+{{/* The config Secret of a Kubernetes MCP server, which reads its settings from a TOML file only.
+Arguments: root, name (the Secret) and config (the file's text). */}}
+{{- define "homelab-pilot-crew.mcpConfigSecret" -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .name }}
+  namespace: {{ .root.Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" .root | nindent 4 }}
+type: Opaque
+stringData:
+  config.toml: |
+    {{- .config | nindent 4 }}
+{{- end }}
+
+{{/* The MCPServer spec fields that run a Kubernetes MCP server from that Secret. Arguments: name
+(the Secret) and config. */}}
+{{- define "homelab-pilot-crew.mcpConfigRun" -}}
+# --config replaces the image's default config file, which sets an HTTP port; this
+# file sets none, so the server speaks stdio.
+command:
+  - "/app/kubernetes-mcp-server"
+  - "--config"
+  - "/etc/kubernetes-mcp/config.toml"
+# MCPServer mounts Secrets only, so the config file comes from one.
+secretVolumes:
+  - name: {{ .name }}
+    mountPath: /etc/kubernetes-mcp
+env:
+  # The server reads its config file at start, so a changed config rolls the pod.
+  - name: CONFIG_SHA256
+    value: {{ .config | sha256sum | quote }}
+{{- end }}
