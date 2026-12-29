@@ -171,7 +171,8 @@ mcpServers:
     # sidecar) or http (the sandbox serves MCP over Streamable HTTP itself, with no bridge;
     # required under a sandboxed runtime such as gvisor, where the bridge's FIFOs are not
     # shared between containers). http is the default: it runs with or without a sandboxed
-    # runtime, and needs a code-sandbox image that supports it.
+    # runtime, and needs a code-sandbox image that supports it. Keep http: a stdio render has no runner container for programs and the chart does not set
+    # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
     transport: http
   workspace:
     # The workspace-access MCP server. The old mcpServers.artifactReadOps.queryMemory and .resources
