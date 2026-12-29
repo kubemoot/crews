@@ -104,6 +104,12 @@ check "server: an egress value replaces it" '{"bus":true}' \
 check "server: the smoke input lists one namespace" "helm_list apps" \
   "$(mcp "$listed_out" "$server" '.spec.smokeInputs[] | .name + " " + .arguments.namespace')"
 
+# A null settings block renders what the chart's own values render.
+null_out="$(render "${wide[@]}" --set mcpServers.helmReleases=null)"
+limits_of() { mcp "$1" "$server" '.spec.resources' | yq -o=json -I=0 'sort_keys(..)'; }
+check "null settings: the resource limits still render" "$(limits_of "$wide_out")" "$(limits_of "$null_out")"
+check "null settings: the reply cap still renders" "$want_config" "$(config_of "$null_out" "$config_secret")"
+
 # The description: facts only, and the scope the account has.
 text="$(override "$wide_out")"
 check "description: only DESCRIPTION and ASSERT lines" "" "$(grep -vE '^(DESCRIPTION|ASSERT) ' <<<"$text" || true)"
