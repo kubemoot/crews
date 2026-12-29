@@ -18,7 +18,7 @@ Tool names, descriptions, and input schemas are copied word for word into
 
 ## It holds no key
 
-The process has no credential. It reads six plain variables and nothing else:
+The process has no O'Reilly credential. It reads these variables and nothing else:
 
 | Variable | Meaning |
 |---|---|
@@ -28,15 +28,27 @@ The process has no credential. It reads six plain variables and nothing else:
 | `OREILLY_PER_PERSON` | `true` appends `OREILLY_ACCESS_NOTE` to every tool description and passes the asker's `conversationId` and `principalId` back on each gateway call |
 | `OREILLY_ACCESS_NOTE` | the sentence appended with `OREILLY_PER_PERSON` |
 | `OREILLY_EXPERT` | `true` offers the two Expert tools |
+| `KUBEMOOT_GATEWAY_TOKEN_FILE` | set by the Kubemoot operator: the file of this server's caller token for the gateway |
 
 Every search goes to `POST <gateway>/tools/search_oreilly_content/call`. The gateway adds the
 O'Reilly credential to its outbound request: the subscriber key from the MCPServer's
-`authSecretRef`, or the asking person's own token through `callerCredential`. The server sends
-only `Content-Type`. The tests (`internal/server/credential_test.go`, `cmd/oguide-search`) use a
+`authSecretRef`, or the asking person's own token through `callerCredential`.
+
+## The gateway caller
+
+The gateway admits a request by the caller's ServiceAccount token. The server reads the file named
+by `KUBEMOOT_GATEWAY_TOKEN_FILE` for every request, because the token is renewed in place, and sends
+it as `Authorization: Bearer`. It never logs it. With the variable unset (a local run against a
+gateway that checks no caller) it sends no header and says so once on stderr. A 401 or 403 that the
+gateway wrote (its `error` starts with `refused: `) is reported as a refusal by the gateway; any other
+403 is the O'Reilly entitlement message. Neither is retried. All of this is in
+`internal/server/gatewaycaller.go`, the only source file that handles a token.
+
+The server sends `Content-Type` and that one header. The tests (`internal/server/credential_test.go`, `cmd/oguide-search`) use a
 fake O'Reilly and a fake gateway to show that the searches work through a gateway that adds the
 credential, fail through one that does not and when pointed straight at O'Reilly, never fall back to
 a shared key for a person without a connected account, never carry a token in the server's request or
-output, and that the source contains no credential handling.
+output, and that no source but `gatewaycaller.go` handles a token.
 
 ## Tests and lint
 
@@ -99,7 +111,7 @@ to the release registry by digest with the chart's final (see the chart README).
 ## Comparing it with the Python server
 
 `cmd/oguide-compare` starts both servers as child processes with an environment of only `PATH`,
-the gateway address, and the time zone, sends them the same recorded queries
+the gateway address, and the time zone (and, with `--gateway`, the token file path), sends them the same recorded queries
 (`cmd/oguide-compare/queries.json`: every tool, the date sources, the refusals, a repeat), and
 reports each as identical, same-shape, or DIFFERENT. It compares the `tools/list` result too.
 Exit status is 0 when every answer matches, 1 when one differs, 2 when it could not run.
@@ -115,11 +127,15 @@ Without `--gateway`, both servers call a built-in fixture gateway whose answers 
 of the search arguments, so the answers must be identical (this is the parity check of the
 transformation, and it needs no network or credential).
 
-Against a crew, port-forward its gateway and pass it (the gateway adds the credential; the script
-never sees one):
+Against a crew, port-forward its gateway and pass it. The gateway adds the O'Reilly credential; the
+script never sees it. The gateway admits only a verified caller, so put a short-lived token of the
+search server's account in a file and name it in `KUBEMOOT_GATEWAY_TOKEN_FILE`, which both servers
+read:
 
 ```sh
 kubectl -n crew-oguide port-forward svc/oguide-gateway 8080:8080 &
+export KUBEMOOT_GATEWAY_TOKEN_FILE="$(mktemp)"
+kubectl -n crew-oguide create token search-mcp-caller --audience kubemoot-mcp-gateway > "$KUBEMOOT_GATEWAY_TOKEN_FILE"
 go run ./cmd/oguide-compare --go-cmd /tmp/oguide-search \
   --python-cmd "python3 -I ../search-server/server.py" --gateway http://127.0.0.1:8080
 ```
