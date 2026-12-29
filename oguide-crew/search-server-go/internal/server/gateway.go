@@ -22,6 +22,7 @@ const (
 	citationTool        = "get_oreilly_citation"
 	timeout             = 15 * time.Second
 	maxReplyBytes       = 5_000_000
+	maxRefusalBytes     = 1 << 16
 	maxUpstreamChars    = 160
 	maxRelayedChars     = 256
 	keyConversationID   = "conversationId"
@@ -85,7 +86,8 @@ type scopable interface {
 
 // GatewayCatalog calls the O'Reilly tools through the crew's MCP gateway. The gateway holds the
 // credential and adds it to each outbound request (the subscriber key, or the asking person's own
-// token through callerCredential); this process never reads one and sends none.
+// token through callerCredential); this process never reads one and sends none. What it does send is
+// its own identity toward the gateway (gatewaycaller.go).
 type GatewayCatalog struct {
 	base    string
 	client  *http.Client
@@ -94,6 +96,8 @@ type GatewayCatalog struct {
 	// server is the gateway's MCPServer these calls are for; every call names it so the gateway
 	// routes to that server only. Empty names none.
 	server string
+	// tokenFile holds the server's caller token for the gateway; empty sends none.
+	tokenFile string
 }
 
 // NewGatewayCatalog is a catalog that calls the gateway at gatewayURL. With relay on, the asker's
@@ -166,17 +170,16 @@ func (g *GatewayCatalog) post(target string, payload []byte) ([]byte, error) {
 		return nil, unreachableErr("bad address")
 	}
 	request.Header.Set("Content-Type", "application/json")
+	if err := g.authorize(request); err != nil {
+		return nil, err
+	}
 	response, err := g.client.Do(request)
 	if err != nil {
 		return nil, unreachableErr(failureKind(err))
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 1<<16))
-		if response.StatusCode == http.StatusForbidden {
-			return nil, entitlementErr()
-		}
-		return nil, catalogErr("the gateway answered HTTP %d", response.StatusCode)
+		return nil, statusError(response)
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxReplyBytes+1))
 	if err != nil {
@@ -186,6 +189,19 @@ func (g *GatewayCatalog) post(target string, payload []byte) ([]byte, error) {
 		return nil, catalogErr("the gateway answered with more than this server reads")
 	}
 	return raw, nil
+}
+
+// statusError is the error for a reply that is not a success. The gateway's own refusal is told
+// apart from a 403 that stands for the content service refusing the account.
+func statusError(response *http.Response) error {
+	body, _ := io.ReadAll(io.LimitReader(response.Body, maxRefusalBytes))
+	if refused := gatewayRefusal(response.StatusCode, body); refused != nil {
+		return refused
+	}
+	if response.StatusCode == http.StatusForbidden {
+		return entitlementErr()
+	}
+	return catalogErr("the gateway answered HTTP %d", response.StatusCode)
 }
 
 // failureKind names a transport failure for the model without the address or any detail.

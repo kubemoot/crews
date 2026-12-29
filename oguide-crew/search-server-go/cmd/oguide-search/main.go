@@ -13,8 +13,12 @@
 //	                          passed back on each gateway call
 //	OREILLY_ACCESS_NOTE       the sentence appended with OREILLY_PER_PERSON
 //	OREILLY_EXPERT            "true" when the gateway's O'Reilly server is the Expert MCP
+//	KUBEMOOT_GATEWAY_TOKEN_FILE
+//	                          set by the Kubemoot operator: the file holding this server's caller token for
+//	                          the gateway, read for every request. Unset (a local run against a gateway that
+//	                          checks no caller), requests carry no token
 //
-// This process holds no credential and reads none: there is no key variable, Secret, or mount.
+// This process holds no O'Reilly credential and reads none: there is no key variable, Secret, or mount.
 package main
 
 import (
@@ -45,7 +49,14 @@ func run(env func(string) string, stdin io.Reader, stdout, stderr io.Writer) int
 	if perPerson {
 		config.Note, config.PerPerson = env("OREILLY_ACCESS_NOTE"), true
 	}
-	catalog := server.NewGatewayCatalog(gateway, perPerson).OnServer(env("OREILLY_GATEWAY_SERVER"))
+	tokenFile := env("KUBEMOOT_GATEWAY_TOKEN_FILE")
+	if tokenFile == "" {
+		_, _ = fmt.Fprintln(stderr, "oguide-search: KUBEMOOT_GATEWAY_TOKEN_FILE is not set, "+
+			"so gateway requests carry no token")
+	}
+	catalog := server.NewGatewayCatalog(gateway, perPerson).
+		OnServer(env("OREILLY_GATEWAY_SERVER")).
+		WithTokenFile(tokenFile)
 	if err := server.New(catalog, config).Serve(stdin, stdout); err != nil {
 		_, _ = fmt.Fprintln(stderr, "oguide-search:", err)
 		return 1

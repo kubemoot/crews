@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -265,10 +266,19 @@ func TestAnExpertCallAlsoGoesThroughTheGatewayWithThePersonsToken(t *testing.T) 
 func TestTheServerSourceHoldsNoCredentialHandling(t *testing.T) {
 	for _, file := range sourceFiles(t) {
 		for _, banned := range []string{"Authorization", "Bearer", "X-Api-Key", "Cookie", "Setenv", "ReadFile", "Open("} {
+			if file.name == callerSource && slices.Contains(callerTokenWords, banned) {
+				continue
+			}
 			isTrue(t, !strings.Contains(file.text, banned), file.name+" mentions "+banned)
 		}
 	}
 }
+
+// callerSource is the one file that handles a token: the server's own caller token for the gateway,
+// never an O'Reilly credential.
+const callerSource = "gatewaycaller.go"
+
+var callerTokenWords = []string{"Authorization", "Bearer", "ReadFile"}
 
 type sourceFile struct{ name, text string }
 
@@ -299,6 +309,10 @@ func TestTheOnlyHeaderTheServerSetsIsTheContentType(t *testing.T) {
 	for _, file := range sourceFiles(t) {
 		for _, line := range strings.Split(file.text, "\n") {
 			if strings.Contains(line, "Header.Set(") || strings.Contains(line, "Header.Add(") {
+				if file.name == callerSource {
+					contains(t, line, `"Authorization", "Bearer "+token`)
+					continue
+				}
 				contains(t, line, `"Content-Type"`)
 			}
 		}

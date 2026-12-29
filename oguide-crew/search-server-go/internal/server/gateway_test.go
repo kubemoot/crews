@@ -22,6 +22,7 @@ type stubGateway struct {
 	raw    string
 	handle func(w http.ResponseWriter, r *http.Request)
 	path   string
+	calls  int
 	header http.Header
 	body   m
 	srv    *httptest.Server
@@ -39,6 +40,7 @@ func (g *stubGateway) serve(w http.ResponseWriter, r *http.Request) {
 	data, _ := io.ReadAll(r.Body)
 	g.mu.Lock()
 	g.path, g.header = r.URL.Path, r.Header.Clone()
+	g.calls++
 	g.body = nil
 	_ = json.Unmarshal(data, &g.body)
 	status, reply, raw, handle := g.status, g.reply, g.raw, g.handle
