@@ -33,21 +33,12 @@
 {{- if $listsReleases }}{{ $tools = append $tools "helm_list" }}{{ end }}
 {{- if include "homelab-pilot-crew.writeOn" . }}{{ $tools = concat $tools (list "pods_exec" "resources_scale" "helm_install" "helm_uninstall") }}{{ end }}
 {{- $config := printf "toolsets = [\"core\", \"helm\"]\nread_only = %t\nenabled_tools = [%s]\n" (not (include "homelab-pilot-crew.writeOn" .)) (include "homelab-pilot-crew.quotedList" $tools) }}
-apiVersion: v1
-kind: Secret
-metadata:
-  name: {{ .Release.Name }}-kubernetes-mcp-config
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
-type: Opaque
-stringData:
-  {{- /* core: pods, resources, events and API resource lookup. helm: helm_list with Secret read,
-       plus helm_install and helm_uninstall when read_only is false (kubernetesAccess.write.namespaces).
-       read_only registers only the tools that do not change the cluster, and enabled_tools only the
-       ones the agents use. */}}
-  config.toml: |
-    {{- $config | nindent 4 }}
+{{- /* core: pods, resources, events and API resource lookup. helm: helm_list with Secret read,
+     plus helm_install and helm_uninstall when read_only is false (kubernetesAccess.write.namespaces).
+     read_only registers only the tools that do not change the cluster, and enabled_tools only the
+     ones the agents use. */}}
+{{- $configSecret := printf "%s-kubernetes-mcp-config" .Release.Name }}
+{{ include "homelab-pilot-crew.mcpConfigSecret" (dict "root" $ "name" $configSecret "config" $config) }}
 ---
 apiVersion: kubemoot.ai/v1alpha1
 kind: MCPServer
@@ -65,20 +56,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
   replicas: 1
   serviceAccountName: {{ .Release.Name }}-kubernetes-mcp
   securityMode: relaxed
-  # --config replaces the image's default config file, which sets an HTTP port; this
-  # file sets none, so the server speaks stdio.
-  command:
-    - "/app/kubernetes-mcp-server"
-    - "--config"
-    - "/etc/kubernetes-mcp/config.toml"
-  # MCPServer mounts Secrets only, so the config file comes from one.
-  secretVolumes:
-    - name: {{ .Release.Name }}-kubernetes-mcp-config
-      mountPath: /etc/kubernetes-mcp
-  env:
-    # The server reads its config file at start, so a changed config rolls the pod.
-    - name: CONFIG_SHA256
-      value: {{ $config | sha256sum | quote }}
+  {{- include "homelab-pilot-crew.mcpConfigRun" (dict "name" $configSecret "config" $config) | nindent 2 }}
   capabilities:
     - kubernetes
     - pods

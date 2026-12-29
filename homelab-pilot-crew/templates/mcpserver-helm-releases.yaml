@@ -18,17 +18,8 @@
 {{- $access = list (printf "ASSERT this server's account may read release records only in these namespaces: %s; any other namespace, and all_namespaces=true, fails with a forbidden error, which means the cluster did not grant that access, not that there are no releases" (join ", " (uniq $scope.namespaces))) }}
 {{- end }}
 {{- $access = concat $access (list "ASSERT lists releases that are deployed or failed, as helm list does; a release that is pending or being uninstalled is not listed" "ASSERT returns the fields above and no Secret data, values or manifests" "ASSERT every release record in the scope asked is loaded before limit applies; a reply over the server's size limit fails with no releases, and namespace makes it smaller") }}
-apiVersion: v1
-kind: Secret
-metadata:
-  name: {{ .Release.Name }}-helm-releases-mcp-config
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
-type: Opaque
-stringData:
-  config.toml: |
-    {{- $config | nindent 4 }}
+{{- $configSecret := printf "%s-helm-releases-mcp-config" .Release.Name }}
+{{ include "homelab-pilot-crew.mcpConfigSecret" (dict "root" $ "name" $configSecret "config" $config) }}
 ---
 apiVersion: kubemoot.ai/v1alpha1
 kind: MCPServer
@@ -48,17 +39,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
   replicas: 1
   serviceAccountName: {{ .Release.Name }}-helm-releases-mcp
   securityMode: relaxed
-  command:
-    - "/app/kubernetes-mcp-server"
-    - "--config"
-    - "/etc/kubernetes-mcp/config.toml"
-  secretVolumes:
-    - name: {{ .Release.Name }}-helm-releases-mcp-config
-      mountPath: /etc/kubernetes-mcp
-  env:
-    # The server reads its config file at start, so a changed config rolls the pod.
-    - name: CONFIG_SHA256
-      value: {{ $config | sha256sum | quote }}
+  {{- include "homelab-pilot-crew.mcpConfigRun" (dict "name" $configSecret "config" $config) | nindent 2 }}
   capabilities:
     - kubernetes
     - helm
