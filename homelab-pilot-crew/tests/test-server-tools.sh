@@ -117,7 +117,7 @@ check "nvidia-gpu-meta: list_metrics and execute_query" "list_metrics execute_qu
 
 # The fixture itself: a missing server or an empty list would make every check above pass.
 check "fixture: the kubernetes server lists helm_list read-only" 1 "$(grep -cx helm_list <<<"$k8s_read" || true)"
-check "fixture: nine servers, each with tools" 9 "$(yq -N '[.servers[] | select((.tools // []) | length > 0)] | length' "$fixture")"
+check "fixture: every server has tools" 9 "$(yq -N '[.servers[] | select((.tools // []) | length > 0)] | length' "$fixture")"
 # The comparison itself reports what it should: a name no server lists, and a write tool.
 check "self-test: a name no server lists is reported" "no_such_tool" "$(missing "$(printf 'pods_list\nno_such_tool')" "$known")"
 check "self-test: pods_exec is not a read-only Kubernetes tool" "pods_exec" "$(missing pods_exec "$k8s_read")"
