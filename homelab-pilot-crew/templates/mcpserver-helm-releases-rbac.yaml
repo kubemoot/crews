@@ -1,0 +1,45 @@
+{{- if include "homelab-pilot-crew.helmReleasesOn" . }}
+{{/* helm-releases-mcp runs as its own ServiceAccount, <release>-helm-releases-mcp, so the Secret
+read its release list needs reaches no other tool server. Its role is get and list on Secrets:
+cluster-wide with kubernetesAccess.helmReleases.clusterWide, otherwise one Role and RoleBinding
+in each of kubernetesAccess.helmReleases.namespaces. */}}
+{{- $name := printf "%s-helm-releases-mcp" (include "homelab-pilot-crew.rbacName" .) }}
+{{- $scope := .Values.kubernetesAccess.helmReleases }}
+{{- if include "homelab-pilot-crew.rbacTenant" . }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-helm-releases-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+{{- end }}
+{{- if include "homelab-pilot-crew.rbacAdmin" . }}
+{{- if eq (toString $scope.clusterWide) "true" }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
+{{ include "homelab-pilot-crew.helmReleasesRules" . }}
+---
+{{ include "homelab-pilot-crew.binding" (dict "root" . "role" $name "account" $name "cluster" true) }}
+{{- else }}
+{{- range uniq $scope.namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ . }}
+  labels:
+    {{- include "homelab-pilot-crew.labels" $ | nindent 4 }}
+{{ include "homelab-pilot-crew.helmReleasesRules" $ }}
+---
+{{ include "homelab-pilot-crew.binding" (dict "root" $ "role" $name "account" $name "namespace" . "roleKind" "Role") }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

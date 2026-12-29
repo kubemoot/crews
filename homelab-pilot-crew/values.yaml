@@ -279,7 +279,7 @@ askers:
     serviceAccounts: []
 
 # Which part of the chart one release renders, so an admin and a tenant can install the same
-# chart from the same values. RBAC objects (ClusterRoles, ClusterRoleBindings, RoleBindings) need
+# chart from the same values. RBAC objects (ClusterRoles, ClusterRoleBindings, Roles, RoleBindings) need
 # rights a namespaced applier, such as a Flux ServiceAccount that holds only its crew
 # namespace, does not have.
 #   all         everything (the default; install the chart once)
@@ -315,15 +315,27 @@ kubernetesAccess:
   # namespaces for reads. Write access is never cluster-wide; Secret reads are cluster-wide
   # only with secretRead.clusterWide.
   clusterWide: false
+  # The Helm release list, the way `helm list -A` shows it: name, namespace, revision, status,
+  # chart and versions. Helm keeps its releases in Secrets, so this runs a second tool server,
+  # helm-releases-mcp, as its own ServiceAccount <release>-helm-releases-mcp with get and list on
+  # Secrets. That server offers helm_list and nothing else, so no agent can get a Secret's values
+  # through it. Off by default. Enabled, it needs clusterWide or namespaces.
+  helmReleases:
+    enabled: false
+    # true: a ClusterRole and ClusterRoleBinding (ignores namespaces).
+    clusterWide: false
+    # Otherwise a Role and RoleBinding in each of these namespaces.
+    namespaces: []
   # Access is the ServiceAccount's RBAC and nothing else: the servers have no second,
-  # server-side gate on kinds. Secret read is off by default (no Secret RBAC is rendered).
-  # secretRead turns it on: get/list/watch for the Kubernetes servers and get for k8sgpt, in
-  # the listed namespaces, or everywhere with clusterWide. helm_list needs it (Helm stores
-  # release state in Secrets; without it the k8s-helm agent's calls fail as forbidden), and so
-  # does any question that counts Secrets. With namespaces, also list the namespace under
-  # kubernetesAccess.namespaces, or the servers cannot read anything else there. The crew's
-  # invariant stays either way: it never reads out or reports a Secret's values (names, counts,
-  # types and labels are fine).
+  # server-side gate on kinds. Secret read is off by default.
+  # secretRead turns it on: get/list/watch for the Kubernetes server and get for k8sgpt, in
+  # the listed namespaces, or everywhere with clusterWide. WARNING: the Kubernetes server can
+  # then return any Secret in that scope in full to an agent (and so to a model). To list Helm
+  # releases without that, use helmReleases above. Without helmReleases, secretRead also adds
+  # helm_list to the Kubernetes server. A question that counts Secrets needs secretRead. With
+  # namespaces, also list the namespace under kubernetesAccess.namespaces, or the servers cannot
+  # read anything else there. The agents are told never to read out or report a Secret's values
+  # (names, counts, types and labels are fine); the access itself does not enforce that.
   secretRead:
     namespaces: []
     # true binds the Secret read role cluster-wide with one ClusterRoleBinding per role
@@ -346,6 +358,20 @@ nats:
 
 # Direct MCPServer deployment via Helm template
 mcpServers:
+  # helm-releases-mcp, rendered only with kubernetesAccess.helmReleases.enabled. It runs the
+  # image of mcpServers.kubernetes. helm_list loads every release record in the scope asked,
+  # superseded revisions included, before it answers: maxResponseBytes caps that one API reply
+  # (the server's own default, 4 MiB, is too small for a cluster-wide list), and the memory
+  # limit holds it decoded.
+  helmReleases:
+    maxResponseBytes: 67108864
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
   kubernetes:
     enabled: true
     # containers/kubernetes-mcp-server v0.1.3, pinned by digest (the crew's only Kubernetes MCP

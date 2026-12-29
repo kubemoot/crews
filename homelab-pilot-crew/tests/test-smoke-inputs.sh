@@ -9,13 +9,13 @@ fixture="$chart/tests/server-tools.yaml"
 # shellcheck source=SCRIPTDIR/lib.sh
 . "$chart/tests/lib.sh"
 
-out_all="$(render "${all_on[@]}" -n crew-smoke)"
+out_all="$(render "${all_on[@]}" --set kubernetesAccess.helmReleases.enabled=true --set kubernetesAccess.helmReleases.clusterWide=true -n crew-smoke)"
 declared() { yq -N "select(.kind == \"MCPServer\" and .metadata.name == \"$1\") | .spec.smokeInputs // [] | .[].name" <<<"$out_all" | sort -u; }
 listed() { yq -N ".servers.\"$1\".$2 // [] | .[]" "$fixture" | sort -u; }
 outside() { comm -23 <(printf '%s\n' "$1" | sed '/^$/d') <(printf '%s\n' "$2" | sed '/^$/d') | tr '\n' ' ' | sed 's/ $//'; }
 
 # fixture key -> rendered MCPServer name (the kubernetes server is named after the release).
-for pair in kubernetes:t-kubernetes-mcp prometheus:prometheus-mcp proxmox:proxmox-mcp k8sgpt:k8sgpt-mcp; do
+for pair in kubernetes:t-kubernetes-mcp prometheus:prometheus-mcp proxmox:proxmox-mcp k8sgpt:k8sgpt-mcp helm-releases:helm-releases-mcp; do
   key="${pair%%:*}"; name="${pair#*:}"
   mine="$(declared "$name")"
   check "$key: at least one smoke input is declared" yes "$([ -n "$mine" ] && echo yes || echo no)"

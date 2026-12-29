@@ -1,0 +1,7 @@
+# Test call for the Helm release list (tool smoke): one namespace the server's account may read.
+{{- $scope := .Values.kubernetesAccess.helmReleases }}
+smokeInputs:
+  - name: helm_list
+    arguments:
+      namespace: {{ if eq (toString $scope.clusterWide) "true" }}{{ .Release.Namespace | quote }}{{ else }}{{ first $scope.namespaces | quote }}{{ end }}
+    timeout: 20s
