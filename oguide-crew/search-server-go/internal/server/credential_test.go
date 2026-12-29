@@ -271,6 +271,10 @@ func TestTheServerSourceHoldsNoCredentialHandling(t *testing.T) {
 			}
 			isTrue(t, !strings.Contains(file.text, banned), file.name+" mentions "+banned)
 		}
+		if file.name == callerSource {
+			equal(t, 1, strings.Count(file.text, "ReadFile"), "one file read")
+			contains(t, file.text, "os.ReadFile(g.tokenFile)")
+		}
 	}
 }
 
