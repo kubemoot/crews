@@ -322,7 +322,7 @@ owner=helm) and calls no other API that needs a grant. */}}
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
-    verbs: ["get", "list"]
+    verbs: ["list"]
 {{- end }}
 
 {{/* The helm_list tool override, shared by the two servers that can offer the tool. Arguments:
@@ -413,7 +413,7 @@ the chart README, "The Moot for this crew". Until a declared Moot owns
 {{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
 
 {{- if include "homelab-pilot-crew.helmReleasesOn" . }}
-NOTE: kubernetesAccess.helmReleases is on. The {{ include "homelab-pilot-crew.rbacName" . }}-helm-releases-mcp account may get and list Secrets {{ if eq (toString .Values.kubernetesAccess.helmReleases.clusterWide) "true" }}in every namespace{{ else }}in {{ join ", " (uniq .Values.kubernetesAccess.helmReleases.namespaces) }}{{ end }}. Its tool server offers the Helm release list only.
+NOTE: kubernetesAccess.helmReleases is on. The {{ include "homelab-pilot-crew.rbacName" . }}-helm-releases-mcp account may list Secrets {{ if eq (toString .Values.kubernetesAccess.helmReleases.clusterWide) "true" }}in every namespace{{ else }}in {{ join ", " (uniq .Values.kubernetesAccess.helmReleases.namespaces) }}{{ end }}. Its tool server offers the Helm release list only.
 {{- end }}
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}

@@ -150,7 +150,7 @@ kubernetesAccess:
 |---|---|
 | `helm-releases-mcp` | An MCPServer on the same image as the Kubernetes server, with the `helm` toolset, `read_only`, and `helm_list` as its only tool |
 | `<release>-helm-releases-mcp` | Its own ServiceAccount |
-| `<release>-helm-releases-mcp` ClusterRole or Roles | `get` and `list` on `secrets`, nothing else |
+| `<release>-helm-releases-mcp` ClusterRole or Roles | `list` on `secrets`, nothing else |
 
 - **Scope.** `clusterWide: true` renders a ClusterRole and ClusterRoleBinding. Otherwise the chart renders a Role and RoleBinding in each of `namespaces`, and the agent lists one namespace at a time (`all_namespaces=true` fails as forbidden). `enabled: true` with neither fails the render.
 - **What an agent gets.** Only the `k8s-helm` agent has the tool. It returns each release's name, namespace, revision, status, chart, chart and app version and last deploy time, for releases that are deployed or failed. It returns no values, no manifests and no Secret data, and the server has no tool that returns an object. The agent also reads Flux `HelmRelease` objects and says which of the two a statement rests on.

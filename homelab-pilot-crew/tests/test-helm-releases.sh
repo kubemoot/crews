@@ -64,10 +64,10 @@ check "an empty namespace fails" yes "$(has "$(failure "${on[@]}" --set "$scope.
 check "a string of namespaces fails" yes "$(has "$(failure "${on[@]}" --set "$scope.namespaces=apps")" "must be a list of namespaces")"
 
 # Cluster-wide: the server, its account, a ClusterRole with only the stated rules and its binding.
-stated_rules='[{"apiGroups":[""],"resources":["secrets"],"verbs":["get","list"]}]'
+stated_rules='[{"apiGroups":[""],"resources":["secrets"],"verbs":["list"]}]'
 check "clusterWide: the objects" \
   "ClusterRole/$account,ClusterRoleBinding/$account,MCPServer/$server,Secret/$config_secret,ServiceAccount/$account" "$(objects "$wide_out")"
-check "clusterWide: the role holds only get and list on Secrets" "$stated_rules" "$(rules_of "$wide_out" ClusterRole)"
+check "clusterWide: the role holds only list on Secrets" "$stated_rules" "$(rules_of "$wide_out" ClusterRole)"
 check "clusterWide: one ClusterRoleBinding" "ClusterRoleBinding - ClusterRole" "$(bindings "$wide_out")"
 check "clusterWide wins over namespaces" "ClusterRoleBinding - ClusterRole" \
   "$(bindings "$(render "${wide[@]}" --set "$scope.namespaces={apps}")")"
@@ -76,7 +76,7 @@ check "clusterWide wins over namespaces" "ClusterRoleBinding - ClusterRole" \
 check "namespaces: a RoleBinding to a Role in each" "RoleBinding apps Role,RoleBinding kube-system Role" "$(bindings "$listed_out")"
 check "namespaces: a Role in each" "apps,kube-system" \
   "$(yq -N "select(.kind == \"Role\" and .metadata.name == \"$account\") | .metadata.namespace" <<<"$listed_out" | sort | paste -sd, -)"
-check "namespaces: the roles hold only get and list on Secrets" "$stated_rules" "$(rules_of "$listed_out" Role)"
+check "namespaces: the roles hold only list on Secrets" "$stated_rules" "$(rules_of "$listed_out" Role)"
 check "namespaces: no ClusterRole or ClusterRoleBinding" "" \
   "$(objects "$listed_out" | tr ',' '\n' | grep '^ClusterRole' || true)"
 
@@ -136,7 +136,7 @@ check "modules name only the agent's own tools" 0 "$(bash "$chart/../scripts/che
 
 # Install notes, the split release pair, and the shell reader, which shares no account with it.
 check "notes: name the account and its scope" yes \
-  "$(has "$(notes "${listed[@]}")" "$account account may get and list Secrets in apps, kube-system.")"
+  "$(has "$(notes "${listed[@]}")" "$account account may list Secrets in apps, kube-system.")"
 check "notes: off says nothing about it" no "$(has "$(notes)" "helm-releases")"
 content() { yq -N -o json -I0 '.' <<<"$1" | sort; }
 for variant in wide listed; do
