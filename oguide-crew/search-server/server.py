@@ -19,8 +19,12 @@ Configuration comes from the environment:
   OREILLY_ACCESS_NOTE        the sentence appended to every tool description with OREILLY_PER_PERSON
   OREILLY_EXPERT             "true" when the gateway's O'Reilly server is the Expert MCP: this server then also
                              offers ask_experts and get_citation (default: off)
+  KUBEMOOT_GATEWAY_TOKEN_FILE
+                             set by the Kubemoot operator: the file holding this server's caller token for the
+                             gateway, read for every request. Unset (a local run against a gateway that checks
+                             no caller), requests carry no token
 
-The server holds no key. It calls the raw search tool through the gateway's tool endpoint
+The server holds no O'Reilly key. It calls the raw search tool through the gateway's tool endpoint
 (POST <gateway>/tools/search_oreilly_content/call), as agents do.
 
 "Today" is the requester's date, never the model's. A tools/call may carry it in params._meta:
@@ -72,6 +76,21 @@ SIGN_IN_LACKS_TOOL_PATTERN = "sign-in does not include"
 NO_EXPERT_SIGN_IN = ("Your O'Reilly sign-in does not include the Expert tools{where}. "
                      "Nothing was retrieved; say so and do not answer from memory.")
 REJECTION_WHERE_PATTERN = r"\(HTTP \d+ at [^)]*\)"
+TOKEN_FILE_VAR = "KUBEMOOT_GATEWAY_TOKEN_FILE"
+MAX_REFUSAL_BYTES = 65_536
+# Every refusal the gateway itself writes starts with this; a 401 or 403 without it is not the gateway's own.
+REFUSAL_PREFIX = "refused: "
+REFUSAL_ADVICE = (". This is a setting of this installation, not the person's O'Reilly account. Nothing was "
+                  "retrieved; say so, do not answer from memory, and suggest asking whoever runs this assistant "
+                  "to check the search service's access")
+NOT_A_CALLER = "the search service is not allowed to use its tool gateway"
+# The gateway's sentence, turned into one the person asking can act on. The first marker it holds wins.
+GATEWAY_REFUSALS = (
+    ("is not in the tool list of", "the tool gateway does not allow the search service to use this O'Reilly tool"),
+    ("discussion folder", "the tool gateway does not allow the search service to reach this discussion's data"),
+    ("caller of this gateway", NOT_A_CALLER),
+    ("never a caller", NOT_A_CALLER),
+)
 
 TOOLS = [
     {
@@ -360,15 +379,53 @@ def merge_unique(first, second):
     return out
 
 
+def caller_token(path):
+    """The caller token in the file at path. The error never holds the token or the path."""
+    try:
+        with open(path, encoding="ascii") as f:
+            token = f.read().strip()
+    except (OSError, ValueError):
+        token = ""
+    if not token or any(c.isspace() for c in token):
+        raise CatalogError(f"the search service could not read its identity for the tool gateway{REFUSAL_ADVICE}")
+    return token
+
+
+def gateway_said(err):
+    """The gateway's own refusal sentence in an HTTP error reply, or None when it wrote none."""
+    if err.code not in (401, 403):
+        return None
+    try:
+        said = json.loads(err.read(MAX_REFUSAL_BYTES))["error"]
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        return None
+    return said if isinstance(said, str) and said.startswith(REFUSAL_PREFIX) else None
+
+
+def status_error(code, said):
+    """The error for a reply that is not a success: the gateway's own refusal, or the content service's."""
+    if said is None:
+        if code == 403:
+            return EntitlementError(NO_EXPERT_ACCESS)
+        return CatalogError(f"the gateway answered HTTP {code}")
+    if code == 401:
+        reason = "the tool gateway did not accept the search service's identity"
+    else:
+        reason = next((why for marker, why in GATEWAY_REFUSALS if marker in said),
+                      "the tool gateway refused the search service's request")
+    return CatalogError(f"{reason}{REFUSAL_ADVICE}")
+
+
 class GatewayCatalog:
     """The O'Reilly tools, called through the crew's MCP gateway (which holds the key)."""
 
-    def __init__(self, gateway_url, opener=None, relay=False, context=None, server=""):
+    def __init__(self, gateway_url, opener=None, relay=False, context=None, server="", token_file=""):
         self._base = gateway_url.rstrip("/")
         self._open = opener or urllib.request.urlopen
         self._relay = relay
         self._context = context or {}
         self._server = server
+        self._token_file = token_file
 
     def scoped(self, meta):
         """A catalog whose gateway calls carry the asker's conversationId and principalId from meta.
@@ -380,7 +437,7 @@ class GatewayCatalog:
             return self
         context = {k: meta[k] for k in RELAYED_META_KEYS
                    if isinstance(meta.get(k), str) and 0 < len(meta[k]) <= MAX_RELAYED_CHARS}
-        return GatewayCatalog(self._base, self._open, True, context, self._server)
+        return GatewayCatalog(self._base, self._open, True, context, self._server, self._token_file)
 
     def call(self, tool, arguments):
         """Run one upstream tool and return the text of its reply."""
@@ -392,15 +449,16 @@ class GatewayCatalog:
         body = json.dumps(payload).encode()
         request = urllib.request.Request(f"{self._base}/tools/{tool}/call", data=body, method="POST",
                                          headers={"Content-Type": "application/json"})
+        if self._token_file:
+            # Unredirected: the token is for the gateway and never follows a redirect elsewhere.
+            request.add_unredirected_header("Authorization", f"Bearer {caller_token(self._token_file)}")
         try:
             with self._open(request, timeout=TIMEOUT_SECONDS) as response:
                 raw = response.read(MAX_REPLY_BYTES + 1)
         except urllib.error.HTTPError as err:
-            code = err.code
+            code, said = err.code, gateway_said(err)
             err.close()
-            if code == 403:
-                raise EntitlementError(NO_EXPERT_ACCESS) from None
-            raise CatalogError(f"the gateway answered HTTP {code}") from None
+            raise status_error(code, said) from None
         except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError) as err:
             raise CatalogError(f"the gateway is unreachable ({type(err).__name__})") from None
         if len(raw) > MAX_REPLY_BYTES:
@@ -853,7 +911,11 @@ def main():
         sys.stderr.write("OREILLY_GATEWAY_URL must be set\n")
         return 2
     per_person = os.environ.get("OREILLY_PER_PERSON", "").lower() == "true"
-    catalog = GatewayCatalog(gateway, relay=per_person, server=os.environ.get("OREILLY_GATEWAY_SERVER", ""))
+    token_file = os.environ.get(TOKEN_FILE_VAR, "")
+    if not token_file:
+        sys.stderr.write(f"oguide-search: {TOKEN_FILE_VAR} is not set, so gateway requests carry no token\n")
+    catalog = GatewayCatalog(gateway, relay=per_person, server=os.environ.get("OREILLY_GATEWAY_SERVER", ""),
+                             token_file=token_file)
     serve(catalog, default_zone=os.environ.get("OREILLY_DEFAULT_TIMEZONE", "UTC"),
           expert=os.environ.get("OREILLY_EXPERT", "").lower() == "true",
           note=os.environ.get("OREILLY_ACCESS_NOTE", "") if per_person else "")

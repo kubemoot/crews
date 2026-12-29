@@ -9,6 +9,7 @@ import io
 import json
 import os
 import socket
+import tempfile
 import threading
 import unittest
 import unittest.mock
@@ -1278,6 +1279,122 @@ class ServerNamedCatalogTest(unittest.TestCase):
             self.assertEqual("oreilly-mcp", seen["catalog"]._server)
         finally:
             server.serve = original
+
+
+class CallerTokenTest(unittest.TestCase):
+    """The server's caller token for the gateway, and the gateway's refusals."""
+
+    CANARY = "caller-token-canary-py"
+
+    def setUp(self):
+        Gateway.status, Gateway.reply, Gateway.seen = 200, None, {}
+        self.httpd = HTTPServer(("127.0.0.1", 0), Gateway)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.httpd.server_port}"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = os.path.join(folder.name, "token")
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def write(self, content):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+    def catalog(self, path=None, **kwargs):
+        return server.GatewayCatalog(self.url, token_file=self.path if path is None else path, **kwargs)
+
+    def refused(self, catalog):
+        with self.assertRaises(server.CatalogError) as raised:
+            catalog.search({"query": "x"})
+        return raised.exception
+
+    def test_the_token_is_sent_and_read_again_for_each_request(self):
+        catalog = self.catalog(relay=True).scoped({"conversationId": "c"})
+        for token in ("first-token", "renewed-token"):
+            self.write(token + "\n")
+            catalog.search({"query": "x"})
+            self.assertEqual(f"Bearer {token}", Gateway.seen["headers"]["Authorization"])
+
+    def test_the_token_is_never_written_out(self):
+        self.write(self.CANARY)
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "find_title", "arguments": {"title": "x"}}}
+        for status in (200, 403, 500):
+            Gateway.status = status
+            out = io.StringIO()
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                server.serve(self.catalog(), stdin=io.StringIO(json.dumps(call) + "\n"), stdout=out)
+            self.assertEqual(f"Bearer {self.CANARY}", Gateway.seen["headers"]["Authorization"])
+            self.assertNotIn(self.CANARY, out.getvalue() + err.getvalue())
+
+    def test_no_token_file_sends_no_header(self):
+        self.catalog(path="").search({"query": "x"})
+        self.assertNotIn("Authorization", Gateway.seen["headers"])
+
+    def test_the_token_does_not_follow_a_redirect(self):
+        self.write(self.CANARY)
+        opener = RecordingOpener()
+        seen = []
+
+        def recording(request, timeout):
+            seen.append(request)
+            return opener(request, timeout)
+
+        server.GatewayCatalog("http://gw", opener=recording, token_file=self.path).search({"query": "x"})
+        self.assertNotIn("Authorization", seen[0].headers)
+        self.assertEqual(f"Bearer {self.CANARY}", seen[0].unredirected_hdrs["Authorization"])
+
+    def test_an_unusable_token_file_sends_nothing_and_names_neither_token_nor_path(self):
+        for content in (None, "\n", self.CANARY + "\nmore"):
+            if content is not None:
+                self.write(content)
+            said = str(self.refused(self.catalog()))
+            self.assertIn("could not read its identity", said)
+            self.assertNotIn(self.CANARY, said)
+            self.assertNotIn(self.path, said)
+            self.assertEqual({}, Gateway.seen)
+
+    def test_a_gateway_refusal_is_told_apart_from_an_entitlement_refusal(self):
+        who = "system:serviceaccount:n:search-mcp-caller"
+        cases = (
+            (403, f"refused: {who} is not a caller of this gateway; an agent runs as its crew's agent account",
+             "not allowed to use its tool gateway"),
+            (403, f"refused: {who} is the namespace's default account, which is never a caller",
+             "not allowed to use its tool gateway"),
+            (403, f"refused: tool t of server s is not in the tool list of {who}", "to use this O'Reilly tool"),
+            (403, "refused: tool t was called with a discussion folder of another namespace or crew",
+             "reach this discussion's data"),
+            (403, "refused: something new", "refused the search service's request"),
+            (401, "refused: the request carries no ServiceAccount token", "did not accept the search service"),
+        )
+        for status, said, want in cases:
+            Gateway.status, Gateway.reply = status, {"error": said}
+            error = self.refused(self.catalog(path=""))
+            self.assertNotIsInstance(error, server.EntitlementError, said)
+            self.assertIn(want, str(error))
+            for word in ("agent", "Moot", "crew", who):
+                self.assertNotIn(word, str(error))
+
+    def test_a_403_the_gateway_did_not_write_stays_an_entitlement_error(self):
+        for reply in ({"error": "forbidden"}, {"error": 7}, ["no"]):
+            Gateway.status, Gateway.reply = 403, reply
+            self.assertIsInstance(self.refused(self.catalog(path="")), server.EntitlementError)
+
+    def test_main_reads_the_token_path_and_says_once_when_it_is_unset(self):
+        seen = {}
+        original = server.serve
+        server.serve = lambda catalog, **kwargs: seen.update(catalog=catalog)
+        self.addCleanup(setattr, server, "serve", original)
+        env = {"OREILLY_GATEWAY_URL": "http://gw", server.TOKEN_FILE_VAR: self.path}
+        for variables, lines in ((env, 0), ({"OREILLY_GATEWAY_URL": "http://gw"}, 1)):
+            with unittest.mock.patch.dict(os.environ, variables, clear=True), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(0, server.main())
+            self.assertEqual(lines, err.getvalue().count(f"{server.TOKEN_FILE_VAR} is not set"))
+            self.assertEqual(variables.get(server.TOKEN_FILE_VAR, ""), seen["catalog"]._token_file)
 
 
 class DescriptionParityTest(unittest.TestCase):
