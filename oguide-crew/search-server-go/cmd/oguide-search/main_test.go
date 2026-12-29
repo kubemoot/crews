@@ -98,7 +98,7 @@ func TestMainReadsNoCredentialFromTheEnvironment(t *testing.T) {
 	}
 }
 
-func TestMainReadsOnlyTheSixNamedVariables(t *testing.T) {
+func TestMainReadsOnlyTheNamedVariables(t *testing.T) {
 	source, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatal(err)
