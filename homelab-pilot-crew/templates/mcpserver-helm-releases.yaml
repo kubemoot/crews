@@ -5,11 +5,13 @@
      no tool of it can return an object. The image is the Kubernetes server's. helm_list loads
      every release record in the scope asked, superseded revisions included, in one API reply, so
      the server's limit on a reply is set here (its own default is 4 MiB). */}}
+{{- /* A null or partial mcpServers.helmReleases takes these, so the server never runs without
+     limits or with the server's own small reply cap. */}}
 {{- $settings := .Values.mcpServers.helmReleases | default dict }}
+{{- $maxBytes := $settings.maxResponseBytes | default 67108864 }}
+{{- $resources := $settings.resources | default (dict "requests" (dict "cpu" "100m" "memory" "128Mi") "limits" (dict "cpu" "500m" "memory" "1Gi")) }}
 {{- $config := printf "toolsets = [\"helm\"]\nread_only = true\nenabled_tools = [\"helm_list\"]\n" }}
-{{- with $settings.maxResponseBytes }}
-{{- $config = printf "%smax_backend_response_bytes = %d\n" $config (int64 .) }}
-{{- end }}
+{{- $config = printf "%smax_backend_response_bytes = %d\n" $config (int64 $maxBytes) }}
 {{- $scope := .Values.kubernetesAccess.helmReleases }}
 {{- $access := list }}
 {{- if eq (toString $scope.clusterWide) "true" }}
@@ -45,9 +47,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
     - helm
   toolOverrides:
     {{- include "homelab-pilot-crew.helmListOverride" (dict "access" $access) | nindent 4 }}
-  {{- with $settings.resources }}
   resources:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- toYaml $resources | nindent 4 }}
 {{- end }}
 {{- end }}
