@@ -39,7 +39,8 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   {{- if eq $transport "http" }}
   # The program an agent writes runs in a second container of the pod that mounts none of the
   # server's volumes. A pod runs one program at a time; more replicas run more. Needs transport
-  # http: with stdio the sandbox hides the workspace with user namespaces instead.
+  # http: a stdio render has no runner container and the chart does not set
+  # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
   isolatedExecution: {}
   {{- end }}
   # The pod runs the sandbox as 1000:1000 in the default (relaxed) security mode, whatever

@@ -82,7 +82,9 @@ mcpServers:
     # How the gateway reaches the code sandbox: http (the sandbox serves MCP over Streamable
     # HTTP itself, with no bridge; required under a sandboxed runtime such as gvisor, where the
     # bridge's FIFOs are not shared between containers) or stdio (through the operator's bridge
-    # sidecar). Needs a code-sandbox image that supports http.
+    # sidecar). Keep http: a stdio render has no runner container for programs and the chart does not set
+    # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
+    # Needs a code-sandbox image that supports http.
     transport: http
   workspace:
     # The workspace-access MCP server, which reads slices of the discussion's stored results.
