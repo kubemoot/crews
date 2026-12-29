@@ -291,6 +291,63 @@ off, so values written for the old shape still render. A tier set to null is off
 {{- include "homelab-pilot-crew.accessTier" (dict "root" . "name" "secretRead") -}}
 {{- end }}
 
+{{/* "true" when kubernetesAccess.helmReleases is enabled: the crew then runs helm-releases-mcp,
+the one owner of helm_list, under its own ServiceAccount. Fails the render when it is enabled
+with no scope, so an enabled server never starts without the access it needs. A block that is
+absent or null is off, and so is a boolean false. */}}
+{{- define "homelab-pilot-crew.helmReleasesOn" -}}
+{{- $tier := .Values.kubernetesAccess.helmReleases | default dict -}}
+{{- if and (kindIs "bool" $tier) $tier -}}
+{{- fail "kubernetesAccess.helmReleases is a block: set kubernetesAccess.helmReleases.enabled with .clusterWide or .namespaces" -}}
+{{- end -}}
+{{- if kindIs "bool" $tier }}{{ $tier = dict }}{{ end -}}
+{{- if eq (toString $tier.enabled) "true" -}}
+{{- include "homelab-pilot-crew.namespaceList" (dict "path" "kubernetesAccess.helmReleases.namespaces" "value" ($tier.namespaces | default list)) -}}
+{{- if not (or (eq (toString $tier.clusterWide) "true") $tier.namespaces) -}}
+{{- fail "kubernetesAccess.helmReleases.enabled needs kubernetesAccess.helmReleases.clusterWide=true or kubernetesAccess.helmReleases.namespaces" -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/* "true" when the crew has helm_list, from helm-releases-mcp or, with secretRead alone, from
+the Kubernetes server. */}}
+{{- define "homelab-pilot-crew.helmRecordsOn" -}}
+{{- if or (include "homelab-pilot-crew.helmReleasesOn" .) (include "homelab-pilot-crew.secretReadOn" .) -}}true{{- end -}}
+{{- end }}
+
+{{/* The one rule of the release list's role. helm_list lists Secrets (the ones labelled
+owner=helm) and calls no other API that needs a grant. */}}
+{{- define "homelab-pilot-crew.helmReleasesRules" -}}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+{{- end }}
+
+{{/* The helm_list tool override, shared by the two servers that can offer the tool. Arguments:
+access (the ASSERT lines saying what the server's account may read). The server's own text says
+it lists all namespaces by default; it lists only its own namespace unless all_namespaces is true.
+A Flux HelmRelease names its chart in spec.chart.spec, or points at a source through
+spec.chartRef and then carries the chart only in status.history, so the text names both. */}}
+{{- define "homelab-pilot-crew.helmListOverride" -}}
+- name: helm_list
+  description: |-
+    DESCRIPTION Lists Helm releases as YAML: name, namespace, revision, status, chart, chart and app version, last deployed
+    ASSERT all_namespaces=true lists every namespace, namespace lists one, and with neither set it lists only the server's own namespace
+    {{- range .access }}
+    {{ . }}
+    {{- end }}
+    ASSERT on a cluster that runs Flux, the HelmRelease objects (resources_list, apiVersion helm.toolkit.fluxcd.io/v2, kind HelmRelease, no namespace for every namespace) list the releases Flux manages, without Secret read; their chart name and version are in status.history[0] (chartName, chartVersion, status) or spec.chart.spec (chart, version), and status.lastAttemptedRevision is the version Flux last tried
+    ASSERT a HelmRelease list holds only the releases Flux manages, not every release in the cluster, and an error that the HelmRelease kind is not served means the cluster has no Flux
+    ASSERT the API serves no kind Release and no apiVersion helm.sh/v3: Helm stores releases in Secrets
+  parameters:
+    namespace:
+      description: "ASSERT lists only this namespace."
+    all_namespaces:
+      description: "ASSERT boolean true lists releases in every namespace."
+{{- end }}
+
 {{/* "true" when the write tier names at least one namespace. It registers the write tools
 and takes the Kubernetes MCP servers out of read-only mode. */}}
 {{- define "homelab-pilot-crew.writeOn" -}}
@@ -302,7 +359,7 @@ role in its namespace only; a ClusterRoleBinding, asked for only with cluster se
 grants it everywhere. A missing namespace never turns into a ClusterRoleBinding: it fails the
 render. Creating the binding is the consent: whoever installs the chart needs the right to
 create it in that namespace. Arguments: root, role, account (the ServiceAccount name), and
-either namespace or cluster. */}}
+either namespace or cluster. roleKind is Role for a namespaced role; absent, ClusterRole. */}}
 {{- define "homelab-pilot-crew.binding" -}}
 {{- if and (not .cluster) (not .namespace) -}}
 {{- fail (printf "the binding of %s needs a namespace" .role) -}}
@@ -321,7 +378,7 @@ subjects:
     name: {{ .account }}
     namespace: {{ .root.Release.Namespace }}
 roleRef:
-  kind: ClusterRole
+  kind: {{ .roleKind | default "ClusterRole" }}
   name: {{ .role }}
   apiGroup: rbac.authorization.k8s.io
 {{- end }}
@@ -355,6 +412,9 @@ administrators and, if a web server fronts the crew, spec.door.network.allowedIn
 the chart README, "The Moot for this crew". Until a declared Moot owns
 {{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
 
+{{- if include "homelab-pilot-crew.helmReleasesOn" . }}
+NOTE: kubernetesAccess.helmReleases is on. The {{ include "homelab-pilot-crew.rbacName" . }}-helm-releases-mcp account may get and list Secrets {{ if eq (toString .Values.kubernetesAccess.helmReleases.clusterWide) "true" }}in every namespace{{ else }}in {{ join ", " (uniq .Values.kubernetesAccess.helmReleases.namespaces) }}{{ end }}. Its tool server offers the Helm release list only.
+{{- end }}
 {{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}
 WARNING: kubernetesAccess lists no namespaces and clusterWide is false, so this release binds no
@@ -382,8 +442,8 @@ This release (rbac.render: namespaced) renders no RBAC objects. The Kubernetes t
 {{ include "homelab-pilot-crew.workspaceDeprecations" . }}{{- end }}
 
 {{/* Which part of the chart this release renders (values.yaml, rbac.render): "all" (also when the key is
-absent), "cluster" (only the objects a namespaced applier cannot create: ClusterRoles, ClusterRoleBindings and
-RoleBindings) or "namespaced" (everything else). Any other value fails the render. */}}
+absent), "cluster" (only the objects a namespaced applier cannot create: ClusterRoles, ClusterRoleBindings,
+Roles and RoleBindings) or "namespaced" (everything else). Any other value fails the render. */}}
 {{- define "homelab-pilot-crew.rbacRender" -}}
 {{- $rbac := .Values.rbac | default dict -}}
 {{- $mode := "all" -}}
@@ -395,7 +455,7 @@ RoleBindings) or "namespaced" (everything else). Any other value fails the rende
 {{- end }}
 
 {{/* "true" when this release renders the RBAC objects (ClusterRoles, ClusterRoleBindings,
-RoleBindings), and nothing otherwise, so it works as a condition. */}}
+Roles, RoleBindings), and nothing otherwise, so it works as a condition. */}}
 {{- define "homelab-pilot-crew.rbacAdmin" -}}
 {{- if ne (include "homelab-pilot-crew.rbacRender" .) "namespaced" -}}true{{- end -}}
 {{- end }}

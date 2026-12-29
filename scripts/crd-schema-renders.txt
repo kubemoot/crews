@@ -14,6 +14,7 @@ homelab-pilot-crew --set skills.promqlResourceUsage.enabled=true
 homelab-pilot-crew --set skills.dcgmGpuMetrics.enabled=true
 homelab-pilot-crew --set mcpGateway.metaTools.discovery.enabled=true --set mcpGateway.metaTools.discovery.crewRef.name=scout
 homelab-pilot-crew --set mcpCatalog.enabled=true
+homelab-pilot-crew --set kubernetesAccess.helmReleases.enabled=true --set kubernetesAccess.helmReleases.clusterWide=true
 oguide-crew --set oreilly.expert.enabled=true
 oguide-crew --set perPerson.enabled=true
 oguide-crew --set perPerson.enabled=true --set perPerson.connectedAccount.enabled=true

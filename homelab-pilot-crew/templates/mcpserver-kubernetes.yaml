@@ -26,9 +26,11 @@
      write tools register only with kubernetesAccess.write.namespaces. The server has no
      second gate on kinds: what it can read is what its ServiceAccount's RBAC grants, and Secret
      read is granted only by kubernetesAccess.secretRead (helm_list reads releases from
-     Secrets, and a count of Secrets lists them). */}}
+     Secrets, and a count of Secrets lists them). With kubernetesAccess.helmReleases on,
+     helm_list belongs to helm-releases-mcp and this server does not register it. */}}
+{{- $listsReleases := and (include "homelab-pilot-crew.secretReadOn" .) (not (include "homelab-pilot-crew.helmReleasesOn" .)) }}
 {{- $tools := list "resources_list" "resources_get" "pods_list" "pods_list_in_namespace" "pods_get" "pods_log" "pods_top" "events_list" "api_resources_list" }}
-{{- if include "homelab-pilot-crew.secretReadOn" . }}{{ $tools = append $tools "helm_list" }}{{ end }}
+{{- if $listsReleases }}{{ $tools = append $tools "helm_list" }}{{ end }}
 {{- if include "homelab-pilot-crew.writeOn" . }}{{ $tools = concat $tools (list "pods_exec" "resources_scale" "helm_install" "helm_uninstall") }}{{ end }}
 {{- $config := printf "toolsets = [\"core\", \"helm\"]\nread_only = %t\nenabled_tools = [%s]\n" (not (include "homelab-pilot-crew.writeOn" .)) (include "homelab-pilot-crew.quotedList" $tools) }}
 apiVersion: v1
@@ -55,7 +57,7 @@ metadata:
   labels:
     {{- include "homelab-pilot-crew.labels" . | nindent 4 }}
 spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" (printf "%s-kubernetes-mcp" .Release.Name)) }}
-  description: "Reads the cluster through the Kubernetes API: pods, resources, events, nodes, namespaces{{ if include "homelab-pilot-crew.secretReadOn" . }}, and Helm releases{{ end }}. Changes the cluster only when write access is enabled."
+  description: "Reads the cluster through the Kubernetes API: pods, resources, events, nodes, namespaces{{ if $listsReleases }}, and Helm releases{{ end }}. Changes the cluster only when write access is enabled."
   {{- include "homelab-pilot-crew.smokeInputs" (dict "root" $ "name" "kubernetes") }}
   image: {{ .Values.mcpServers.kubernetes.image }}
   transport: stdio
@@ -190,26 +192,11 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
           description: "ASSERT the exact namespace name; omitted lists every namespace.\n{{ $noWildcard }}"
         fieldSelector:
           description: "ASSERT a server-side filter on event fields. Accepted fields: type (Normal or Warning), reason, involvedObject.kind, involvedObject.name, involvedObject.namespace, involvedObject.uid, involvedObject.apiVersion, involvedObject.resourceVersion, involvedObject.fieldPath, reportingComponent, source. For example type=Warning,involvedObject.kind=Pod."
-    {{- if include "homelab-pilot-crew.secretReadOn" . }}
-    # The server's own helm_list text says it lists all namespaces by default; it lists
-    # only its own namespace unless all_namespaces is true. Only the k8s-helm agent has
-    # helm_list, so the route for a cluster without Secret read lives here, not in the
-    # resources_list text every Kubernetes agent sees. A Flux HelmRelease names its chart
-    # in spec.chart.spec, or points at a source through spec.chartRef and then carries the
-    # chart only in status.history, so the text names both.
-    - name: helm_list
-      description: |-
-        DESCRIPTION Lists Helm releases as YAML: name, namespace, revision, status, chart, chart and app version, last deployed
-        ASSERT all_namespaces=true lists every namespace, namespace lists one, and with neither set it lists only the server's own namespace
-        ASSERT Helm keeps each release in a Secret, so this tool needs Secret read on the server's account; without it every call fails with a forbidden error, which means the cluster did not grant that access, not that there are no releases
-        ASSERT on a cluster that runs Flux, the HelmRelease objects (resources_list, apiVersion helm.toolkit.fluxcd.io/v2, kind HelmRelease, no namespace for every namespace) list the releases Flux manages, without Secret read; their chart name and version are in status.history[0] (chartName, chartVersion, status) or spec.chart.spec (chart, version), and status.lastAttemptedRevision is the version Flux last tried
-        ASSERT a HelmRelease list holds only the releases Flux manages, not every release in the cluster, and an error that the HelmRelease kind is not served means the cluster has no Flux
-        ASSERT the API serves no kind Release and no apiVersion helm.sh/v3: Helm stores releases in Secrets
-      parameters:
-        namespace:
-          description: "ASSERT lists only this namespace."
-        all_namespaces:
-          description: "ASSERT boolean true lists releases in every namespace."
+    {{- if $listsReleases }}
+    # Only the k8s-helm agent has helm_list, so the route for a cluster without Secret read lives
+    # here, not in the resources_list text every Kubernetes agent sees.
+    {{- $access := list "ASSERT Helm keeps each release in a Secret, so this tool needs Secret read on the server's account; without it every call fails with a forbidden error, which means the cluster did not grant that access, not that there are no releases" }}
+    {{- include "homelab-pilot-crew.helmListOverride" (dict "access" $access) | nindent 4 }}
     {{- end }}
   resources:
     {{- toYaml .Values.mcpServers.kubernetes.resources | nindent 4 }}

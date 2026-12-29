@@ -129,6 +129,10 @@ chart-value	homelab-pilot-crew	global
 chart-value	homelab-pilot-crew	global.imageRegistry
 chart-value	homelab-pilot-crew	kubernetesAccess
 chart-value	homelab-pilot-crew	kubernetesAccess.clusterWide
+chart-value	homelab-pilot-crew	kubernetesAccess.helmReleases
+chart-value	homelab-pilot-crew	kubernetesAccess.helmReleases.clusterWide
+chart-value	homelab-pilot-crew	kubernetesAccess.helmReleases.enabled
+chart-value	homelab-pilot-crew	kubernetesAccess.helmReleases.namespaces
 chart-value	homelab-pilot-crew	kubernetesAccess.namespaces
 chart-value	homelab-pilot-crew	kubernetesAccess.secretRead
 chart-value	homelab-pilot-crew	kubernetesAccess.secretRead.clusterWide
@@ -195,6 +199,15 @@ chart-value	homelab-pilot-crew	mcpServers.codeSandbox.enabled
 chart-value	homelab-pilot-crew	mcpServers.codeSandbox.image
 chart-value	homelab-pilot-crew	mcpServers.codeSandbox.runtimeClassName
 chart-value	homelab-pilot-crew	mcpServers.codeSandbox.transport
+chart-value	homelab-pilot-crew	mcpServers.helmReleases
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.maxResponseBytes
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.limits
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.limits.cpu
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.limits.memory
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.requests
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.requests.cpu
+chart-value	homelab-pilot-crew	mcpServers.helmReleases.resources.requests.memory
 chart-value	homelab-pilot-crew	mcpServers.k8sgpt
 chart-value	homelab-pilot-crew	mcpServers.k8sgpt.enabled
 chart-value	homelab-pilot-crew	mcpServers.k8sgpt.image
