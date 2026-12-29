@@ -19,7 +19,7 @@
 {{- else }}
 {{- $access = list (printf "ASSERT this server's account may read release records only in these namespaces: %s; any other namespace, and all_namespaces=true, fails with a forbidden error, which means the cluster did not grant that access, not that there are no releases" (join ", " (uniq $scope.namespaces))) }}
 {{- end }}
-{{- $access = concat $access (list "ASSERT lists releases that are deployed or failed, as helm list does; a release that is pending or being uninstalled is not listed" "ASSERT returns the fields above and no Secret data, values or manifests" "ASSERT every release record in the scope asked is loaded before limit applies; a reply over the server's size limit fails with no releases, and namespace makes it smaller") }}
+{{- $access = concat $access (list "ASSERT lists releases that are deployed or failed, as helm list does; a release that is pending or being uninstalled is not listed" "ASSERT returns the fields above and no Secret data, values or manifests" "ASSERT every release record in the scope asked is loaded before limit applies; a reply over the server's size limit fails with no releases, and namespace makes it smaller" "ASSERT a reply over 1 MiB fails on its way to the agent; limit and offset return the releases in pages that fit") }}
 {{- $configSecret := printf "%s-helm-releases-mcp-config" .Release.Name }}
 {{ include "homelab-pilot-crew.mcpConfigSecret" (dict "root" $ "name" $configSecret "config" $config) }}
 ---
@@ -46,7 +46,7 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
     - kubernetes
     - helm
   toolOverrides:
-    {{- include "homelab-pilot-crew.helmListOverride" (dict "access" $access) | nindent 4 }}
+    {{- include "homelab-pilot-crew.helmListOverride" (dict "access" $access "paging" true) | nindent 4 }}
   resources:
     {{- toYaml $resources | nindent 4 }}
 {{- end }}

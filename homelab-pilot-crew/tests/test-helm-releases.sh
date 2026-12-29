@@ -115,6 +115,9 @@ text="$(override "$wide_out")"
 check "description: only DESCRIPTION and ASSERT lines" "" "$(grep -vE '^(DESCRIPTION|ASSERT) ' <<<"$text" || true)"
 check "description: lists the server's own namespace unless all_namespaces" yes "$(has "$text" "only the server's own namespace")"
 check "description: clusterWide reads every namespace" yes "$(has "$text" "of every namespace")"
+check "description: says a large list is paged" yes "$(has "$text" "limit and offset return the releases in pages")"
+check "description: limit and offset are described" limit,offset \
+  "$(mcp "$wide_out" "$server" '.spec.toolOverrides[].parameters | keys | .[] | select(. == "limit" or . == "offset")' | paste -sd, -)"
 check "description: names the granted namespaces" yes "$(has "$(override "$listed_out")" "only in these namespaces: apps, kube-system;")"
 
 # One owner of the tool: the general server has no helm_list, no override and no Secret grant.
