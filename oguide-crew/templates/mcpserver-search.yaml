@@ -29,7 +29,8 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   {{- if eq $engine "go" }}
   # engine go: the static Go binary of search-server-go in its own image, pinned by digest (see
   # values.yaml). The bridge runs it in exec mode, so the start command is explicit. No code
-  # Secret, no secret volume, and no credential of any kind: it reads six plain variables.
+  # Secret, no secret volume, and no O'Reilly credential: it reads six plain variables, and the
+  # path of its gateway caller token, which the operator sets (callsTools below).
   image: {{ $goImage | quote }}
   transport: stdio
   command:
@@ -51,6 +52,16 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
       mountPath: /app/server.py
       subPath: server.py
   {{- end }}
+  # The gateway tools this server may call: the raw O'Reilly tools of the one server it names
+  # (OREILLY_GATEWAY_SERVER), and nothing else. The operator gives the pod its own account
+  # (search-mcp-caller) and a token for the gateway, whose file KUBEMOOT_GATEWAY_TOKEN_FILE names.
+  {{- $upstream := ternary "oreilly-person-mcp" "oreilly-mcp" .Values.perPerson.enabled }}
+  callsTools:
+    - {{ $upstream }}/search_oreilly_content
+    {{- if include "oguide-crew.expertOn" $ }}
+    - {{ $upstream }}/ask_oreilly_experts
+    - {{ $upstream }}/get_oreilly_citation
+    {{- end }}
   # The server holds no key. It calls the raw O'Reilly search through this crew's gateway
   # (the gateway's tool endpoint, as agents do), where the key, the argument coercion and the
   # call log live. Rotating the key needs no restart here.

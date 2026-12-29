@@ -83,6 +83,24 @@ check "the search server calls this crew's gateway" '"http://oguide-gateway.crew
   "$(search '.spec.env[] | select(.name == "OREILLY_GATEWAY_URL") | .value' <<<"$out")"
 check "the gateway address follows the gateway values" '"http://gw.other.svc:9090"' \
   "$(render -n other --set mcpGateway.name=gw --set mcpGateway.port=9090 | search '.spec.env[] | select(.name == "OREILLY_GATEWAY_URL") | .value')"
+# The search server is the crew's one caller of the gateway: it declares exactly the raw tools it calls,
+# on the one server it names.
+calls() { search '.spec.callsTools' | tr -d '"'; }
+check "the search server declares the search tool it calls" '[oreilly-mcp/search_oreilly_content]' "$(calls <<<"$out")"
+check "the Python engine declares the same tool" '[oreilly-mcp/search_oreilly_content]' "$(calls <<<"$pyout")"
+check "Expert on: the search server declares the two Expert tools too" \
+  '[oreilly-mcp/search_oreilly_content,oreilly-mcp/ask_oreilly_experts,oreilly-mcp/get_oreilly_citation]' \
+  "$(render --set oreilly.expert.enabled=true | calls)"
+person_calls='[oreilly-person-mcp/search_oreilly_content,oreilly-person-mcp/ask_oreilly_experts,oreilly-person-mcp/get_oreilly_citation]'
+check "perPerson on: the declared tools are the per-person server's" "$person_calls" "$(render --set perPerson.enabled=true | calls)"
+check "perPerson on with the shared server kept: still only the per-person server's" "$person_calls" \
+  "$(render --set perPerson.enabled=true --set perPerson.keepShared=true | calls)"
+check "a calling server has no isolatedExecution, external endpoint or account of another" "" \
+  "$(search '.spec | keys | .[] | select(. == "isolatedExecution" or . == "externalEndpoint" or . == "serviceAccountName")' <<<"$out")"
+check "only the search server calls the gateway" "search-mcp" \
+  "$(yq -N 'select(.kind == "MCPServer" and .spec.callsTools != null) | .metadata.name' <<<"$out" | paste -sd,)"
+check "no agent overrides the crew's agent account" 0 \
+  "$(yq -N 'select(.kind == "Agent") | .spec.deployment.serviceAccountName // ""' <<<"$out" | grep -c . || true)"
 check "the default time zone is UTC" '"UTC"' "$(search '.spec.env[] | select(.name == "OREILLY_DEFAULT_TIMEZONE") | .value' <<<"$out")"
 check "the default time zone is a value" '"Europe/London"' \
   "$(render --set oreilly.defaultTimeZone=Europe/London | search '.spec.env[] | select(.name == "OREILLY_DEFAULT_TIMEZONE") | .value')"
