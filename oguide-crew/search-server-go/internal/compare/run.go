@@ -14,7 +14,12 @@ type Options struct {
 	Gateway string   // the gateway both servers call
 	Zone    string   // OREILLY_DEFAULT_TIMEZONE
 	Expert  bool     // OREILLY_EXPERT, with the Expert queries
+	// TokenFile is KUBEMOOT_GATEWAY_TOKEN_FILE, for a gateway that checks its callers; empty sends none.
+	TokenFile string
 }
+
+// TokenFileVar names the file of a gateway caller token, in the variable the Kubemoot operator sets.
+const TokenFileVar = "KUBEMOOT_GATEWAY_TOKEN_FILE"
 
 // Run holds everything one server answered: its tool listing and an answer per query.
 type Run struct {
@@ -22,10 +27,14 @@ type Run struct {
 	Answers []Answer
 }
 
-// environment is all a server is given: where the gateway is, the default time zone, and PATH. It
-// holds no key or token, and neither server may need one.
+// environment is all a server is given: where the gateway is, the default time zone, PATH, and the
+// path of a gateway caller token when one is set. It holds no O'Reilly key or token, and neither
+// server may need one.
 func environment(options Options, path string) []string {
 	env := []string{"PATH=" + path, "OREILLY_GATEWAY_URL=" + options.Gateway, "OREILLY_DEFAULT_TIMEZONE=" + options.Zone}
+	if options.TokenFile != "" {
+		env = append(env, TokenFileVar+"="+options.TokenFile)
+	}
 	if options.Expert {
 		env = append(env, "OREILLY_EXPERT=true")
 	}
