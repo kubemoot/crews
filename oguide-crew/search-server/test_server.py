@@ -8,12 +8,14 @@ import http.client
 import io
 import json
 import os
+import re
 import socket
 import tempfile
 import threading
 import unittest
 import unittest.mock
 import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import ClassVar
 
@@ -1378,6 +1380,24 @@ class CallerTokenTest(unittest.TestCase):
             for word in ("agent", "Moot", "crew", who):
                 self.assertNotIn(word, str(error))
 
+    def test_a_refused_call_is_made_once(self):
+        calls = []
+
+        def counting(request, timeout):
+            calls.append(request.full_url)
+            return urllib.request.urlopen(request, timeout=timeout)
+
+        Gateway.status, Gateway.reply = 403, {"error": "refused: something new"}
+        self.refused(self.catalog(path="", opener=counting))
+        self.assertEqual(1, len(calls))
+
+    def test_a_refused_expert_call_says_it_is_the_gateway(self):
+        Gateway.status = 403
+        Gateway.reply = {"error": "refused: tool t of server s is not in the tool list of x"}
+        result = ask(self.catalog(path=""), "get_citation", {"product_id": "1", "offset": 0})["result"]
+        self.assertTrue(result["isError"])
+        self.assertIn("Expert tools could not answer: the tool gateway does not allow", result["content"][0]["text"])
+
     def test_a_403_the_gateway_did_not_write_stays_an_entitlement_error(self):
         for reply in ({"error": "forbidden"}, {"error": 7}, ["no"]):
             Gateway.status, Gateway.reply = 403, reply
@@ -1395,6 +1415,37 @@ class CallerTokenTest(unittest.TestCase):
                 self.assertEqual(0, server.main())
             self.assertEqual(lines, err.getvalue().count(f"{server.TOKEN_FILE_VAR} is not set"))
             self.assertEqual(variables.get(server.TOKEN_FILE_VAR, ""), seen["catalog"]._token_file)
+
+
+class RefusalParityTest(unittest.TestCase):
+    """The Python and Go servers tell the person the same thing when the gateway refuses them."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(os.path.dirname(__file__), "..", "search-server-go", "internal", "server",
+                            "gatewaycaller.go")
+        with open(path, encoding="utf-8") as f:
+            # Join the string literals Go concatenates over several lines.
+            cls.go = re.sub(r'"\s*\+\s*"', "", f.read())
+
+    def reason(self, status, said):
+        return str(server.status_error(status, said)).removesuffix(server.REFUSAL_ADVICE)
+
+    def test_the_markers_and_their_reasons_match_in_order(self):
+        go = re.findall(r'\{"([^"]*)", "([^"]*)"\}', self.go)
+        self.assertEqual(list(server.GATEWAY_REFUSALS), go)
+
+    def test_the_prefix_and_the_advice_match(self):
+        self.assertIn(f'refusalPrefix = "{server.REFUSAL_PREFIX}"', self.go)
+        self.assertIn(f'refusalAdvice = "{server.REFUSAL_ADVICE}"', self.go)
+
+    def test_the_reasons_outside_the_table_match(self):
+        for status in (401, 403):
+            self.assertIn(f'return "{self.reason(status, "refused: other")}"', self.go)
+        with self.assertRaises(server.CatalogError) as raised:
+            server.caller_token(os.devnull)
+        unreadable = str(raised.exception).removesuffix(server.REFUSAL_ADVICE)
+        self.assertIn(f'"{unreadable}%s"', self.go)
 
 
 class DescriptionParityTest(unittest.TestCase):

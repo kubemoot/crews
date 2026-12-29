@@ -71,7 +71,7 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
     # Every call names the O'Reilly MCPServer it is for, so the gateway sends it to that server only,
     # even when the shared-key server is registered beside the per-person one.
     - name: OREILLY_GATEWAY_SERVER
-      value: {{ if .Values.perPerson.enabled }}"oreilly-person-mcp"{{ else }}"oreilly-mcp"{{ end }}
+      value: {{ $upstream | quote }}
     - name: OREILLY_DEFAULT_TIMEZONE
       value: {{ .Values.oreilly.defaultTimeZone | quote }}
     {{- if include "oguide-crew.expertOn" $ }}
