@@ -137,6 +137,8 @@ check "modules name only the agent's own tools" 0 "$(bash "$chart/../scripts/che
 # Install notes, the split release pair, and the shell reader, which shares no account with it.
 check "notes: name the account and its scope" yes \
   "$(has "$(notes "${listed[@]}")" "$account account may list Secrets in apps, kube-system.")"
+check "notes: the release that binds says it" yes "$(has "$(notes "${wide[@]}" --set rbac.render=cluster)" "$account account may list Secrets")"
+check "notes: a release that binds nothing does not say it" no "$(has "$(notes "${wide[@]}" --set rbac.render=namespaced)" "may list Secrets")"
 check "notes: off says nothing about it" no "$(has "$(notes)" "helm-releases")"
 content() { yq -N -o json -I0 '.' <<<"$1" | sort; }
 for variant in wide listed; do
