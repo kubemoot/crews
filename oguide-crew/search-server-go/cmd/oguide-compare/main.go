@@ -2,12 +2,15 @@
 // queries and reports how their answers differ.
 //
 // Both servers are started as child processes with an environment that holds only PATH, the
-// gateway address, and the default time zone (no key, no token), so neither can rely on a credential
-// in its own process. By default both call a built-in fixture gateway whose answers are a fixed
-// function of the search arguments: every difference is then the servers' own and the result must
-// be identical. With --gateway they call a real crew gateway (a port-forward to it); the catalog
-// then answers from O'Reilly, so the Python server runs twice to show what the catalog changes by
-// itself, and those queries are compared on their shape and stable fields only.
+// gateway address, and the default time zone (no O'Reilly key or token), so neither can rely on a
+// credential in its own process. With --gateway, KUBEMOOT_GATEWAY_TOKEN_FILE is passed on when set,
+// because a crew gateway admits only a verified caller.
+//
+// By default both call a built-in fixture gateway whose answers are a fixed function of the search
+// arguments: every difference is then the servers' own and the result must be identical. With
+// --gateway they call a real crew gateway (a port-forward to it); the catalog then answers from
+// O'Reilly, so the Python server runs twice to show what the catalog changes by itself, and those
+// queries are compared on their shape and stable fields only.
 //
 // Exit status: 0 when every answer matches, 1 when any differs, 2 when the comparison could not run.
 package main
@@ -97,14 +100,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "queries:", err)
 		return 2
 	}
-	gateway := s.gateway
+	gateway, tokenFile := s.gateway, os.Getenv(compare.TokenFileVar)
 	if gateway == "" {
+		tokenFile = "" // the built-in fixture checks no caller
 		fixture := httptest.NewServer(compare.Fixture{})
 		defer fixture.Close()
 		gateway = fixture.URL
 	}
 	options := compare.Options{Python: strings.Fields(s.pythonCmd), Go: strings.Fields(s.goCmd), Gateway: gateway,
-		Zone: s.zone, Expert: s.expert}
+		Zone: s.zone, Expert: s.expert, TokenFile: tokenFile}
 	report, err := compare.Compare(options, os.Getenv("PATH"), queries)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "comparison:", err)

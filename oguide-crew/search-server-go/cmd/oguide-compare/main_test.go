@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kubemoot/crews/oguide-search/internal/compare"
 )
 
 // buildServer builds the Go search server once and returns the binary.
@@ -141,5 +144,31 @@ func TestChildrenAreStartedWithNoCredentialInTheirEnvironment(t *testing.T) {
 	}
 	if !strings.Contains(string(seen), "OREILLY_GATEWAY_URL=") {
 		t.Errorf("the child was not told the gateway:\n%s", seen)
+	}
+}
+
+func TestTheCallerTokenFileIsPassedOnOnlyWithARealGateway(t *testing.T) {
+	t.Setenv(compare.TokenFileVar, "/t/caller-token")
+	binary := buildServer(t)
+	dir := t.TempDir()
+	script := filepath.Join(dir, "printenv.sh")
+	body := "#!/bin/sh\nenv > " + filepath.Join(dir, "env.txt") + "\nexec " + binary + "\n"
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil { // #nosec G306 -- a test script
+		t.Fatal(err)
+	}
+	gateway := httptest.NewServer(compare.Fixture{})
+	defer gateway.Close()
+	for want, extra := range map[bool][]string{false: nil, true: {"--gateway", gateway.URL}} {
+		args := append([]string{"--python-cmd", script, "--go-cmd", binary}, extra...)
+		if code, out, _ := compareRun(t, args...); code != 0 {
+			t.Fatalf("exit %d\n%s", code, out)
+		}
+		seen, err := os.ReadFile(filepath.Join(dir, "env.txt"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(seen), compare.TokenFileVar+"=/t/caller-token"); got != want {
+			t.Errorf("gateway %v: token file passed = %v", want, got)
+		}
 	}
 }
