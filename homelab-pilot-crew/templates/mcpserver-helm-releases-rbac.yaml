@@ -1,6 +1,6 @@
 {{- if include "homelab-pilot-crew.helmReleasesOn" . }}
 {{/* helm-releases-mcp runs as its own ServiceAccount, <release>-helm-releases-mcp, so the Secret
-read its release list needs reaches no other tool server. Its role is get and list on Secrets:
+read its release list needs reaches no other tool server. Its role is list on Secrets:
 cluster-wide with kubernetesAccess.helmReleases.clusterWide, otherwise one Role and RoleBinding
 in each of kubernetesAccess.helmReleases.namespaces. */}}
 {{- $name := printf "%s-helm-releases-mcp" (include "homelab-pilot-crew.rbacName" .) }}

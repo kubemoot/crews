@@ -317,7 +317,7 @@ kubernetesAccess:
   clusterWide: false
   # The Helm release list, the way `helm list -A` shows it: name, namespace, revision, status,
   # chart and versions. Helm keeps its releases in Secrets, so this runs a second tool server,
-  # helm-releases-mcp, as its own ServiceAccount <release>-helm-releases-mcp with get and list on
+  # helm-releases-mcp, as its own ServiceAccount <release>-helm-releases-mcp with list on
   # Secrets. That server offers helm_list and nothing else, so no agent can get a Secret's values
   # through it. Off by default. Enabled, it needs clusterWide or namespaces.
   helmReleases:
