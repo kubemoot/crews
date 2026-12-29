@@ -359,10 +359,10 @@ nats:
 # Direct MCPServer deployment via Helm template
 mcpServers:
   # helm-releases-mcp, rendered only with kubernetesAccess.helmReleases.enabled. It runs the
-  # image of mcpServers.kubernetes. helm_list loads every release record in the scope asked,
-  # superseded revisions included, before it answers: maxResponseBytes caps that one API reply
-  # (the server's own default, 4 MiB, is too small for a cluster-wide list), and the memory
-  # limit holds it decoded.
+  # image of mcpServers.kubernetes. helm_list loads the list of all release records in the scope
+  # asked, superseded revisions included, before it answers. maxResponseBytes bounds that list as
+  # one API reply (the server's own default is 4 MiB), and the memory limit bounds the same list
+  # decoded. A cluster with many release revisions needs more of both.
   helmReleases:
     maxResponseBytes: 67108864
     resources:
