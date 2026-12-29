@@ -326,7 +326,8 @@ rules:
 {{- end }}
 
 {{/* The helm_list tool override, shared by the two servers that can offer the tool. Arguments:
-access (the ASSERT lines saying what the server's account may read). The server's own text says
+access (the ASSERT lines saying what the server's account may read) and, optional, paging (true
+to describe limit and offset). The server's own text says
 it lists all namespaces by default; it lists only its own namespace unless all_namespaces is true.
 A Flux HelmRelease names its chart in spec.chart.spec, or points at a source through
 spec.chartRef and then carries the chart only in status.history, so the text names both. */}}
@@ -346,6 +347,12 @@ spec.chartRef and then carries the chart only in status.history, so the text nam
       description: "ASSERT lists only this namespace."
     all_namespaces:
       description: "ASSERT boolean true lists releases in every namespace."
+    {{- if .paging }}
+    limit:
+      description: "ASSERT the most releases one reply returns; omitted or 0 returns every release. A full page ends with a line naming the next offset."
+    offset:
+      description: "ASSERT the number of releases to skip: the next offset a full page names, sent with the same limit."
+    {{- end }}
 {{- end }}
 
 {{/* "true" when the write tier names at least one namespace. It registers the write tools

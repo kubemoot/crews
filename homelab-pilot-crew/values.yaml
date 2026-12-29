@@ -363,6 +363,9 @@ mcpServers:
   # asked, superseded revisions included, before it answers. maxResponseBytes bounds that list as
   # one API reply (the server's own default is 4 MiB), and the memory limit bounds the same list
   # decoded. A cluster with many release revisions needs more of both.
+  # The answer then passes the mcp-bridge sidecar (1 MiB by default) and the gateway (4 MiB): a
+  # cluster with thousands of releases reads them in pages (helm_list's limit and offset). The
+  # 1Gi memory limit is an estimate, not a measurement.
   helmReleases:
     maxResponseBytes: 67108864
     resources:
