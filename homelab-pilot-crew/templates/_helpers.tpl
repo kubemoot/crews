@@ -412,10 +412,10 @@ administrators and, if a web server fronts the crew, spec.door.network.allowedIn
 the chart README, "The Moot for this crew". Until a declared Moot owns
 {{ .Release.Namespace }}, the operator's default Moot of that name serves this crew: every caller presents a Kubernetes token.
 
+{{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if include "homelab-pilot-crew.helmReleasesOn" . }}
 NOTE: kubernetesAccess.helmReleases is on. The {{ include "homelab-pilot-crew.rbacName" . }}-helm-releases-mcp account may list Secrets {{ if eq (toString .Values.kubernetesAccess.helmReleases.clusterWide) "true" }}in every namespace{{ else }}in {{ join ", " (uniq .Values.kubernetesAccess.helmReleases.namespaces) }}{{ end }}. Its tool server offers the Helm release list only.
 {{- end }}
-{{- if include "homelab-pilot-crew.rbacAdmin" . }}
 {{- if and (not .Values.kubernetesAccess.clusterWide) (not .Values.kubernetesAccess.namespaces) }}
 WARNING: kubernetesAccess lists no namespaces and clusterWide is false, so this release binds no
 namespaced read role. The Kubernetes tool servers and k8sgpt can list the cluster-scoped kinds
