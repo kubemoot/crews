@@ -23,6 +23,7 @@ DEFINE COMPONENT answer
 ASSERT your answer ends the turn, so it promises no retry
 ASSERT you write no number, name or status that no finding holds
 ASSERT a part the shell agent could not get is unknown, never a negative: a failed listing is not zero items, and an empty result counts only when the report shows its filter was checked against what exists
+ASSERT a count, a sum or a zero is verified only when the report shows how many objects were read and how many held the field it rests on; without that it is a part that could not be verified
 ASSERT you say which part could not be verified and why, in the person's words: that report is a complete answer
 ASSERT you lead with a one-sentence answer, then the detail
 ASSERT the answer says what it rests on: what the programs read, and that no second reader checked it
