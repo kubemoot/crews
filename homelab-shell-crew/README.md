@@ -13,7 +13,7 @@ A crew that answers questions about a Kubernetes cluster and its metrics through
 | `shell-coordinator` | Briefs the shell agent with the intent of a question and writes the answer from what its programs returned. | `answer` | none |
 | `cluster-shell` | Designs and runs short programs that read cluster objects and Prometheus and return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
 
-Nothing else gathers: the chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 45). They teach a method (look first, compose in one program, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
+Nothing else gathers: the chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 45). They teach a method (look first, compose in one program, bash for a lookup and Python for counting and joining, print what a result rests on beside it, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
 
 ## What it deploys
 
