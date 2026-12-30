@@ -1,7 +1,7 @@
 {{- if .Values.mcpServers.codeSandbox.enabled }}
-{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" }}
-{{- if not (has $transport (list "stdio" "http")) }}
-{{- fail (printf "mcpServers.codeSandbox.transport must be stdio or http, got %q" $transport) }}
+{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" | toString }}
+{{- if ne $transport "http" }}
+{{- fail (printf "mcpServers.codeSandbox.transport must be http, got %q: the code sandbox runs its programs in a second container of its pod (isolatedExecution), which needs http. Set it to http or remove it." $transport) }}
 {{- end }}
 {{- $port := 3000 }}
 apiVersion: kubemoot.ai/v1alpha1
@@ -20,29 +20,17 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
   # date arithmetic with GNU date, so there is no workspace volume and no materializer
   # sidecar: nothing is staged into the pod. Tools: execute_code and validate_code.
   image: {{ include "oguide-crew.image" (dict "root" $ "image" .Values.mcpServers.codeSandbox.image) | quote }}
-  transport: {{ $transport }}
-  {{- if eq $transport "http" }}
+  transport: http
   # The server listens on the port itself (Streamable HTTP at /mcp), so the operator adds no
   # bridge. No explicit command: the image launcher (/cnb/process/web, the entrypoint) starts
   # the server under tini.
   healthPath: /healthz
   readinessPath: /readyz
-  {{- else }}
-  # Pure stdio: the operator adds the bridge sidecar (port is the bridge's TCP port). The
-  # bridge runs in exec mode, so the start command is explicit: the image's Paketo launcher,
-  # which starts the server under tini (tini reaps processes a killed program leaves behind).
-  command:
-    - "/cnb/process/web"
-  {{- end }}
   port: {{ $port }}
   replicas: 1
-  {{- if eq $transport "http" }}
   # The program an agent writes runs in a second container of the pod that mounts none of the
-  # server's volumes. A pod runs one program at a time; more replicas run more. Needs transport
-  # http: a stdio render has no runner container and the chart does not set
-  # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
+  # server's volumes. A pod runs one program at a time; more replicas run more.
   isolatedExecution: {}
-  {{- end }}
   # The pod runs the sandbox as 1000:1000 in the default (relaxed) security mode, whatever
   # user the image sets: 1000 is the workspace-access materializer's user, and the Paketo
   # image's own user is 1002. The operator keeps drop-ALL capabilities, no privilege
@@ -61,12 +49,10 @@ spec:{{ include "oguide-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "
     # back as the sandbox's own "stopped" result, not a gateway error.
     - name: EXECUTION_TIMEOUT
       value: "25"
-    {{- if eq $transport "http" }}
     - name: MCP_TRANSPORT
       value: "http"
     - name: PORT
       value: {{ $port | quote }}
-    {{- end }}
   capabilities:
     - compute
   resources:
