@@ -62,8 +62,8 @@ kubernetesAccess:
   clusterWide: true
 mcpServers:
   # The code sandbox runs model-written code, so it runs under gVisor: a user-space
-  # kernel between the program and the node. Under gVisor it serves MCP over HTTP
-  # itself, because the stdio bridge's pipes are not shared between containers there.
+  # kernel between the program and the node. It serves MCP over HTTP
+  # itself, with no bridge.
   codeSandbox:
     transport: http
     runtimeClassName: gvisor

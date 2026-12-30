@@ -481,18 +481,17 @@ mcpServers:
 
 Empty, the default, renders no `runtimeClassName` on the MCPServer, so the pod runs under the cluster's default runtime and the chart still installs on a Kubemoot operator whose MCPServer resource has no such field. Set it only on an operator that supports MCPServer runtime classes, and only when the runtime is installed on the nodes and a RuntimeClass of that name exists. Only the code sandbox pod is affected.
 
-`mcpServers.codeSandbox.transport` defaults to `http`, which a sandboxed runtime requires. Set it explicitly with a runtime class:
+A runtime class needs no other setting:
 
 ```yaml
 mcpServers:
   codeSandbox:
     runtimeClassName: gvisor
-    transport: http
 ```
 
-`stdio`, selectable with `transport: stdio`, renders the operator's bridge sidecar, which talks to the server over FIFOs shared between the two containers; this setup does not run the sandbox (see below). gVisor does not share FIFOs between containers either. With `http` the sandbox serves MCP over Streamable HTTP itself (`/mcp`, with `/healthz` and `/readyz`, on port 3000): the operator adds no bridge sidecar and no pipes volume, and the image launcher (`/cnb/process/web`, the image entrypoint), which runs the server under `tini`, starts it. With `stdio` the bridge runs that same launcher as its command. `http` needs a code-sandbox image that supports it, which means a Kubemoot release with Streamable HTTP in the code sandbox. Any other `transport` value fails the render.
+`mcpServers.codeSandbox.transport` is `http`: the sandbox serves MCP over Streamable HTTP itself (`/mcp`, with `/healthz` and `/readyz`, on port 3000), the operator adds no bridge sidecar and no pipes volume, and the image launcher (`/cnb/process/web`, the image entrypoint) starts the server under `tini`. `http` is the only value; any other fails the render. It needs a code-sandbox image that supports it.
 
-**What a program can reach:** with `transport: http` the MCPServer sets `isolatedExecution`, so the program runs in a second container of the pod that mounts none of the server's volumes and holds no credential. It needs no user namespaces, so it works on a plain cluster (for example kind) and under gVisor, at the restricted pod security level. The network is limited only by the NetworkPolicy. A pod runs one program at a time. With `transport: stdio` the chart renders no second container and does not set `SANDBOX_CONFINEMENT=off`, so the sandbox server stops at start and no program runs.
+**What a program can reach:** the MCPServer sets `isolatedExecution`, so the program runs in a second container of the pod that mounts none of the server's volumes and holds no credential. It needs no user namespaces, so it works on a plain cluster (for example kind) and under gVisor, at the restricted pod security level. The network is limited only by the NetworkPolicy. A pod runs one program at a time.
 
 ## Shell reader: an optional agent that reads through a shell
 
