@@ -438,13 +438,9 @@ mcpServers:
     # under the cluster's default runtime. Needs a Kubemoot operator that supports MCPServer
     # runtime classes and the runtime installed on the nodes.
     runtimeClassName: ""
-    # How the gateway reaches the code sandbox: stdio (through the operator's bridge
-    # sidecar) or http (the sandbox serves MCP over Streamable HTTP itself, with no
-    # bridge). http needs a code-sandbox image that supports it (a Kubemoot release with
-    # Streamable HTTP in the code sandbox) and is required under a sandboxed runtime
-    # such as gvisor, where the bridge's FIFOs are not shared between containers. Keep http:
-    # a stdio render has no runner container for programs and the chart does not set
-    # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
+    # The sandbox serves MCP over Streamable HTTP itself, and each program runs in a second
+    # container of the pod. http is the only value; any other fails the render. Needs a
+    # code-sandbox image that supports it.
     transport: http
   workspace:
     # The workspace-access MCP server (reads slices of the discussion workspace) and the

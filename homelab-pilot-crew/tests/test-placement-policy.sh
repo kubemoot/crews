@@ -152,7 +152,6 @@ sandbox_declares() { yq -N -o=json -I=0 'select(.kind == "MCPServer" and .metada
 egress_out="$(egress_render)"
 [ -z "$(egress_holders "$egress_out")" ] || fail "the default renders spec.egress: $(egress_holders "$egress_out")"
 [ "$(sandbox_declares "$egress_out")" = "$sandbox_egress" ] || fail "the code sandbox must declare the bus by default"
-[ -z "$(sandbox_declares "$(egress_render --set mcpServers.codeSandbox.transport=stdio)")" ] || fail "a stdio code sandbox declares no egress"
 want_egress='{"allowedHosts":["api.example.com"],"ports":[443]}'
 egress_count=0
 for kind in MCPServer Agent; do
@@ -216,16 +215,10 @@ withrc="$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)"
 [ "$(grep -c 'runtimeClassName' <<<"$withrc")" = "1" ] || fail "runtimeClassName must appear once, on the code sandbox only"
 echo "PASS: mcpServers.codeSandbox.runtimeClassName"
 
-# mcpServers.codeSandbox.transport: http (the default) renders the server's own listener,
-# probes, and no command; stdio renders the bridged setup with an explicit launcher command.
+# mcpServers.codeSandbox.transport: http is the only value and the default; it renders the server's
+# own listener, probes, and no command. Any other value fails the render.
 sbx() { render "$@" | yq -N 'select(.kind == "MCPServer" and .metadata.name == "code-sandbox-mcp")'; }
-stdio_out="$(sbx --set mcpServers.codeSandbox.transport=stdio)"
-[ "$(yq '.spec.transport' <<<"$stdio_out")" = "stdio" ] || fail "an explicit stdio code sandbox transport must render stdio"
-[ "$(yq -o=json -I=0 '.spec.command' <<<"$stdio_out")" = '["/cnb/process/web"]' ] || fail "stdio must start the server through the image launcher"
 [ "$(grep -c -e '/usr/bin/tini' -e '/usr/local/bin/code-sandbox' <<<"$(render)")" = "0" ] || fail "no Dockerfile-era path may remain in the render"
-[ "$(yq -o=json -I=0 '.spec.securityContext' <<<"$stdio_out")" = '{"runAsNonRoot":true,"runAsUser":1000,"runAsGroup":1000}' ] || fail "the sandbox must run as 1000:1000 in both transports"
-[ "$(yq '.spec.env[] | select(.name == "MCP_TRANSPORT" or .name == "PORT") | .name' <<<"$stdio_out")" = "" ] || fail "stdio must set no MCP_TRANSPORT or PORT"
-[ "$(yq '.spec | has("healthPath") or has("readinessPath")' <<<"$stdio_out")" = "false" ] || fail "stdio must render no health paths"
 http_out="$(sbx --set mcpServers.codeSandbox.transport=http)"
 [ "$(sbx --set mcpServers.codeSandbox.transport=null | yq '.spec.transport')" = "http" ] || fail "a values file without the transport key must render http"
 [ "$(sbx)" = "$http_out" ] || fail "the default code sandbox transport must be http"
@@ -245,8 +238,11 @@ http_out="$(sbx --set mcpServers.codeSandbox.transport=http)"
   || fail "the code sandbox emptyDir mountPath must equal the sidecar WORKSPACE_DIR"
 http_rc="$(sbx --set mcpServers.codeSandbox.transport=http --set mcpServers.codeSandbox.runtimeClassName=gvisor)"
 [ "$(yq '.spec.runtimeClassName' <<<"$http_rc")" = "gvisor" ] || fail "http must keep runtimeClassName"
-err="$(render --set mcpServers.codeSandbox.transport=grpc 2>&1 >/dev/null || true)"
-grep -q 'mcpServers.codeSandbox.transport must be stdio or http, got "grpc"' <<<"$err" || fail "an unknown transport must fail the render with a clear message: $err"
+for bad in stdio grpc; do
+  err="$(render --set mcpServers.codeSandbox.transport="$bad" 2>&1 >/dev/null || true)"
+  grep -qF "mcpServers.codeSandbox.transport must be http, got \"$bad\": the code sandbox runs its programs in a second container" <<<"$err" \
+    || fail "transport $bad must fail the render with a clear message: $err"
+done
 echo "PASS: mcpServers.codeSandbox.transport"
 
 # compute.workspaceQuery: on by default; off removes the workspace tools from the compute agent.

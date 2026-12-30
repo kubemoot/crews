@@ -1,8 +1,8 @@
 {{- if include "homelab-pilot-crew.rbacTenant" . }}
 {{- if .Values.mcpServers.codeSandbox.enabled }}
-{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" }}
-{{- if not (has $transport (list "stdio" "http")) }}
-{{- fail (printf "mcpServers.codeSandbox.transport must be stdio or http, got %q" $transport) }}
+{{- $transport := .Values.mcpServers.codeSandbox.transport | default "http" | toString }}
+{{- if ne $transport "http" }}
+{{- fail (printf "mcpServers.codeSandbox.transport must be http, got %q: the code sandbox runs its programs in a second container of its pod (isolatedExecution), which needs http. Set it to http or remove it." $transport) }}
 {{- end }}
 {{- $port := 3000 }}
 apiVersion: kubemoot.ai/v1alpha1
@@ -18,46 +18,27 @@ metadata:
     kubemoot.ai/nats-crew: {{ .Values.crew.name | quote }}
     # Only the workspace-access sidecar holds it; the sandbox itself holds none.
     kubemoot.ai/nats-containers: workspace-access
-{{- /* The pod reaches the bus for the workspace-access sidecar, and nothing else besides DNS. With
-transport stdio there is no second container and the chart declares nothing here. An
+{{- /* The pod reaches the bus for the workspace-access sidecar, and nothing else besides DNS. An
 egress.mcpServers.code-sandbox-mcp entry in values replaces this one. */}}
-spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "code-sandbox-mcp" "default" (ternary (dict "bus" true) nil (eq $transport "http"))) }}
+spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "name" "code-sandbox-mcp" "default" (dict "bus" true)) }}
   description: "Runs a short Python or bash program an agent writes, inside an isolated pod with a time limit and capped output, and returns stdout, stderr, and the exit code."
   # Kubemoot code-sandbox: the agent writes a short Python or bash program, the
   # server runs it inside THIS pod (no stdin, a time limit that kills the whole
   # process group, capped output) and returns stdout, stderr and the exit code.
-  {{- if eq $transport "http" }}
-  # Tools: execute_code and validate_code. Streamable HTTP -> no bridge sidecar.
-  {{- else }}
-  # Tools: execute_code and validate_code. Pure stdio -> operator adds the bridge
-  # sidecar (port below is the bridge's TCP port, not a server listener).
-  {{- end }}
+  # Tools: execute_code and validate_code. Streamable HTTP, with no bridge sidecar.
   image: {{ include "homelab-pilot-crew.image" (dict "root" $ "image" .Values.mcpServers.codeSandbox.image) | quote }}
-  transport: {{ $transport }}
-  {{- if eq $transport "http" }}
+  transport: http
   # The server listens on the port itself (Streamable HTTP at /mcp) and the
   # operator adds no bridge and no pipes volume. No explicit command: the image
   # launcher (/cnb/process/web, the image entrypoint) starts the server under tini,
   # which reaps processes a killed program leaves behind.
   healthPath: /healthz
   readinessPath: /readyz
-  {{- else }}
-  # The bridge runs in exec mode (kubemoot-mcp-bridge exec -- <command>), so the
-  # server's start command must be explicit: the image's Paketo launcher, which
-  # starts the server under tini (tini reaps processes a killed program leaves
-  # behind). Needs a code-sandbox image built with Paketo buildpacks.
-  command:
-    - "/cnb/process/web"
-  {{- end }}
   port: {{ $port }}
   replicas: 1
-  {{- if eq $transport "http" }}
   # The program an agent writes runs in a second container of the pod that mounts none of the
-  # server's volumes. A pod runs one program at a time; more replicas run more. Needs transport
-  # http: a stdio render has no runner container and the chart does not set
-  # SANDBOX_CONFINEMENT=off, so the sandbox server stops at start.
+  # server's volumes. A pod runs one program at a time; more replicas run more.
   isolatedExecution: {}
-  {{- end }}
   # The pod runs the sandbox as 1000:1000 in the default (relaxed) security mode, whatever
   # user the image sets: 1000 is the workspace-access materializer's user, and the Paketo
   # image's own user is 1002. The operator keeps drop-ALL capabilities, no privilege
@@ -77,12 +58,10 @@ spec:{{ include "homelab-pilot-crew.egress" (dict "root" $ "kind" "mcpServers" "
     # comes back as the sandbox's own "stopped" result, not a gateway error.
     - name: EXECUTION_TIMEOUT
       value: "25"
-    {{- if eq $transport "http" }}
     - name: MCP_TRANSPORT
       value: "http"
     - name: PORT
       value: {{ $port | quote }}
-    {{- end }}
   capabilities:
     - compute
     - data-analysis
