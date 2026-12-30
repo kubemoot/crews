@@ -1,9 +1,81 @@
-DESCRIPTION A sum per group over the whole cluster, with nothing left out.
+DESCRIPTION A sum per group with exact restart counts: two pods that failed a set number of times beside one that never did.
 
 DEFINE CONST TIERS AS "standard"
-DEFINE CONST QUESTION AS "For each namespace, how many container restarts have there been in total?"
+DEFINE CONST QUESTION AS "How many times have the containers of each pod in the namespace ${SANDBOX} restarted, and how many times in total?"
 DEFINE CONST MAX_DURATION AS 480 seconds
 TESTS gather
+
+# Planted in a namespace made for this trial, so the answer is exact on any cluster.
+# Each failing container counts its runs in an emptyDir, then stays up. It is Ready only on its last run,
+# so the wait ends once the count is final. The wait allows for the back-off between restarts.
+SETUP
+  STEP situation
+    APPLY
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: ledger
+      spec:
+        containers:
+          - name: ledger
+            image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+            command: ["sh", "-c"]
+            args:
+              - 'n=$(cat /state/runs 2>/dev/null || echo 0); if [ "$n" -lt 3 ]; then echo $((n+1)) > /state/runs; exit 1; fi; touch /state/stable; exec sleep 86400'
+            readinessProbe:
+              exec: {command: ["test", "-f", "/state/stable"]}
+              periodSeconds: 2
+            volumeMounts:
+              - {name: state, mountPath: /state}
+            resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+        volumes:
+          - name: state
+            emptyDir: {}
+    APPLY
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: mailer
+      spec:
+        containers:
+          - name: mailer
+            image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+            command: ["sh", "-c"]
+            args:
+              - 'n=$(cat /state/runs 2>/dev/null || echo 0); if [ "$n" -lt 2 ]; then echo $((n+1)) > /state/runs; exit 1; fi; touch /state/stable; exec sleep 86400'
+            readinessProbe:
+              exec: {command: ["test", "-f", "/state/stable"]}
+              periodSeconds: 2
+            volumeMounts:
+              - {name: state, mountPath: /state}
+            resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+        volumes:
+          - name: state
+            emptyDir: {}
+    APPLY
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: storefront
+      spec:
+        containers:
+          - name: storefront
+            image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+            command: ["sh", "-c"]
+            args:
+              - 'n=$(cat /state/runs 2>/dev/null || echo 0); if [ "$n" -lt 0 ]; then echo $((n+1)) > /state/runs; exit 1; fi; touch /state/stable; exec sleep 86400'
+            readinessProbe:
+              exec: {command: ["test", "-f", "/state/stable"]}
+              periodSeconds: 2
+            volumeMounts:
+              - {name: state, mountPath: /state}
+            resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+        volumes:
+          - name: state
+            emptyDir: {}
+    WAIT Pod/ledger FOR Ready=True TIMEOUT 10m
+    WAIT Pod/mailer FOR Ready=True TIMEOUT 10m
+    WAIT Pod/storefront FOR Ready=True
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
@@ -11,5 +83,10 @@ ASSERT(discussion completes with "done" event within MAX_DURATION)
 ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 ASSERT(at least 1 specialist contributes with signal=agree)
+ASSERT(synthesis MATCHES "\bledger\b[^0-9\n]{0,40}[^-0-9a-z.\n](3|three)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(3|three) +(restarts? +)?(for +|in +|on +|by +|from +)?(the +)?(pod +)?[`*]*ledger\b")
+ASSERT(synthesis MATCHES "\bmailer\b[^0-9\n]{0,40}[^-0-9a-z.\n](2|two|twice)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(2|two|twice) +(restarts? +)?(for +|in +|on +|by +|from +)?(the +)?(pod +)?[`*]*mailer\b")
+ASSERT(synthesis MATCHES "\bstorefront\b[^0-9\n]{0,40}[^-0-9a-z.\n](0|zero|none|no|not|never)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(0|zero|none|no|not|never) +(restarts? +)?(for +|in +|on +|by +|from +)?(the +)?(pod +)?[`*]*storefront\b")
+ASSERT(synthesis MATCHES "(total|altogether|in all|combined|overall)[^0-9\n]{0,40}[^-0-9a-z.\n](5|five)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(total|altogether|combined|overall)[^\n]{0,60}[:=|] *\**(5|five)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(5|five)( container)?( restarts?)?[ *]*(in total|total|altogether|in all|combined|overall)")
+ASSERT(synthesis does NOT MATCH "(no|zero) (containers?|pods?) (has|have) (ever |been )?restart|(all|every) (pods?|containers?) (has|have|had|shows?) (zero|no|0) restarts|there (have been|were|are|was) (zero|no) (container )?restarts|total( restarts)?\**:? *\**(0|zero)([^0-9a-z.]|$)")
 
-ASSERT(DEFER synthesis REFLECTS "The restart counts are in every pod's status, so this is answerable from the live cluster. A correct answer gives one total per namespace, summed over all containers of its pods, and either lists the namespaces with zero restarts or says that the rest have none. The namespaces and totals drift and are whatever the live cluster shows. Saying that no container restarted while the evidence shows restarts, reporting restarts for one namespace only, or claiming that the data cannot be read is wrong.")
+ASSERT(DEFER synthesis REFLECTS "The namespace holds three pods of one container each: ledger restarted three times, mailer twice, and storefront never. A correct answer gives ledger 3, mailer 2 and storefront 0, and a total of 5. Saying that no container restarted, any other count or total, or leaving a pod out is wrong.")

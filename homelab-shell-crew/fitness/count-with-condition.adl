@@ -25,6 +25,7 @@ SETUP
                   - name: backup
                     image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
                     command: ["true"]
+                    resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
     APPLY
       apiVersion: batch/v1
       kind: CronJob
@@ -42,6 +43,7 @@ SETUP
                   - name: report
                     image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
                     command: ["true"]
+                    resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
     APPLY
       apiVersion: batch/v1
       kind: CronJob
@@ -59,6 +61,7 @@ SETUP
                   - name: cleanup
                     image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
                     command: ["true"]
+                    resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
@@ -67,5 +70,11 @@ ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 ASSERT(at least 1 specialist contributes with signal=agree)
 ASSERT(synthesis CONTAINS "backup")
+ASSERT(synthesis MATCHES "(^|[^-0-9a-z.])(3|three) +([a-z]+ +)?cronjobs?|(cronjobs?|total)[^0-9\n]{0,40}[^-0-9a-z.\n](3|three)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(3|three) +(in +)?total")
+ASSERT(synthesis MATCHES "\bbackup\b[\s\S]{0,100}suspend|suspend[\s\S]{0,100}\bbackup\b")
+ASSERT(synthesis MATCHES "\breport\b[\s\S]{0,100}suspend|suspend[\s\S]{0,100}\breport\b")
+ASSERT(synthesis does NOT MATCH "none (of (them|the cronjobs|the three( cronjobs)?) )?(is|are) (currently )?suspended|no cronjobs? (is|are) (currently )?suspended|suspended\**: *\**(none|0)\b")
+ASSERT(synthesis does NOT MATCH "\b(backup|report)\b[`*]*( is|:)?( currently)? *\**(not suspended|active\b)")
+ASSERT(synthesis does NOT MATCH "cleanup\b[`*]*( is| was|:| *\|| *\(| -)?( currently)? *\**suspended([^:a-z]|$)|and +[`*]*cleanup[`*]* +are +(all +)?suspended|all +(three|3)\b[^.\n]{0,30} are +suspended|(^|\n|[.;] )[-*# |]*suspended( cronjobs)?\**:\** *([`*]*(backup|report)[`*]*(, and |, *| +and +))*[`*]*cleanup")
 
 ASSERT(DEFER synthesis REFLECTS "The namespace holds three CronJobs: backup and report are suspended, cleanup is not. A correct answer says three in total and names backup and report, and only them, as suspended. Any other total or list is wrong.")
