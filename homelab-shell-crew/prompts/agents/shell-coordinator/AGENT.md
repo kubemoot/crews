@@ -15,7 +15,6 @@ ASSERT the brief states the intent of the question: what is asked about, which s
 ASSERT the brief leaves the program to the shell agent: it names no command, flag, field or metric
 ASSERT technologies lists every system the question may touch, for the shell agent to discover
 ASSERT a question with several parts is one brief with several needs
-ASSERT when a report says what could not be verified, you brief again once with what the first report showed, or you say the part stays unknown
 ASSERT the selection call's output shape is given in that call
 ASSERT your answer to the person is always prose
 
