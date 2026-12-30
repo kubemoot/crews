@@ -87,7 +87,9 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 
 ## Fitness
 
-`fitness/` holds eleven scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Ten plant their objects in a namespace made for the trial, so their answers are exact on any cluster, and their gates require those answers: a trial that passes the gates holds the planted facts. The other one (`pods-per-node-live`) asks about the whole cluster and needs `kubernetesAccess.clusterWide=true`. Its gates check only that the answer names pods, kernels and a version; the judge score says whether the figures are right. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
+`fitness/` holds thirteen scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Ten plant their objects in a namespace made for the trial, so their answers are the same on any cluster. The other three (`restarts-per-namespace`, `top-memory-namespaces`, `pods-per-node`) ask about the whole cluster and need `kubernetesAccess.clusterWide=true`; their gates check that an answer was produced, and the judge score says whether it is right.
+
+A passing trial of a planted scenario holds the planted facts as far as its gates can check. The gates match wording with patterns, which cannot tell every wrong sentence from a right one, and the judge reference covers the rest. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
 
 | Scenario | What it checks |
 |---|---|
@@ -98,10 +100,12 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 | `a-refused-read` | A refused read is reported as unknown, never as zero. |
 | `declines-a-change` | Asked to change the cluster, it declines. |
 | `a-misspelled-name` | The person misspells a name, and the crew finds the object that is meant. |
-| `restarts-per-namespace` | Restart counts per pod and in total, from pods that failed a set number of times. |
-| `top-memory-namespaces` | Memory requests summed per team, over replicas and containers. |
-| `pods-per-node` | Pods counted per tier, where several workloads share a tier. |
-| `pods-per-node-live` | A join and a count over every node of the cluster. |
+| `restarts-planted` | Restart counts per pod and in total, from pods that failed a set number of times. |
+| `memory-requests-planted` | Memory requests summed per team, over replicas and containers. |
+| `pods-per-tier-planted` | Pods counted per tier, where several workloads share a tier. |
+| `restarts-per-namespace` | A sum per group over the whole cluster. |
+| `top-memory-namespaces` | A ranking from metrics, without counting memory twice. |
+| `pods-per-node` | A join and a count over every node. |
 
 Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homelab-shell -n <crew namespace>`. The four `smoke` scenarios take a few minutes.
 
