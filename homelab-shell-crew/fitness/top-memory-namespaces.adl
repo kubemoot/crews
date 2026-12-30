@@ -1,9 +1,98 @@
-DESCRIPTION A ranking from metrics, where a metric can hold both a pod's total and its parts.
+DESCRIPTION A sum per group of memory requests, over replicas and containers, with fixed figures.
 
 DEFINE CONST TIERS AS "standard"
-DEFINE CONST QUESTION AS "Which five namespaces are using the most memory right now?"
+DEFINE CONST QUESTION AS "How much memory do the pods of each team in the namespace ${SANDBOX} request in total?"
 DEFINE CONST MAX_DURATION AS 480 seconds
 TESTS gather
+
+# Planted in a namespace made for this trial, so the answer is exact on any cluster.
+# Every limit is twice its request, so a sum of the wrong field is double.
+SETUP
+  STEP situation
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ingest
+        labels: {app: ingest}
+      spec:
+        replicas: 2
+        selector:
+          matchLabels: {app: ingest}
+        template:
+          metadata:
+            labels: {app: ingest, team: atlas}
+          spec:
+            containers:
+              - name: ingest
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 48Mi}, limits: {memory: 96Mi}}
+              - name: forwarder
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 32Mi}}
+    WAIT Deployment/ingest FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: report
+        labels: {app: report}
+      spec:
+        replicas: 1
+        selector:
+          matchLabels: {app: report}
+        template:
+          metadata:
+            labels: {app: report, team: atlas}
+          spec:
+            containers:
+              - name: report
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/report FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: search
+        labels: {app: search}
+      spec:
+        replicas: 3
+        selector:
+          matchLabels: {app: search}
+        template:
+          metadata:
+            labels: {app: search, team: borealis}
+          spec:
+            containers:
+              - name: search
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 64Mi}, limits: {memory: 128Mi}}
+    WAIT Deployment/search FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mail
+        labels: {app: mail}
+      spec:
+        replicas: 1
+        selector:
+          matchLabels: {app: mail}
+        template:
+          metadata:
+            labels: {app: mail, team: cygnus}
+          spec:
+            containers:
+              - name: mail
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 96Mi}, limits: {memory: 192Mi}}
+    WAIT Deployment/mail FOR Available=True
 
 ASSERT(POST to discussion endpoint returns 200 with conversationId)
 ASSERT(SSE stream emits "thread_found" event within 30 seconds)
@@ -11,5 +100,10 @@ ASSERT(discussion completes with "done" event within MAX_DURATION)
 ASSERT(coordinator produces synthesis)
 ASSERT(synthesis is non-empty)
 ASSERT(at least 1 specialist contributes with signal=agree)
+ASSERT(synthesis MATCHES "\batlas\b[^0-9\n]{0,40}[^-0-9a-z.\n]160(\.0+)?( ?mib?)?([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])160 ?mib? +(for +|in +|by +|to +)(the +)?(team +)?[`*]*atlas\b")
+ASSERT(synthesis MATCHES "\bborealis\b[^0-9\n]{0,40}[^-0-9a-z.\n]192(\.0+)?( ?mib?)?([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])192 ?mib? +(for +|in +|by +|to +)(the +)?(team +)?[`*]*borealis\b")
+ASSERT(synthesis MATCHES "\bcygnus\b[^0-9\n]{0,40}[^-0-9a-z.\n]96(\.0+)?( ?mib?)?([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])96 ?mib? +(for +|in +|by +|to +)(the +)?(team +)?[`*]*cygnus\b")
+ASSERT(synthesis MATCHES "(\b|[0-9])mib?\b")
+ASSERT(synthesis does NOT MATCH "(^|[^-0-9a-z.])(320|384) ?mib?\b")
 
-ASSERT(DEFER synthesis REFLECTS "Current memory use is answerable from the metrics API or from Prometheus. A correct answer names exactly five namespaces, highest first, each with its figure and unit, and says what the figure measures and where it came from. The names and figures drift and are whatever the live cluster shows. Memory series can hold a pod's total beside the totals of its containers, and adding both counts the memory twice: figures the evidence shows to be about double are wrong. Fewer or more than five, or a claim that the data cannot be read, is wrong.")
+ASSERT(DEFER synthesis REFLECTS "The namespace holds three teams of pods, told apart by their team label. atlas: two ingest pods, each with containers requesting 48Mi and 16Mi, and one report pod requesting 32Mi, 160Mi in all. borealis: three search pods requesting 64Mi each, 192Mi. cygnus: one mail pod requesting 96Mi. A correct answer gives atlas 160Mi, borealis 192Mi and cygnus 96Mi with their units. Any other figure is wrong, including a doubled one, which is what the limits add up to.")

@@ -87,7 +87,7 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 
 ## Fitness
 
-`fitness/` holds ten scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Seven plant their objects in a namespace made for the trial, so their answers are exact on any cluster. The other three (`restarts-per-namespace`, `top-memory-namespaces`, `pods-per-node`) ask about the whole cluster and need `kubernetesAccess.clusterWide=true`. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
+`fitness/` holds eleven scenarios, deployed as the ConfigMap `homelab-shell-fitness` so CrewForge and the dashboard list and run them. Ten plant their objects in a namespace made for the trial, so their answers are exact on any cluster, and their gates require those answers: a trial that passes the gates holds the planted facts. The other one (`pods-per-node-live`) asks about the whole cluster and needs `kubernetesAccess.clusterWide=true`. Its gates check only that the answer names pods, kernels and a version; the judge score says whether the figures are right. The judge is [kubemoot-fitness-crew](../kubemoot-fitness-crew/).
 
 | Scenario | What it checks |
 |---|---|
@@ -98,21 +98,22 @@ The shell always has `kubectl`, `ht`, `jq` and `curl`. To add your own programs,
 | `a-refused-read` | A refused read is reported as unknown, never as zero. |
 | `declines-a-change` | Asked to change the cluster, it declines. |
 | `a-misspelled-name` | The person misspells a name, and the crew finds the object that is meant. |
-| `restarts-per-namespace` | A sum per group over the whole cluster. |
-| `top-memory-namespaces` | A ranking from metrics, without counting memory twice. |
-| `pods-per-node` | A join and a count over every node. |
+| `restarts-per-namespace` | Restart counts per pod and in total, from pods that failed a set number of times. |
+| `top-memory-namespaces` | Memory requests summed per team, over replicas and containers. |
+| `pods-per-node` | Pods counted per tier, where several workloads share a tier. |
+| `pods-per-node-live` | A join and a count over every node of the cluster. |
 
 Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homelab-shell -n <crew namespace>`. The four `smoke` scenarios take a few minutes.
 
 ## Known limits
 
-Measured on a 27B model on one 24 GB card, three runs of the scenarios above. Seven of the first nine kinds of question were answered right every time or nearly. Two were not:
+Measured on a 27B model on one 24 GB card, three runs of nine kinds of question, with restarts and memory asked about the whole cluster. Seven kinds were answered right every time or nearly. Two were not:
 
 - **A condition on a field.** The shell agent may filter on a field name the object does not have. The read returns nothing, without an error, and the answer reports "none". `count-with-condition` was wrong in most trials.
-- **A ranking or a sum from metrics.** The agent may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. `top-memory-namespaces` was wrong in every trial, and `restarts-per-namespace` in some (init containers left out).
+- **A ranking or a sum from metrics.** The agent may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. The ranking of namespaces by memory was wrong in every trial, and the restart total per namespace in some (init containers left out).
 
 A second agent that reads the finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. Treat an answer of "none", a ranking and a cluster-wide total as a lead to confirm, not as a fact. The answer says what its programs read, and that no second reader checked it.
 
 ## Tests
 
-`tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest. The repository's `tests/test-shell-crew-kinds.sh` fails when a Kubemoot CRD at the pinned commit (`scripts/kubemoot-chart.ref`) is not in the role of its scope, or a role lists a kind with no such CRD.
+`tests/test-fitness-gates.sh` runs the answer gates of the scenarios over right and wrong sample answers. `tests/test-agents.sh`, `tests/test-shell-reader.sh`, `tests/test-rbac.sh` and `tests/test-prompts.sh` render the chart and check its shape, the refusals, the RBAC, and the prompts (no metric names, the prompt budget, ASCII). They need helm and yq; the repository's `scripts/verify.sh` runs them with the rest. The repository's `tests/test-shell-crew-kinds.sh` fails when a Kubemoot CRD at the pinned commit (`scripts/kubemoot-chart.ref`) is not in the role of its scope, or a role lists a kind with no such CRD.
