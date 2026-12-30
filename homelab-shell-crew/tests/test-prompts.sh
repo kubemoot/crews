@@ -44,11 +44,14 @@ check "shell: checks the fields behind an empty result or a zero" yes "$(has "$s
 check "shell: never hides a program's errors" yes "$(has "$shell" 'never hides its errors')"
 check "shell: never shows a refused or missing read as 0" yes "$(has "$shell" 'never as 0')"
 check "shell: a program prints what its result rests on" yes "$(has "$shell" 'how many objects it read, and how many of them held each field')"
-check "shell: a field no object held is a wrong name, not a zero" yes "$(has "$shell" 'is a name you got wrong, not a zero')"
+check "shell: a field no object held is unproven" yes "$(has "$shell" 'is unproven until one object shows the name is right')"
+check "shell: reads output before counting it" yes "$(has "$shell" 'output before counting it')"
 check "shell: Python for counting and joining, bash for a lookup" yes "$(has "$shell" 'Python stops on a key that is not there')"
 check "the coordinator takes a count without its evidence as unverified" yes "$(has "$coord" 'how many objects were read and how many held the field it rests on')"
 check "shell: states what it could not verify" yes "$(has "$shell" 'what you could not verify')"
 check "the coordinator says what could not be verified" yes "$(has "$coord" 'could not be verified')"
+check "the coordinator takes that report as a complete answer" yes "$(has "$coord" 'that report is a complete answer')"
+check "the coordinator takes an empty result only with its filter checked" yes "$(has "$coord" 'filter checked against what exists')"
 
 # No answer, metric, query or resource shaped to a question, in any module or either signal mode.
 for variant in "on:$out" "off:$off"; do

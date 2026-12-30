@@ -1,0 +1,123 @@
+DESCRIPTION A count of pods per group, where the group is shared by several workloads.
+
+DEFINE CONST TIERS AS "standard"
+DEFINE CONST QUESTION AS "How many pods does each tier in the namespace ${SANDBOX} have?"
+DEFINE CONST MAX_DURATION AS 480 seconds
+TESTS gather
+
+# Planted in a namespace made for this trial, so the answer is exact on any cluster.
+# The gates match the wording of a figure and can be only approximate; the judge reference covers the rest.
+SETUP
+  STEP situation
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: shop
+        labels: {app: shop}
+      spec:
+        replicas: 3
+        selector:
+          matchLabels: {app: shop}
+        template:
+          metadata:
+            labels: {app: shop, tier: frontend}
+          spec:
+            containers:
+              - name: shop
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/shop FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: admin
+        labels: {app: admin}
+      spec:
+        replicas: 2
+        selector:
+          matchLabels: {app: admin}
+        template:
+          metadata:
+            labels: {app: admin, tier: frontend}
+          spec:
+            containers:
+              - name: admin
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/admin FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: orders
+        labels: {app: orders}
+      spec:
+        replicas: 2
+        selector:
+          matchLabels: {app: orders}
+        template:
+          metadata:
+            labels: {app: orders, tier: backend}
+          spec:
+            containers:
+              - name: orders
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/orders FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: billing
+        labels: {app: billing}
+      spec:
+        replicas: 1
+        selector:
+          matchLabels: {app: billing}
+        template:
+          metadata:
+            labels: {app: billing, tier: backend}
+          spec:
+            containers:
+              - name: billing
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/billing FOR Available=True
+    APPLY
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: exports
+        labels: {app: exports}
+      spec:
+        replicas: 2
+        selector:
+          matchLabels: {app: exports}
+        template:
+          metadata:
+            labels: {app: exports, tier: reporting}
+          spec:
+            containers:
+              - name: exports
+                image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+                command: ["sleep", "3600"]
+                resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+    WAIT Deployment/exports FOR Available=True
+
+ASSERT(POST to discussion endpoint returns 200 with conversationId)
+ASSERT(SSE stream emits "thread_found" event within 30 seconds)
+ASSERT(discussion completes with "done" event within MAX_DURATION)
+ASSERT(coordinator produces synthesis)
+ASSERT(synthesis is non-empty)
+ASSERT(at least 1 specialist contributes with signal=agree)
+ASSERT(synthesis MATCHES "\bfrontend\b[^0-9\n]{0,40}[^-0-9a-z.\n](5|five)([^-0-9a-z.]|\.[^0-9]|\.$|$)|\bfrontend\b[^\n]*[^-0-9a-z.\n](5|five)[^0-9\n]*(\n|$)|\bfrontend\b[^\n]*= *[*_`]*(5|five)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(5|five)[*_`]* +(pods? +)?(in +|for +|with +)?(the +)?[*_`]*frontend\b")
+ASSERT(synthesis MATCHES "\bbackend\b[^0-9\n]{0,40}[^-0-9a-z.\n](3|three)([^-0-9a-z.]|\.[^0-9]|\.$|$)|\bbackend\b[^\n]*[^-0-9a-z.\n](3|three)[^0-9\n]*(\n|$)|\bbackend\b[^\n]*= *[*_`]*(3|three)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(3|three)[*_`]* +(pods? +)?(in +|for +|with +)?(the +)?[*_`]*backend\b")
+ASSERT(synthesis MATCHES "\breporting\b[^0-9\n]{0,40}[^-0-9a-z.\n](2|two)([^-0-9a-z.]|\.[^0-9]|\.$|$)|\breporting\b[^\n]*[^-0-9a-z.\n](2|two)[^0-9\n]*(\n|$)|\breporting\b[^\n]*= *[*_`]*(2|two)([^-0-9a-z.]|\.[^0-9]|\.$|$)|(^|[^-0-9a-z.])(2|two)[*_`]* +(pods? +)?(in +|for +|with +)?(the +)?[*_`]*reporting\b")
+
+ASSERT(DEFER synthesis REFLECTS "The namespace holds ten pods, told apart by their tier label. frontend has five (three of shop and two of admin), backend three (two of orders and one of billing), and reporting two (of exports). A correct answer gives frontend 5, backend 3 and reporting 2. Any other count, counting workloads instead of pods, or leaving a tier out is wrong.")
