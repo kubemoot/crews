@@ -59,7 +59,10 @@ check "the http sandbox runs programs in a second container with no credential" 
 check "the http sandbox has the transport env" '[{"name":"EXECUTION_TIMEOUT","value":"25"},{"name":"MCP_TRANSPORT","value":"http"},{"name":"PORT","value":"3000"}]' "$(sandbox '.spec.env')"
 check "the code sandbox has no runtimeClassName by default" null "$(sandbox '.spec.runtimeClassName // null')"
 check "the code sandbox takes a runtimeClassName" '"gvisor"' "$(sandbox '.spec.runtimeClassName' "$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)")"
-check "an unknown sandbox transport fails the render" 1 "$(render_err --set mcpServers.codeSandbox.transport=grpc | grep -c 'must be stdio or http' || true)"
+check "transport http renders as the default" "$(sandbox '.spec')" "$(sandbox '.spec' "$(render --set mcpServers.codeSandbox.transport=http)")"
+check "an unknown sandbox transport fails the render" 1 "$(render_err --set mcpServers.codeSandbox.transport=grpc | grep -c 'transport must be http, got "grpc"' || true)"
+check "a stdio code sandbox transport fails the render" 1 \
+  "$(render_err --set mcpServers.codeSandbox.transport=stdio | grep -cF 'mcpServers.codeSandbox.transport must be http, got "stdio": the code sandbox runs its programs in a second container of its pod (isolatedExecution), which needs http. Set it to http or remove it.' || true)"
 check "the code sandbox holds no sidecar or volume" "null|null" "$(sandbox '.spec.sidecars // null')|$(sandbox '.spec.emptyDirVolumes // null')"
 check "an MCPGateway registers the release's servers" "coach-gateway" "$(yq -N 'select(.kind == "MCPGateway") | .metadata.name' <<<"$out")"
 
