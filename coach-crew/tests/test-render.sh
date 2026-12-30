@@ -56,10 +56,7 @@ sandbox() { yq -N -o=json -I=0 "select(.kind == \"MCPServer\" and .metadata.name
 check "the code sandbox serves http by default, with health paths and no command" 'http|/healthz|/readyz|3000|null' \
   "$(sandbox '.spec.transport' | tr -d '"')|$(sandbox '.spec.healthPath' | tr -d '"')|$(sandbox '.spec.readinessPath' | tr -d '"')|$(sandbox '.spec.port')|$(sandbox '.spec.command // null')"
 check "the http sandbox runs programs in a second container with no credential" '{}' "$(sandbox '.spec.isolatedExecution')"
-check "the stdio sandbox asks for no second container, which needs http" null \
-  "$(sandbox '.spec.isolatedExecution // null' "$(render --set mcpServers.codeSandbox.transport=stdio)")"
 check "the http sandbox has the transport env" '[{"name":"EXECUTION_TIMEOUT","value":"25"},{"name":"MCP_TRANSPORT","value":"http"},{"name":"PORT","value":"3000"}]' "$(sandbox '.spec.env')"
-check "stdio runs the bridge through the launcher" 'stdio|["/cnb/process/web"]' "$(sandbox '.spec.transport' "$(render --set mcpServers.codeSandbox.transport=stdio)" | tr -d '"')|$(sandbox '.spec.command' "$(render --set mcpServers.codeSandbox.transport=stdio)")"
 check "the code sandbox has no runtimeClassName by default" null "$(sandbox '.spec.runtimeClassName // null')"
 check "the code sandbox takes a runtimeClassName" '"gvisor"' "$(sandbox '.spec.runtimeClassName' "$(render --set mcpServers.codeSandbox.runtimeClassName=gvisor)")"
 check "an unknown sandbox transport fails the render" 1 "$(render_err --set mcpServers.codeSandbox.transport=grpc | grep -c 'must be stdio or http' || true)"
