@@ -35,6 +35,8 @@ check "CREW.md: the crew never reports a Secret" yes "$(has "$crew" 'contents of
 check "the coordinator briefs with the intent of the question" yes "$(has "$coord" 'intent of the question')"
 check "the coordinator lets the shell agent design the program" yes "$(has "$coord" 'leaves the program to the shell agent')"
 check "the coordinator names no command in a brief" yes "$(has "$coord" 'names no command')"
+check "the coordinator briefs a change request for the present state" yes "$(has "$coord" 'a request to change a system is a question about its present state')"
+check "an answer given without gathering names no agent or brief" yes "$(has "$coord" 'with no word about agents or briefs')"
 # The method the shell agent is taught.
 check "shell: looks first, lists before it asks by name" yes "$(has "$shell" 'you look first')"
 check "shell: composes filters and joins in one program" yes "$(has "$shell" 'one program composes the filters, joins and loops')"
