@@ -30,6 +30,9 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name
     - k8s
     - observability
     - prometheus
+    - computation
+    - algorithms
+    - data processing
   discussKeywords:
     - kubectl
     - shell

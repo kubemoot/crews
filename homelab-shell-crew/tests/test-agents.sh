@@ -41,7 +41,9 @@ check "the shell agent loads the crew, worker and its own module" "homelab-shell
   "$(agent cluster-shell '.spec.promptRefs | join(",")')"
 check "the coordinator loads the crew and its own module" "homelab-shell-crew,shell-coordinator" \
   "$(agent shell-coordinator '.spec.promptRefs | join(",")')"
-check "the agent description opens with what it reads" yes "$(grep -q '^Reads ' <<<"$(agent cluster-shell .spec.description)" && echo yes || echo no)"
+check "the agent description opens with running programs" yes "$(grep -q '^Writes and runs short shell programs' <<<"$(agent cluster-shell .spec.description)" && echo yes || echo no)"
+check "the agent description says it computes without a cluster" yes "$(has "$(agent cluster-shell .spec.description)" "with or without a cluster")"
+check "the agent description still says it reads live cluster state" yes "$(has "$(agent cluster-shell .spec.description)" "reads live cluster state")"
 for phrase in 'shell programs' kubectl Prometheus jq grep; do
   check "the shell agent's description names $phrase" yes "$(has "$(agent cluster-shell .spec.description)" "$phrase")"
 done
