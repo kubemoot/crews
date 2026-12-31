@@ -4,6 +4,7 @@ A crew that answers questions about a Kubernetes cluster and its metrics through
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
 - **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (recommended: it keeps model-written code away from the node's kernel; the shell itself needs no user namespaces), and Cilium or the API server's address ranges (see below).
+- **Algorithm work is run, not recalled:** a calculation, a sort, a count, a filter, an extraction or a transformation of data goes to a gatherer that writes and runs a program for it, with or without the cluster, because a model's recall of such results is unreliable. The gatherer's description says so, and the coordinator chooses from descriptions.
 - **What it does not do:** it changes nothing it reads. The shell's account holds no write verb and no Secret read, and the render fails if either is asked for.
 
 ## The agents
