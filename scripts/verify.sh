@@ -5,6 +5,9 @@
 #
 # Usage: scripts/verify.sh [all | release-scripts | oguide-search]...
 #   no argument  the projects changed since origin/main (and the working tree)
+#   --push       first argument: lint only, no tests (what the pre-push hook runs). The tests of
+#                the touched crew are run while developing, and CI runs the full short gate
+#                before a merge, so the push does not run them a third time.
 #   all          every project
 #
 # Projects:
@@ -80,13 +83,36 @@ ruff_bin() {
   echo "${venv}/bin/ruff"
 }
 
+# The shell lint, shared by the full gate and the push gate.
+lint_shell_scripts() {
+  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-workspace-bucket.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh tests/test-shell-crew-kinds.sh tests/test-moot-examples.sh
+}
+
+# run CMD...: prints the command, and runs it unless VERIFY_DRY_RUN is set (the test reads the plan).
+run() {
+  echo "+ $*"
+  if [ -z "${VERIFY_DRY_RUN:-}" ]; then "$@"; fi
+}
+
+# push_project PROJECT: lint only. No test runs here.
+push_project() {
+  case "$1" in
+    release-scripts)
+      run scripts/brand-sync.sh check
+      run lint_shell_scripts
+      run "$(ruff_bin)" check . ;;
+    oguide-search) (cd oguide-crew/search-server-go && run go vet ./... && run ../../.github/scripts/golangci-lint.sh) ;;
+    *) echo "verify: unknown project '$1' (release-scripts, oguide-search, all)" >&2; return 2 ;;
+  esac
+}
+
 verify_release_scripts() {
   local lib ruff
   lib="$(release_lib)"
   ruff="$(ruff_bin)"
   scripts/brand-sync.sh check
   scripts/brand-sync.test.sh
-  shellcheck -x .github/scripts/*.sh scripts/verify.sh scripts/check-shared-statements.sh scripts/check-crd-schemas.sh scripts/check-docs-review-chart.sh scripts/kubemoot-chart-lib.sh scripts/surface-inventory.sh tests/test-surface-inventory.sh tests/test-shared-statements.sh tests/test-workspace-bucket.sh tests/test-crd-schemas.sh tests/test-docs-review-chart.sh tests/test-shell-crew-kinds.sh tests/test-moot-examples.sh
+  lint_shell_scripts
   (
     export RELEASE_LIB="${lib}"
     # Every test script, found by glob: a hand-kept list let three tests never run.
@@ -119,6 +145,8 @@ verify_oguide_search() {
   go test ${race:+"${race}"} -coverprofile=coverage.out ./...
 }
 
+push=""
+if [ "${1:-}" = --push ]; then push=yes; shift; fi
 targets=("$@")
 if [ "${#targets[@]}" -eq 0 ]; then
   mapfile -t targets < <(changed_files | projects_for)
@@ -129,6 +157,10 @@ fi
 
 for t in "${targets[@]}"; do
   echo "==> verify ${t}"
+  if [ -n "${push}" ]; then
+    (push_project "${t}")
+    continue
+  fi
   case "${t}" in
     release-scripts) (verify_release_scripts) ;;
     oguide-search) (verify_oguide_search) ;;

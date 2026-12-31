@@ -1,13 +1,14 @@
-# Pre-push hook (https://pre-commit.com): runs the repository's verify entry point for the
-# projects the push changed, the same checks CI runs, so a lint or test failure stops the push
-# instead of costing a CI round trip. Enable per clone: pre-commit install --hook-type pre-push
+# Pre-push hook (https://pre-commit.com): lints the projects the push changed, so a lint failure
+# stops the push instead of costing a CI round trip. It runs no tests: the tests of the touched
+# crew are run while developing (make verify-changed), and CI runs the full short gate before a
+# merge. Enable per clone: pre-commit install --hook-type pre-push
 default_install_hook_types: [pre-push]
 repos:
   - repo: local
     hooks:
       - id: verify
-        name: make verify-changed
-        entry: make verify-changed
+        name: make verify-push
+        entry: make verify-push
         language: system
         pass_filenames: false
         always_run: true
