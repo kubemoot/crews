@@ -59,6 +59,7 @@ check "the coordinator takes an empty result only with its filter checked" yes "
 # Two independent readings, from two different perspectives.
 check "shell: computes from the raw records" yes "$(has "$shell" "you compute from the objects' raw records")"
 check "both gatherers report from their own reads alone" yes "$(has "$worker" 'your report rests on your own reads alone')"
+check "a gatherer runs no command that writes" yes "$(has "$worker" 'NEVER run a command that writes, even to see it refused')"
 while IFS='|' read -r habit phrase; do
   check "witness: $habit" yes "$(has "$witness" "$phrase")"
 done <<'HABITS'
