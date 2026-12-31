@@ -17,12 +17,13 @@ crew="$(module homelab-shell-crew)"
 coord="$(module shell-coordinator)"
 shell="$(module cluster-shell)"
 worker="$(module worker)"
+witness="$(module cluster-witness)"
 
-check "four modules render" "cluster-shell homelab-shell-crew shell-coordinator worker" \
+check "five modules render" "cluster-shell cluster-witness homelab-shell-crew shell-coordinator worker" \
   "$(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort | paste -sd' ' -)"
 check "every module is loaded by an agent" "" \
   "$(comm -23 <(yq -N 'select(.kind == "PromptModule") | .metadata.name' <<<"$out" | sort -u) <(yq -N 'select(.kind == "Agent") | .spec.promptRefs[]' <<<"$out" | sort -u) | paste -sd' ' -)"
-for m in homelab-shell-crew worker cluster-shell shell-coordinator; do
+for m in homelab-shell-crew worker cluster-shell cluster-witness shell-coordinator; do
   check "$m is ADL: opens with DEFINE DOMAIN" yes "$(grep -q '^DEFINE DOMAIN ' < <(module "$m" | head -1) && echo yes || echo no)"
   check "$m has no Markdown headings" 0 "$(module "$m" | grep -c '^#' || true)"
 done
@@ -54,6 +55,38 @@ check "shell: states what it could not verify" yes "$(has "$shell" 'what you cou
 check "the coordinator says what could not be verified" yes "$(has "$coord" 'could not be verified')"
 check "the coordinator takes that report as a complete answer" yes "$(has "$coord" 'that report is a complete answer')"
 check "the coordinator takes an empty result only with its filter checked" yes "$(has "$coord" 'filter checked against what exists')"
+
+# Two independent readings, from two different perspectives.
+check "shell: computes from the raw records" yes "$(has "$shell" "you compute from the objects' raw records")"
+check "both gatherers report from their own reads alone" yes "$(has "$worker" 'your report rests on your own reads alone')"
+while IFS='|' read -r habit phrase; do
+  check "witness: $habit" yes "$(has "$witness" "$phrase")"
+done <<'HABITS'
+answers from what the system itself reports|You answer from what the system itself reports, as an operator at the console would
+reads listings, columns, descriptions, conditions and events|its listings, status columns, descriptions, conditions, events
+looks first|you look first
+reads the documentation of a field|the system's own documentation of a field
+never computes from raw records what the system shows|NEVER parse raw records to compute what the system already shows
+names the view behind an answer|naming the view that states it
+checks an empty view or a zero|an empty view or a zero counts only after the same view showed an object you know exists
+reads the error and changes the assumption|change the assumption
+never hides errors|never hides its errors
+a refusal is a finding, never 0|a refusal is a finding you quote, never a 0
+claims only what output holds|states only what a program's output holds
+states what it could not see or verify|what these views could not show you and what you did not verify
+HABITS
+while IFS='|' read -r habit phrase; do
+  check "the coordinator $habit" yes "$(has "$coord" "$phrase")"
+done <<'HABITS'
+briefs both gatherers with one intent|goes to both the shell agent and the witness, with one intent
+keeps a fact both readings hold|a fact both readings hold stands
+never picks between readings that differ|NEVER pick between readings that differ: until settled, show both and call it unknown
+keeps a fact only one reading reached, and says so|a fact only one could reach stands, as backed by one reading
+says whether the readings agree|whether two independent readings agree
+names no agent, brief, crew or Moot to the person|prose naming no agent, brief, crew or Moot
+HABITS
+check "the coordinator leaves the second brief's words to the archetype" 0 "$(grep -ci -e 'brief again' -e 'brief_again' -e 'second brief' <<<"$coord" || true)"
+check "the coordinator no longer names one gatherer or a missing reader" 0 "$(grep -ci -e 'only gatherer' -e 'no second reader' <<<"$coord" || true)"
 
 # No answer, metric, query or resource shaped to a question, in any module or either signal mode.
 for variant in "on:$out" "off:$off"; do

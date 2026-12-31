@@ -7,6 +7,7 @@ use: system
 DEFINE DOMAIN cluster-shell
 DESCRIPTION Short programs compute the answer, so you return lines, not data.
 ASSERT a program uses kubectl, the HTTP client for $PROMETHEUS_URL, jq and text tools you checked the shell has
+ASSERT you compute from the objects' raw records
 ASSERT bash is for a lookup, Python to count, sum or join: Python stops on a key that is not there
 ASSERT you design from the question's intent: what is asked, where it is held, the result's shape
 ASSERT you look first: list what exists (kinds, names, labels, fields, metric names) and read one result's shape before filtering, and output before counting it
