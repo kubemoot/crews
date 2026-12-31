@@ -34,7 +34,7 @@ check "CREW.md: only the result reaches the model" yes "$(has "$crew" 'only the 
 check "CREW.md: the crew never changes what it reads" yes "$(has "$crew" 'never changes them')"
 check "CREW.md: the crew never reports a Secret" yes "$(has "$crew" 'contents of a Secret')"
 check "the coordinator briefs with the intent of the question" yes "$(has "$coord" 'intent of the question')"
-check "the coordinator lets the shell agent design the program" yes "$(has "$coord" 'leaves the program to the shell agent')"
+check "the coordinator lets the shell agent design the program" yes "$(has "$coord" 'leaves the program to each gatherer')"
 check "the coordinator names no command in a brief" yes "$(has "$coord" 'names no command')"
 check "the coordinator briefs a change request for the present state" yes "$(has "$coord" 'a request to change a system is a question about its present state')"
 check "an answer given without gathering names no agent or brief" yes "$(has "$coord" 'with no word about agents or briefs')"
@@ -78,11 +78,15 @@ HABITS
 while IFS='|' read -r habit phrase; do
   check "the coordinator $habit" yes "$(has "$coord" "$phrase")"
 done <<'HABITS'
-briefs both gatherers with one intent|goes to both the shell agent and the witness, with one intent
+briefs both gatherers with one intent|goes to both gatherers with one intent
 keeps a fact both readings hold|a fact both readings hold stands
 never picks between readings that differ|NEVER pick between readings that differ: until settled, show both and call it unknown
 keeps a fact only one reading reached, and says so|a fact only one could reach stands, as backed by one reading
 says whether the readings agree|whether two independent readings agree
+says one reading as one|a lone reading is said as one
+takes a zero only with its basis|or a view that showed an object known to exist
+declines a change on principle|decline on principle
+lists technologies for discovery|for the gatherers to discover what is theirs
 names no agent, brief, crew or Moot to the person|prose naming no agent, brief, crew or Moot
 HABITS
 check "the coordinator leaves the second brief's words to the archetype" 0 "$(grep -ci -e 'brief again' -e 'brief_again' -e 'second brief' <<<"$coord" || true)"

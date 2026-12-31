@@ -12,7 +12,7 @@ A crew that answers questions about a Kubernetes cluster and its metrics through
 |---|---|---|---|
 | `shell-coordinator` | Briefs both gatherers with the intent of a question and writes the answer from their two readings. | `answer` | none |
 | `cluster-shell` | Computes the answer from the raw records of cluster objects and Prometheus, with short programs that return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
-| `cluster-witness` | Reads what the system reports about its objects and metrics, and answers from that without computing from raw records. | `gather` | the same two tools |
+| `cluster-witness` | Reads what the system reports about its objects and metrics, and does not compute from raw records what the system already shows. | `gather` | the same two tools |
 
 Nothing else gathers: the chart renders no other agent and no other MCP server. The two gatherers have the same tools, access and declared needs, and differ in their role. Prompts are ADL in PromptModules (orders 10, 20, 30, 35, 45). They teach a method (look first, compose in one program, bash for a lookup and Python for counting and joining, print what a result rests on beside it, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
 
@@ -124,7 +124,7 @@ With `cluster-shell` as the only gatherer, on a 27B model on one 24 GB card, thr
 - **A condition on a field.** A program may filter on a field name the object does not have. The read returns nothing, without an error, and the answer reports "none". `count-with-condition` was wrong in most trials.
 - **A ranking or a sum from metrics.** A program may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. The ranking of namespaces by memory was wrong in every trial, and the restart total per namespace in some (init containers left out).
 
-A second agent that only reads the first one's finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. That is why the witness gathers on its own, from a different side. How often two independent readings catch these has not been measured. Treat an answer of "none", a ranking and a cluster-wide total on which the readings do not agree as a lead to confirm, not as a fact.
+A second agent that only reads the first one's finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. That is why the witness gathers on its own, from a different side. How often two independent readings catch these has not been measured. Treat an answer of "none", a ranking and a cluster-wide total as a lead to confirm, not as a fact.
 
 ## Tests
 
