@@ -10,7 +10,7 @@ metadata:
     kubemoot.ai/role: coordinator
 spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name" "shell-coordinator") }}
   type: chat
-  description: "Briefs the shell agent with what a question needs to know and writes the answer from what the shell's programs returned."
+  description: "Briefs two gatherers with what a question needs to know and writes the answer from what their two readings returned."
   discussRole: coordinator
   work: answer
   capabilities:
@@ -21,7 +21,7 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name
     - observability
     - general
   promptRefs: [homelab-shell-crew, shell-coordinator]
-  # The shell agent's programs did the work, and the coordinator writes it up. A reasoning model that
+  # The gatherers' programs did the work, and the coordinator writes it up. A reasoning model that
   # thinks first can spend all of maxTokens on it and return no answer at all.
   think: false
   maxTokens: 4096
@@ -30,13 +30,13 @@ spec:{{ include "homelab-shell-crew.egress" (dict "root" $ "kind" "agents" "name
     port: 8080
     env:
       # The coordinator has ZERO MCP tools: it delegates over the discussion bus. Its model calls
-      # are tool-free, so the gateway stays off (reading belongs to the shell agent).
+      # are tool-free, so the gateway stays off (reading belongs to the gatherers).
       - name: KUBEMOOT_GATEWAY_ENABLED
         value: "false"
       # The coordinator is a facilitator, not a tooler: disable DiscussionSubscriber.
       - name: KUBEMOOT_DISCUSS_TOOLER
         value: "false"
-      # Synthesis waits on the shell agent's programs and the model swaps between them.
+      # Synthesis waits on the gatherers' programs and the model swaps between them.
       - name: KUBEMOOT_DISCUSS_SYNTHESIS_TIMEOUT_SECONDS
         value: "180"
       - name: KUBEMOOT_MODEL_TIMEOUT

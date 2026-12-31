@@ -1,6 +1,6 @@
 # homelab-shell-crew
 
-A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent. Instead of a tool per kind of question, the `cluster-shell` agent writes a short bash program (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops) that computes the answer, so only the result reaches the model. A coordinator briefs it with the intent of the question and writes the answer from what the program returned.
+A crew that answers questions about a Kubernetes cluster and its metrics through two independent readings of the live systems. Instead of a tool per kind of question, each of two gathering agents writes short programs (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops), so only the result reaches the model. `cluster-shell` computes the answer from the raw records of the objects; `cluster-witness` reads what the system itself reports about them (listings, status columns, descriptions, conditions, events, field documentation), as an operator at the console would. A coordinator briefs both with the intent of the question and writes the answer, which says whether the two readings agree.
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
 - **What it needs from the cluster:** the Kubemoot operator, NATS JetStream, a Moot in its namespace, a chat model with tool-calling in the cluster's model catalog, a Prometheus service, a sandboxed RuntimeClass such as gVisor (recommended: it keeps model-written code away from the node's kernel; the shell itself needs no user namespaces), and Cilium or the API server's address ranges (see below).
@@ -10,10 +10,11 @@ A crew that answers questions about a Kubernetes cluster and its metrics through
 
 | Agent | Role | Kind of work | Tools |
 |---|---|---|---|
-| `shell-coordinator` | Briefs the shell agent with the intent of a question and writes the answer from what its programs returned. | `answer` | none |
-| `cluster-shell` | Designs and runs short programs that read cluster objects and Prometheus and return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
+| `shell-coordinator` | Briefs both gatherers with the intent of a question and writes the answer from their two readings. | `answer` | none |
+| `cluster-shell` | Computes the answer from the raw records of cluster objects and Prometheus, with short programs that return only what the question needs. | `gather` | `execute_code` and `validate_code` of `shell-reader-mcp` |
+| `cluster-witness` | Reads what the system reports about its objects and metrics, and answers from that without computing from raw records. | `gather` | the same two tools |
 
-Nothing else gathers: the chart renders no other agent and no other MCP server. Prompts are ADL in PromptModules (orders 10, 20, 30, 45). They teach a method (look first, compose in one program, bash for a lookup and Python for counting and joining, print what a result rests on beside it, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
+Nothing else gathers: the chart renders no other agent and no other MCP server. The two gatherers have the same tools, access and declared needs, and differ in their role. Prompts are ADL in PromptModules (orders 10, 20, 30, 35, 45). They teach a method (look first, compose in one program, bash for a lookup and Python for counting and joining, print what a result rests on beside it, read the error and change the assumption, claim only what the output shows, say what could not be verified) and hold no metric name, resource name or example shaped to a question.
 
 ## What it deploys
 
@@ -111,12 +112,19 @@ Run them with `kubectl kmoot fitness run --tier smoke|standard|full --crew homel
 
 ## Known limits
 
-Measured on a 27B model on one 24 GB card, three runs of nine kinds of question, with restarts and memory asked about the whole cluster. Seven kinds were answered right every time or nearly. Two were not:
+The answer rests on two independent readings and says whether they agree. Each gatherer's first report is made before it can see the other's: the panel archetype briefs both at once. When a fact stays unverified or the readings differ, one gatherer may be asked a second time, and that second report is made with the other's in view.
 
-- **A condition on a field.** The shell agent may filter on a field name the object does not have. The read returns nothing, without an error, and the answer reports "none". `count-with-condition` was wrong in most trials.
-- **A ranking or a sum from metrics.** The agent may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. The ranking of namespaces by memory was wrong in every trial, and the restart total per namespace in some (init containers left out).
+- **Time.** Both gather for every question that needs live data. On one accelerator their model calls take turns, and the sandbox runs one program at a time, so gathering takes up to about twice as long as with one gatherer.
+- **Both can be wrong the same way.** Two agreeing readings from one model on one system are stronger than one, and are not proof.
+- **A question only one perspective can reach** rests on one reading, and the answer says so.
+- **Who is selected** is the coordinator model's choice. Its instructions name both gatherers; nothing in the platform forces both to be convened.
 
-A second agent that reads the finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. Treat an answer of "none", a ranking and a cluster-wide total as a lead to confirm, not as a fact. The answer says what its programs read, and that no second reader checked it.
+With `cluster-shell` as the only gatherer, on a 27B model on one 24 GB card, three runs of nine kinds of question (restarts and memory asked about the whole cluster), seven kinds were answered right every time or nearly. Two were not:
+
+- **A condition on a field.** A program may filter on a field name the object does not have. The read returns nothing, without an error, and the answer reports "none". `count-with-condition` was wrong in most trials.
+- **A ranking or a sum from metrics.** A program may leave a series out or count one twice, so a namespace is missing from a top list or a figure is doubled. The ranking of namespaces by memory was wrong in every trial, and the restart total per namespace in some (init containers left out).
+
+A second agent that only reads the first one's finding did not catch these: a reviewer, a checker with its own shell, and an assessor in the asker's seat each accepted most wrong findings. That is why the witness gathers on its own, from a different side. How often two independent readings catch these has not been measured. Treat an answer of "none", a ranking and a cluster-wide total on which the readings do not agree as a lead to confirm, not as a fact.
 
 ## Tests
 

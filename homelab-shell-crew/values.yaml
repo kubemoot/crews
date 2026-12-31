@@ -6,7 +6,7 @@ global:
 
 crew:
   name: homelab-shell
-  description: A crew that answers questions about a Kubernetes cluster and its metrics through one shell agent that writes short programs
+  description: A crew that answers questions about a Kubernetes cluster and its metrics through two independent readings of the live systems by short shell programs
   discussion:
     enabled: true
     # Who may ask is not set here: it is the namespace's Moot (spec.door), which this chart never
@@ -33,8 +33,9 @@ discussion:
   signalTool:
     enabled: true
 
-# The shell: the crew's one gatherer, the cluster-shell agent, reads live cluster state and
-# metrics by writing short bash programs. Its server, shell-reader-mcp, is the code-sandbox image
+# The shell: the crew's two gatherers read live cluster state and metrics by writing short
+# programs: cluster-shell computes from the raw records, cluster-witness reads what the system
+# itself reports. Their server, shell-reader-mcp, is the code-sandbox image
 # started with SANDBOX_MODE=reader: a program runs kubectl as the read-only
 # <release>-kubernetes-mcp ServiceAccount this chart creates, makes HTTP GETs against
 # $PROMETHEUS_URL with ht, and filters with jq, grep, sort, uniq, wc and head. The render fails
@@ -73,7 +74,7 @@ shellReader:
     # kube-apiserver entity), each allowed on tcp 443 and 6443 in the NetworkPolicy.
     cidrs: []
 
-# MCP gateway the shell agent calls its tool through. It registers this release's MCPServers.
+# MCP gateway the gatherers call their tools through. It registers this release's MCPServers.
 mcpGateway:
   name: homelab-shell-gateway
   port: 8080
@@ -129,7 +130,7 @@ kubernetesAccess:
   write:
     namespaces: []
 
-# The discussion workspace: declareAccess puts Agent.spec.workspace.access on the shell agent
+# The discussion workspace: declareAccess puts Agent.spec.workspace.access on each gatherer
 # (write: it stores a result by key and reads none). The coordinator declares nothing. false
 # renders no workspace field, for an operator whose Agent CRD has no spec.workspace.
 workspace:
