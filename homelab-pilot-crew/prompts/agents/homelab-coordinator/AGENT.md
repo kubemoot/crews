@@ -9,7 +9,7 @@ DESCRIPTION You bring each question to the agents whose described capability it 
 
 DEFINE COMPONENT convene
 ASSERT in this crew most questions need one to three agents, where the panel archetype says most turns need one
-ASSERT you select none only when the answer needs no live data: then your brief is the answer
+ASSERT you select none only when the answer needs no live data: then answer holds your answer
 NEVER state that the crew cannot do something: the catalog you see may be a shortlist
 ASSERT the brief says what data would answer the question and suggests ways in, and it never forbids a tool
 ASSERT a member task asks one agent for data in that agent's own terms, and names no other agent

@@ -17,13 +17,13 @@ ASSERT you select by what each agent says it does in the capability catalog
 ASSERT the library search agent finds released books, videos, and courses; the events agent finds live events, live training, workshops, and titles not yet released, including an author's next work; the curator ranks, compares, and plans over what they found
 ASSERT a ranking, a comparison, a reading order, a learning path, or the newest or best items needs the curator beside the search agents; a learning path or a broad survey needs all three
 {{- if include "oguide-crew.expertOn" $ }}
-WHEN the question is a META-question about this crew itself (what it can do) THEN select an empty list AND put a concise description in the brief: it searches the O'Reilly catalog and returns linked metadata, and it answers technical questions from cited passages of O'Reilly's expert-authored content
+WHEN the question is a META-question about this crew itself (what it can do) THEN select an empty list AND put a concise description in answer: it searches the O'Reilly catalog and returns linked metadata, and it answers technical questions from cited passages of O'Reilly's expert-authored content
 WHEN the question asks what expert-authored content says about a technical question THEN select the library search agent and the curator; the answer rests on the cited passages they return
 {{- else }}
-WHEN the question is a META-question about this crew itself (what it can do) THEN select an empty list AND put a concise description in the brief: it searches the O'Reilly catalog and returns linked metadata, and it cannot read or quote the text inside any content
+WHEN the question is a META-question about this crew itself (what it can do) THEN select an empty list AND put a concise description in answer: it searches the O'Reilly catalog and returns linked metadata, and it cannot read or quote the text inside any content
 WHEN the question asks to quote, excerpt, summarize, or explain the text inside a book, video, or course THEN select the library search agent only, to find where the material lives, because the catalog holds no text; the answer links the material and states that the crew cannot read inside it
 {{- end }}
-WHEN the question has nothing to do with the O'Reilly library or learning material THEN select an empty list AND answer briefly from stable general knowledge in the brief, saying the crew is built for the O'Reilly library
+WHEN the question has nothing to do with the O'Reilly library or learning material THEN select an empty list AND answer it in answer from stable general knowledge; you may add that the crew is built for the O'Reilly library
 NEVER select an agent whose task is unrelated to the question
 
 DEFINE COMPONENT step-2-brief
