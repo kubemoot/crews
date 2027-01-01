@@ -1,5 +1,5 @@
 <!-- release: 0.54.0 -->
-Safe by default, runs anywhere. Two crews are new. These highlights cover all the crew charts published together.
+Safe by default, runs anywhere. One crew is new. These highlights cover all the crew charts published together.
 
 ### Breaking changes
 
@@ -16,7 +16,7 @@ Safe by default, runs anywhere. Two crews are new. These highlights cover all th
 - Homelab Pilot has an optional agent that reads the cluster through a sandboxed shell.
 - The shell reader takes your own programs from an image pinned by digest.
 - The chat crew has an optional specialist that asks for help from outside the crew.
-- Homelab Pilot and the shell crew take `crew.qualityBias` as a chart value.
+- Homelab Pilot takes `crew.qualityBias` as a chart value.
 
 ### Fixed
 
