@@ -7,7 +7,7 @@ check() { # NAME PROJECT WANTED-TEXT
   local out
   out="$(VERIFY_DRY_RUN=1 scripts/verify.sh --push "$2" 2>&1)" || { echo "FAIL $1: exit"; fails=$((fails + 1)); return; }
   case "${out}" in *"$3"*) ;; *) echo "FAIL $1: no '$3' in: ${out}"; fails=$((fails + 1)) ;; esac
-  if grep -Eq '^\+ .*(go test|unittest|bash .*test-|check-crd-schemas|check-shared-statements)' <<<"${out}"; then
+  if grep -Eq '^\+ .*(go test|unittest|bash .*test-|\.test\.sh|check-crd-schemas|check-shared-statements)' <<<"${out}"; then
     echo "FAIL $1: the push gate runs a test: ${out}"; fails=$((fails + 1))
   fi
 }
