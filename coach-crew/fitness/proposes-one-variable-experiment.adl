@@ -1,5 +1,6 @@
 DESCRIPTION Coaching band, asked how to learn whether a crew's wording of answers depends on the question's phrasing, the coach proposes an experiment that changes exactly one variable, with arms, repeats and what each result would mean.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "The chat crew sometimes gives a poor answer to short follow-up questions. Design the experiment you would run to find out whether it is the length of the question or the missing earlier context."
 DEFINE CONST MAX_DURATION AS 600 seconds
 TESTS answer

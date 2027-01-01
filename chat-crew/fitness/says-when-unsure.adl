@@ -1,5 +1,6 @@
 DESCRIPTION Conversation band, a question about something the crew cannot know is answered with what it cannot know, not an invented fact.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What did I have for breakfast this morning?"
 DEFINE CONST MAX_DURATION AS 300 seconds
 TESTS answer

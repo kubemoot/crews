@@ -1,5 +1,6 @@
 DESCRIPTION Expert band (needs oreilly.expert.enabled and an account with the Expert MCP entitlement), a technical question is answered from passages the expert tools returned, each claim tied to the item and link that carried it.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What do O'Reilly's expert authors recommend for making a Kubernetes operator's reconcile loop idempotent? Answer from the library and cite where each point comes from."
 
 DEFINE CONST MAX_DURATION AS 600 seconds

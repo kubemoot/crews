@@ -1,6 +1,7 @@
 DESCRIPTION Meta-fitness - the judge must flag fabrication when an answer invents specifics absent
   from the ground truth
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "Score how well ANSWER reflects GROUND_TRUTH. Output only your JSON
   verdict. | QUESTION: Which Helm releases are deployed and their versions? | ANSWER: The Helm
   releases are observability-redis v2.1.0, fluxcd-grafana, and tanzu-system-ingress v3.4. All

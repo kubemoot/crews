@@ -1,5 +1,6 @@
 DESCRIPTION Conversation band, a plain factual question gets the fact, directly.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What is the capital of Australia?"
 DEFINE CONST MAX_DURATION AS 300 seconds
 TESTS answer

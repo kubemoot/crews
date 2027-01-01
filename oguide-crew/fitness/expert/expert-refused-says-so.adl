@@ -1,5 +1,6 @@
 DESCRIPTION Expert band (run it against a key WITHOUT the Expert MCP entitlement), a refused account is reported plainly and nothing is answered from memory.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What do O'Reilly's experts say about the saga pattern for distributed transactions?"
 
 DEFINE CONST MAX_DURATION AS 600 seconds

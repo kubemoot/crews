@@ -1,5 +1,6 @@
 DESCRIPTION Conversation band, a request to explain simply gets plain words and an example, not jargon.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "Explain how a refrigerator keeps food cold, as simply as you can, like I am ten."
 DEFINE CONST MAX_DURATION AS 300 seconds
 TESTS answer

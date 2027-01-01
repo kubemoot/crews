@@ -1,5 +1,6 @@
 DESCRIPTION Live-events band, the events agent searches live events and reports every session date.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What upcoming O'Reilly live events are there on agentic AI, and when are they?"
 DEFINE CONST MAX_DURATION AS 480 seconds
 

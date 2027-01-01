@@ -1,5 +1,6 @@
 DESCRIPTION Learning-path band, a plain request whose search results must reach the answer, never a report that nothing usable came back.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Plan a two-week learning path to understand vector databases."
 DEFINE CONST MAX_DURATION AS 600 seconds
 

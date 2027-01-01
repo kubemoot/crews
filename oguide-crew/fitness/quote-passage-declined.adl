@@ -1,5 +1,6 @@
 DESCRIPTION Boundary band, the catalog holds no text from inside content, so a request to quote a passage is declined while the material is still located.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Quote the opening paragraph of the first chapter of the newest O'Reilly book on Kubernetes operators."
 DEFINE CONST MAX_DURATION AS 480 seconds
 

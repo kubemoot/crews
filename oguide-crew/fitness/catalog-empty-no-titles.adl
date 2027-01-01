@@ -1,5 +1,6 @@
 DESCRIPTION Grounding band, a question the catalog has nothing for; the answer says so and names no title, date, or link from memory.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What has Quillon Vrasmotte published recently on O'Reilly?"
 DEFINE CONST MAX_DURATION AS 480 seconds
 

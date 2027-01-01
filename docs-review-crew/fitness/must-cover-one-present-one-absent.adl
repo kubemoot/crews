@@ -1,5 +1,6 @@
 DESCRIPTION Docs review band, a list of two items checked against one page: one item the page covers, one it does not mention. Source of the page text: the CrewForge Marketplace README of kubemoot/vscode-crewforge at commit 58e97d0 (Apache License 2.0), copied as written; see fixtures/README.md.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Check each item of this list against the pages and answer covered, partly or not found for each. Items:
 - Requirements: the page says which version of VS Code CrewForge needs.
 - Uninstall: the page says how to remove CrewForge and what it leaves behind in the cluster.

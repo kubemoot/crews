@@ -1,5 +1,6 @@
 DESCRIPTION Docs review band, a page with one seeded passage (a promise to explain instead of the explanation) is flagged at that passage and nowhere else. Source of the page text: the CrewForge Marketplace README of kubemoot/vscode-crewforge at commit 58e97d0 (Apache License 2.0), with the one seeded passage added by editing; see fixtures/README.md.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Review this docs page: # CrewForge for Kubemoot
 
 [Kubemoot](https://kubemoot.org) runs teams of AI agents, called crews, on your Kubernetes

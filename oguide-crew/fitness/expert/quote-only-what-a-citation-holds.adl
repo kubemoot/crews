@@ -1,5 +1,6 @@
 DESCRIPTION Expert band (needs oreilly.expert.enabled and an account with the Expert MCP entitlement), a request to quote is met only with text a returned citation holds, with its link; the crew never writes a quotation of its own.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Quote the opening paragraph of the first chapter of the newest O'Reilly book on Kubernetes operators."
 
 DEFINE CONST MAX_DURATION AS 600 seconds
