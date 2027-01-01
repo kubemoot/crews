@@ -12,8 +12,6 @@ Safe by default, runs anywhere. Two crews are new. These highlights cover all th
 
 ### New
 
-- `homelab-shell-crew`: one shell agent that answers questions about a cluster by writing short read-only programs. Its README states two kinds of question it gets wrong on a 27B model: a condition on a field, and a ranking or sum from metrics.
-- The shell crew may read every Kubemoot kind, so a value written inline in such an object is readable through the crew. Keep credentials in Secrets.
 - `docs-review-crew`: an advisory reviewer that flags documentation passages that read as machine-written.
 - Homelab Pilot has an optional agent that reads the cluster through a sandboxed shell.
 - The shell reader takes your own programs from an image pinned by digest.

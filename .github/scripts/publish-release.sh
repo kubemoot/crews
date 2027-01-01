@@ -67,7 +67,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/push-token.sh"
 source "${RELEASE_LIB:?RELEASE_LIB must point to release-lib.sh from kubemoot/release-actions}"
 
 RC_TAG="${RC_TAG:-latest}"
-CREWS="${CREWS:-homelab-pilot-crew homelab-shell-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew docs-review-crew}"
+# homelab-shell-crew is not in the list: it is an experiment that runs from its release
+# candidates and has no published chart.
+CREWS="${CREWS:-homelab-pilot-crew kubemoot-fitness-crew oguide-crew chat-crew coach-crew docs-review-crew}"
 HIGHLIGHTS_DIR="${HIGHLIGHTS_DIR:-.github/release-highlights}"
 HIGHLIGHTS_FILE="${RL_HIGHLIGHTS_FILE:-.github/release-highlights.md}"
 LEAD_TAG=""        # the final tag of the first crew this run publishes
