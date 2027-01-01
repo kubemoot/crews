@@ -397,5 +397,10 @@ check "the attest matrix holds the chart and the image" "2" \
 check "provenance is mapped for the chart only" "1|delta-v0.1.0" \
   "$(wc -l < "${root}/out-ownreal/provenance.tsv" | tr -d ' ')|$(cut -f1 "${root}/out-ownreal/provenance.tsv")"
 
+# The crews published by default: the shell crew is an experiment and is left out.
+default_crews="$(grep '^CREWS=' "${here}/publish-release.sh")"
+check "the default crews leave the shell crew out" 0 "$(grep -cw homelab-shell-crew <<<"${default_crews}")"
+check "the default crews still hold Homelab Pilot" 1 "$(grep -cw homelab-pilot-crew <<<"${default_crews}")"
+
 if [ "$failures" -ne 0 ]; then echo "${failures} test(s) failed"; exit 1; fi
 echo "all publish-release tests passed"

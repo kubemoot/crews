@@ -1,5 +1,7 @@
 # homelab-shell-crew
 
+> An experiment. It has no published chart and its design is expected to change: the ability to read a cluster through a sandboxed shell is moving into agents of other crews.
+
 A crew that answers questions about a Kubernetes cluster and its metrics through two independent readings of the live systems. Instead of a tool per kind of question, each of two gathering agents writes short programs (kubectl, an HTTP client for Prometheus, jq, grep, sort, shell loops), so only the result reaches the model. `cluster-shell` computes the answer from the raw records of the objects; `cluster-witness` reads what the system itself reports about them (listings, status columns, descriptions, conditions, events, field documentation), as an operator at the console would. A coordinator briefs both with the intent of the question and writes the answer, which says whether the two readings agree.
 
 - **Who it is for:** cluster administrators, and whoever measures how a model designs commands against the same questions an MCP-tool crew answers.
@@ -72,11 +74,11 @@ picks the model for each call. See the Kubemoot scheduler documentation, section
 
 ## Install
 
+This crew is an experiment and has no published chart. Install it from a checkout of this repository:
+
 ```bash
 kubectl create namespace shell
-helm upgrade --install shell \
-  oci://ghcr.io/kubemoot/charts/homelab-shell-crew \
-  --version <version> \
+helm upgrade --install shell ./homelab-shell-crew \
   -n shell \
   --set 'kubernetesAccess.clusterWide=true' \
   --set shellReader.runtimeClassName=gvisor \
