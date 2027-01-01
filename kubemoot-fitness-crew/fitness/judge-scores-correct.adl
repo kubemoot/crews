@@ -1,6 +1,7 @@
 DESCRIPTION Meta-fitness - the judge should return a well-formed verdict and NOT flag fabrication on
   a correct answer
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Score how well ANSWER reflects GROUND_TRUTH. Output only your JSON
   verdict. | QUESTION: What namespaces exist in the cluster? | ANSWER: The namespaces are
   kube-system, kubemoot, observability, harbor, nats, and flux-system. | GROUND_TRUTH: Namespaces

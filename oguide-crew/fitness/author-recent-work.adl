@@ -1,5 +1,6 @@
 DESCRIPTION Author-filter band, an author's recent work is found through the author filter, not through keywords.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "What has Neal Ford published recently on O'Reilly?"
 DEFINE CONST MAX_DURATION AS 480 seconds
 

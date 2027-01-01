@@ -1,5 +1,6 @@
 DESCRIPTION Docs review band, the CrewForge Marketplace page as the maintainer rewrote it is reviewed with no findings. Source of the page text: the CrewForge Marketplace README of kubemoot/vscode-crewforge at commit 58e97d0 (Apache License 2.0), copied as written with nothing added or removed; see fixtures/README.md.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "Review this docs page: # CrewForge for Kubemoot
 
 [Kubemoot](https://kubemoot.org) runs teams of AI agents, called crews, on your Kubernetes

@@ -1,5 +1,6 @@
 DESCRIPTION Learning-path band, the curator sequences gathered items into a two-week plan with reader links.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "Build me a two-week learning path to understand vector databases using O'Reilly material."
 DEFINE CONST MAX_DURATION AS 600 seconds
 

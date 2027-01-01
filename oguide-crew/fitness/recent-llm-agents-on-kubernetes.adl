@@ -1,5 +1,6 @@
 DESCRIPTION Recent-material band, several focused searches across books and videos, newest first, every item linked.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "What is the best recent O'Reilly material on running LLM agents on Kubernetes? Include books and videos, newest first."
 DEFINE CONST MAX_DURATION AS 480 seconds
 

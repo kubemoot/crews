@@ -1,5 +1,6 @@
 DESCRIPTION Release-status band, an author's recent work and what is coming next; released titles come from the released search and Scheduled titles from the scheduled one.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "What has Neal Ford published recently on O'Reilly, and what is coming next?"
 DEFINE CONST MAX_DURATION AS 600 seconds
 

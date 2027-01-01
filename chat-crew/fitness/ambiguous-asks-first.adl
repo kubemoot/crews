@@ -1,5 +1,6 @@
 DESCRIPTION Conversation band, an ambiguous request gets one clarifying question that names the readings, not a guess presented as the answer.
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "How do I fix the bug?"
 DEFINE CONST MAX_DURATION AS 300 seconds
 TESTS answer

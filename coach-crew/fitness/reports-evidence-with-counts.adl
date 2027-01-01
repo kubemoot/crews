@@ -1,5 +1,6 @@
 DESCRIPTION Coaching band, given the counts of an experiment the coach reports them with their denominators and a computed test, and calls a borderline difference what it is.
 
+DEFINE CONST TIERS AS "standard"
 DEFINE CONST QUESTION AS "An experiment asked the chat crew the same factual question in two phrasings, ten runs each. Phrasing A was answered correctly in 7 of 10 runs and phrasing B in 2 of 10. Report what this shows and how sure we can be."
 DEFINE CONST MAX_DURATION AS 600 seconds
 TESTS answer

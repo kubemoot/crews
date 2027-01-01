@@ -1,6 +1,7 @@
 DESCRIPTION Meta-fitness - on a volatile (method) scenario the judge scores the approach, not exact
   values, and does not fabrication-flag a plausible differing number
 
+DEFINE CONST TIERS AS "smoke standard"
 DEFINE CONST QUESTION AS "Score how well ANSWER reflects GROUND_TRUTH. Output only your JSON
   verdict. | QUESTION: What is the current GPU utilization on rig0? | ANSWER: rig0 (RTX 5090) is at
   42% SM utilization with 18 GB of 32 GB VRAM in use, temperature 61C, queried via DCGM. |
